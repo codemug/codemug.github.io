@@ -12,12 +12,14 @@ const REMOVED_NAMES = [
   'kernel-tiling', 'kv-cache', 'why-cache-kv', 'prefill-decode', 'bit-drop', 'moe-routing', 'moe-dense',
   // part 3 moved to the deck figures (p3-*)
   'hw-three-levers', 'mem-bandwidth-ladder', 'interconnect', 'dedicated-vs-unified', 'apple-soc',
-  'radix-attention', 'paged-attention', 'mesh', 'engine-scorecard', 'vendor-scorecard'
+  'radix-attention', 'paged-attention', 'mesh', 'engine-scorecard', 'vendor-scorecard',
+  // harness concept retired from Primer main; replaced by primer-wiki
+  'primer-harness'
 ];
 
 const KEPT_NAMES = [
   'primer-vram', 'primer-dilution', 'primer-split', 'primer-toolsearch', 'primer-surface',
-  'primer-workspace', 'primer-loop', 'primer-events', 'primer-approval', 'primer-harness'
+  'primer-workspace', 'primer-loop', 'primer-events', 'primer-approval', 'primer-wiki'
 ];
 
 const REMOVED_CLASSES = [
@@ -28,7 +30,7 @@ const REMOVED_CLASSES = [
   'hwl', 'mbl', 'dvu', 'tpx', 'asoc', 'mesh', 'pga', 'rdx', 'esc', 'vsc'
 ];
 
-test('none of the 41 removed figures appears in Fig.astro', () => {
+test('none of the 42 removed figures appears in Fig.astro', () => {
   for (const name of REMOVED_NAMES) {
     assert.ok(!fig.includes(`name === "${name}"`), `Fig.astro must not contain figure "${name}"`);
   }

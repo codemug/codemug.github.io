@@ -43,16 +43,16 @@ const primerCaps = [
   "Yielding, event-driven agents",
   "Directed cyclic graphs",
   "Workspaces & sessions",
-  "Semantic search",
+  "Any model, kept in its lane",
   "Slack · Telegram · Discord channels",
   "Built-in MCP server",
   "Human approval gates",
-  "Versioned harnesses",
+  "Wiki, runbooks & git-backed collections",
   "Dynamic tool & agent discovery",
 ];
 
 const platformStats = [
-  { to: 9, prefix: "", suffix: "", decimals: 0, raw: "", label: "Capabilities, integrated from day one" },
+  { to: 9, prefix: "", suffix: "", decimals: 0, raw: "", label: "Platform capabilities" },
   { to: 3, prefix: "", suffix: "", decimals: 0, raw: "", label: "Workspace backends, local · container · k8s" },
   { to: 0, prefix: "", suffix: "", decimals: 0, raw: "Apache 2.0", label: "Open-source & self-hostable" },
 ];
@@ -267,10 +267,11 @@ const posts = [
         </h2>
       </div>
       <p data-reveal class="text-[16px] leading-[1.6] text-[var(--color-text-muted)] max-w-[720px] mb-7">
-        An unopinionated, batteries-included agent-orchestration platform. Instead of one giant agent
-        with everything crammed into its prompt, Primer orchestrates
-        <span class="text-[var(--color-text-soft)]">fleets of small, focused agents</span>, each with a
-        clean working context, runnable on your own hardware.
+        A self-hosted operating system for AI agents, for long-horizon, always-on work. Instead of one
+        giant agent with everything crammed into its prompt, Primer orchestrates
+        <span class="text-[var(--color-text-soft)]">fleets of small, focused agents</span> that run as
+        sessions in real workspaces, wait on people and events, and pick up where they left off, for
+        hours, days or indefinitely, on the models you choose and the machines you own.
       </p>
 
       <!-- core bet callout -->
@@ -329,7 +330,7 @@ const posts = [
           <g>
             <rect x="30" y="204" width="150" height="40" rx="10" fill="url(#nodeg)" stroke="var(--d-stroke)"></rect>
             <text x="105" y="223" text-anchor="middle" fill="var(--color-text)" font-size="12.5" font-weight="600">Triggers</text>
-            <text x="105" y="236" text-anchor="middle" fill="var(--color-text-dim)" font-size="9.5">cron · delay · webhook</text>
+            <text x="105" y="236" text-anchor="middle" fill="var(--color-text-dim)" font-size="8.5">cron · delay · webhook · channel</text>
           </g>
           <g>
             <rect x="380" y="92" width="220" height="116" rx="14" fill="url(#nodeg)" stroke="var(--color-accent)" filter="url(#glow)"></rect>
@@ -365,7 +366,7 @@ const posts = [
           <g>
             <rect x="780" y="204" width="170" height="40" rx="10" fill="url(#nodeg)" stroke="var(--d-stroke)"></rect>
             <text x="865" y="223" text-anchor="middle" fill="var(--color-text)" font-size="12.5" font-weight="600">Collections</text>
-            <text x="865" y="236" text-anchor="middle" fill="var(--color-text-dim)" font-size="9.5">semantic search</text>
+            <text x="865" y="236" text-anchor="middle" fill="var(--color-text-dim)" font-size="9.5">wiki · semantic search</text>
           </g>
           <g>
             <rect x="380" y="344" width="220" height="34" rx="9" fill="var(--d-fill-pg)" stroke="var(--d-teal)"></rect>
@@ -400,6 +401,33 @@ const posts = [
               </div>
             ))
           }
+        </div>
+
+        <div class="grid gap-8 md:grid-cols-[minmax(0,1fr)_300px] items-center mt-9">
+          <div
+            class="rounded-[14px] overflow-hidden"
+            style="border:1px solid var(--color-hairline);background:var(--color-surface-deep)"
+          >
+            <video
+              id="primer-run"
+              class="block w-full h-auto"
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              poster="/media/primer-run-poster.jpg"
+            >
+              <source src="/media/primer-run.mp4" type="video/mp4" />
+              <source src="/media/primer-run.webm" type="video/webm" />
+            </video>
+          </div>
+          <div>
+            <div class="font-mono text-[11px] tracking-[0.12em] text-[var(--color-text-faint)] uppercase mb-2.5">A real run, sped up</div>
+            <p class="text-[15px] leading-[1.6] text-[var(--color-text-soft)]">
+              Ask the primer agent for a daily GitHub digest and it builds the sessions and the daily
+              trigger. Every fire starts a fresh session and the digest arrives as its final answer.
+            </p>
+          </div>
         </div>
 
         <a
@@ -939,6 +967,29 @@ const posts = [
       );
       document.querySelectorAll("[data-reveal],[data-line]").forEach((el) => io.observe(el));
 
+    }
+
+    // The real-run demo plays muted and loops while visible, unless reduced motion.
+    const runVideo = document.getElementById("primer-run");
+    if (runVideo) {
+      const startRun = () => {
+        if (motionPreference.matches) return;
+        const p = runVideo.play();
+        if (p && p.catch) p.catch(() => {});
+      };
+      const vio = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) startRun();
+            else runVideo.pause();
+          });
+        },
+        { threshold: 0.3 }
+      );
+      vio.observe(runVideo);
+      motionPreference.addEventListener("change", () => {
+        if (motionPreference.matches) runVideo.pause();
+      });
     }
 
     // Only animate the hero while it is visible and motion is allowed.
