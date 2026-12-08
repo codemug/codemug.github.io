@@ -2,6 +2,7 @@
 title: "I created Primer, a context optimized, loop engineering AI platform so I can get meaningful work done on my 16GB VRAM"
 description: "I bought a 16GB gaming GPU, tried to get real work out of small local models, and ended up building Primer: a platform for running lots of tiny, focused agents instead of prompting one big one."
 pubDate: 2026-07-29
+updatedDate: 2026-12-08
 tags: ["local-llms", "agents", "primer", "context-engineering"]
 draft: false
 ---
@@ -117,15 +118,15 @@ Second, approvals. Once agents can discover and call any tool, and can run for a
 
 <Fig name="primer-approval" />
 
-## Sharing the hard part: harnesses
+## Sharing the hard part
 
 Here's the thing I didn't see coming. Tuning an agent's context is real work. You shape the prompt, prune the tools, adjust the graph it sits in, and you only converge on something good after several passes. That final setup is valuable, and it felt wrong to keep re-deriving it, or to keep it locked in my own head.
 
-So I turned a tuned configuration into a portable thing I called a [harness](https://primerhq.github.io/docs/features/harnesses/). It's basically Helm for Primer: a git-backed bundle of agents, tools, collections, and graphs that someone can install in one step, and that someone else can build and publish. My hard-won context tuning becomes something you can just grab and run, without redoing all the iteration.
+I first turned a tuned configuration into a portable thing I called a harness, a git-backed bundle of agents, tools, collections, and graphs that someone could install in one step. It felt like Helm for Primer. The product moved past harnesses, and the idea settled into something more useful. The tuning now lives in documentation the agents read. The platform wiki is a git-backed source built into the install at boot, and it carries what exists, while the runbooks carry the end-to-end flows, the exact tool calls, and the approval gates on the writes. An agent reads the page before it acts, so a flow I tuned once is a page any agent in any install can follow without redoing the iteration.
 
-<Fig name="primer-harness" />
+<Fig name="primer-wiki" />
 
-That's the part that makes the open-source version genuinely interesting to me. A community can pile up and trade these tuned configs, each one a packaged answer to "here's a context that makes a small model do this specific job well."
+What an agent learns for you, a skill, a runbook, or a research result, lands in a per-user collection that other agents can find and use. When a capability is missing entirely, the documented flow has the agent search for a free API or MCP server and integrate it, so the catalogue keeps growing the same way. That's the part that makes the open-source version genuinely interesting to me. A community's tuning becomes pages and collections anyone can read, each one a packaged answer to "here's a context that makes a small model do this specific job well."
 
 ## The honest part
 
@@ -135,4 +136,4 @@ But here's the part I keep coming back to. That attention dilution I started wit
 
 Capability was never only about how large your model is. It's also about how well you manage what it pays attention to. That's the whole idea behind Primer, and my little 16GB gaming PC is what made me take it seriously.
 
-[Primer](https://primerhq.github.io/) is open source, so you can dig into exactly how it's put together: the code is [on GitHub](https://github.com/primerhq/primer), and the [documentation](https://primerhq.github.io/docs/getting-started/introduction/) walks through every piece, from agents to graphs to harnesses. If you want to try it yourself, start with the [quickstart](https://primerhq.github.io/docs/getting-started/quickstart/).
+[Primer](https://primerhq.github.io/) is open source, so you can dig into exactly how it's put together: the code is [on GitHub](https://github.com/primerhq/primer), and the [documentation](https://primerhq.github.io/docs/getting-started/introduction/) walks through every piece, from agents to graphs to the runbooks. If you want to try it yourself, start with the [quickstart](https://primerhq.github.io/docs/getting-started/quickstart/).
