@@ -1,0 +1,349 @@
+---
+// "On this page" index for a blog post, built from the headings Astro returns for the post.
+// One list, three shapes, chosen by screen width:
+//   - 1660px and wider: a rail in the left margin, clear of the 1100px deck figures;
+//   - 1140px to 1659px: a small button in the left margin that opens the list as a panel;
+//   - below 1140px: a thin bar under the site header that drops the list down.
+// The list is a native popover, so it opens and closes without JavaScript. The script only
+// marks the section being read and hides the rail while a full-width block passes behind it.
+import { buildIndex } from "../lib/post-index.mjs";
+
+interface Props {
+  headings: { depth: number; slug: string; text: string }[];
+}
+const sections = buildIndex(Astro.props.headings);
+---
+
+{
+  sections.length >= 2 && (
+    <nav class="pi" aria-label="On this page" data-post-index>
+      <button type="button" class="pi-toggle" popovertarget="pi-list">
+        <span class="pi-bars" aria-hidden="true" />
+        <span class="pi-toggle-label">On this page</span>
+        <span class="pi-now" data-pi-now />
+      </button>
+      <div class="pi-list" id="pi-list" popover>
+        <p class="pi-title">On this page</p>
+        <button type="button" class="pi-close" popovertarget="pi-list" popovertargetaction="hide">
+          Close
+        </button>
+        <ol>
+          {sections.map((s) => (
+            <li class="pi-l2" data-pi-section={s.slug}>
+              <a href={`#${s.slug}`} data-pi-link={s.slug}>
+                {s.text}
+              </a>
+              {s.children.length > 0 && (
+                <ol>
+                  {s.children.map((c) => (
+                    <li class="pi-l3">
+                      <a href={`#${c.slug}`} data-pi-link={c.slug}>
+                        {c.text}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </nav>
+  )
+}
+
+<style is:global>
+  .pi {
+    --pi-w: 232px;
+    /* height of the sticky site header; the script replaces it with the measured value */
+    --pi-top: 65px;
+  }
+  .pi-title {
+    margin: 0 0 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-dim);
+  }
+  .pi-list ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pi-list > ol {
+    border-left: 1px solid var(--color-hairline);
+  }
+  .pi-list a {
+    display: block;
+    margin-left: -1px;
+    padding: 5px 0 5px 12px;
+    border-left: 2px solid transparent;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.35;
+    color: var(--color-text-dim);
+    text-decoration: none;
+  }
+  .pi-list a:hover {
+    color: var(--color-text);
+  }
+  .pi-list a:focus-visible,
+  .pi-toggle:focus-visible,
+  .pi-close:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .pi-l2 > a[aria-current] {
+    color: var(--color-text);
+    border-left-color: var(--color-accent);
+    font-weight: 600;
+  }
+  .pi-l2 > ol {
+    margin: 2px 0 6px;
+  }
+  .pi-l3 a {
+    padding: 3px 0 3px 26px;
+    font-size: 12.5px;
+  }
+  .pi-l3 a[aria-current] {
+    color: var(--color-accent);
+  }
+  .pi-toggle,
+  .pi-close {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+  .pi-bars {
+    position: relative;
+    flex: none;
+    width: 14px;
+    height: 10px;
+    border-top: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+  }
+  .pi-bars::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 2px;
+    border-top: 2px solid currentColor;
+  }
+  .pi-toggle-label {
+    flex: none;
+  }
+  .pi-now {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-accent);
+  }
+
+  /* ---- wide screens: a rail in the left margin, always shown ---- */
+  @media (min-width: 1660px) {
+    .pi-toggle,
+    .pi-close {
+      display: none;
+    }
+    .pi-list,
+    .pi-list:popover-open {
+      display: block;
+      position: fixed;
+      inset: auto;
+      top: calc(var(--pi-top) + 40px);
+      left: calc(50% - 550px - 28px - var(--pi-w));
+      width: var(--pi-w);
+      height: auto;
+      max-height: calc(100vh - var(--pi-top) - 80px);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      overflow: auto;
+      background: none;
+      color: inherit;
+      z-index: 40;
+      transition: opacity 0.2s, visibility 0.2s;
+    }
+    .pi-list::backdrop {
+      display: none;
+    }
+    /* only the section being read shows its sub-headings */
+    .pi-l2:not(.pi-open) > ol {
+      display: none;
+    }
+    /* a full-width block (the cost calculator, say) is passing behind the rail */
+    .pi-list.pi-away {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  /* ---- everything narrower: a button or a bar that opens the list ---- */
+  @media (max-width: 1659.98px) {
+    .pi-toggle {
+      position: fixed;
+      top: calc(var(--pi-top) + 12px);
+      left: 24px;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(50vw - 360px - 48px);
+      padding: 8px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: 10px;
+      background: color-mix(in oklab, var(--color-bg) 88%, transparent);
+      backdrop-filter: blur(8px);
+    }
+    .pi-list:popover-open {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: min(320px, 86vw);
+      height: auto;
+      max-height: none;
+      margin: 0;
+      padding: 24px 20px;
+      border: 0;
+      border-right: 1px solid var(--color-border);
+      overflow: auto;
+      background: var(--color-bg);
+      color: var(--color-text);
+    }
+    .pi-list::backdrop {
+      background: color-mix(in oklab, var(--color-bg) 55%, transparent);
+    }
+    .pi-close {
+      position: absolute;
+      top: 18px;
+      right: 16px;
+      padding: 4px 8px;
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      background: none;
+      color: var(--color-text-dim);
+    }
+  }
+
+  /* ---- no room beside the text: a thin bar under the site header ---- */
+  @media (max-width: 1139.98px) {
+    .pi-toggle {
+      top: var(--pi-top);
+      left: 0;
+      right: 0;
+      width: 100%;
+      max-width: none;
+      padding: 9px 16px;
+      border: 0;
+      border-bottom: 1px solid var(--color-hairline-2);
+      border-radius: 0;
+      background: color-mix(in oklab, var(--color-bg) 94%, transparent);
+    }
+    .pi-list:popover-open {
+      inset: calc(var(--pi-top) + 38px) 0 auto 0;
+      width: auto;
+      max-height: 70vh;
+      padding: 16px 16px 20px;
+      border-right: 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .pi-close {
+      top: 10px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pi-list {
+      transition: none;
+    }
+  }
+  @media print {
+    .pi {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { activeIds } from "../lib/post-index.mjs";
+
+  const root = document.querySelector<HTMLElement>("[data-post-index]");
+  if (root) {
+    const list = root.querySelector<HTMLElement>(".pi-list")!;
+    const now = root.querySelector<HTMLElement>("[data-pi-now]")!;
+    const prose = document.querySelector<HTMLElement>(".prose");
+    const rail = window.matchMedia("(min-width: 1660px)");
+    // every link whose heading is on the page, in document order
+    const heads = [...list.querySelectorAll<HTMLAnchorElement>("a[data-pi-link]")]
+      .map((a) => ({
+        a,
+        slug: a.dataset.piLink!,
+        depth: a.closest(".pi-l3") ? 3 : 2,
+        el: document.getElementById(a.dataset.piLink!),
+      }))
+      .filter((h) => h.el);
+    let line = 120; // a heading at or above this many pixels from the top counts as reached
+    let wide: Element[] = []; // blocks that reach into the rail's column
+
+    const measure = () => {
+      const header = document.querySelector("header");
+      if (header) root.style.setProperty("--pi-top", `${Math.round(header.getBoundingClientRect().height)}px`);
+      // where a heading lands after a click on its link, plus a little slack
+      const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const margin = heads[0] ? parseFloat(getComputedStyle(heads[0].el!).scrollMarginTop) || 0 : 0;
+      line = pad + margin + 16;
+      const edge = list.getBoundingClientRect().right + 8;
+      wide = rail.matches && prose ? [...prose.children].filter((el) => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.left < edge;
+      }) : [];
+    };
+
+    const update = () => {
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const flat = heads.map((h) => ({ slug: h.slug, depth: h.depth, top: h.el!.getBoundingClientRect().top }));
+      const { section, sub } = activeIds(flat, atEnd ? Infinity : line);
+      for (const h of heads) {
+        if (h.slug === section || h.slug === sub) h.a.setAttribute("aria-current", "location");
+        else h.a.removeAttribute("aria-current");
+      }
+      for (const li of list.querySelectorAll<HTMLElement>(".pi-l2")) {
+        li.classList.toggle("pi-open", li.dataset.piSection === section);
+      }
+      now.textContent = heads.find((h) => h.slug === section)?.a.textContent?.trim() ?? "";
+      const box = list.getBoundingClientRect();
+      const hidden = wide.some((el) => {
+        const b = el.getBoundingClientRect();
+        return b.bottom > box.top - 12 && b.top < box.bottom + 12;
+      });
+      list.classList.toggle("pi-away", hidden);
+    };
+
+    let queued = false;
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        update();
+      });
+    };
+    const refresh = () => {
+      measure();
+      update();
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", refresh);
+    window.addEventListener("load", refresh);
+    if (prose && "ResizeObserver" in window) new ResizeObserver(refresh).observe(prose);
+    // a heading picked from the open panel closes it
+    list.addEventListener("click", (event) => {
+      if ((event.target as Element).closest("a") && list.matches(":popover-open")) list.hidePopover();
+    });
+    refresh();
+  }
+</script>

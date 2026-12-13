@@ -25,6 +25,7 @@ Browser checks require Chromium; see the illustration workflow below. The Pages 
 - `/rss.xml`, `/sitemap-index.xml`, and `/404.html`: feed, generated sitemap index, and error page.
 - `src/layouts/Base.astro`: shared navigation, footer, metadata, theme and analytics. `src/styles/global.css`: dark/light design tokens and prose styles. Tailwind custom properties use explicit `var(...)`, e.g. `text-[var(--color-text-muted)]`.
 - `src/components/Comments.astro` and `YouTubeGrid.astro`: comments and click-to-load video embeds. `src/components/illustrations/`: native figure and extracted deck runtimes.
+- `src/components/PostIndex.astro` and `src/lib/post-index.mjs`: the "On this page" index on every article. `src/pages/blog/[...slug].astro` builds it from the headings Astro returns for the post, so a new article needs nothing extra; `toc: false` in the front matter opts a post out. It is a rail in the left margin from 1660px, a button that opens a panel from 1140px, and a bar under the header below that.
 - `src/components/tokenomics/` and `src/lib/tokenomics/`: Part 6’s calculator UI and calculation logic. Its published data is `public/data/tokenomics/`; see the [data preparation and calculation notes](scripts/tokenomics/README.md) before refreshing it.
 - `public/`: assets copied directly to the build, including fonts, social cards, the CV PDF, `llms.txt`, domain and crawler configuration.
 
