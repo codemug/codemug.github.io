@@ -275,6 +275,15 @@ html[data-theme="light"] {
   border-radius: 5px;
   padding: 0.12em 0.4em;
 }
+/* Inline code holds long names with no spaces (metric names, flags, paths). Let them wrap,
+   or one of them makes the whole page scroll sideways on a phone. */
+.prose :not(pre) > code {
+  overflow-wrap: anywhere;
+}
+/* A table scrolls inside its own box, so code in a cell stays in one piece. */
+.prose table code {
+  overflow-wrap: normal;
+}
 .prose pre {
   background: var(--color-surface-deep);
   border: 1px solid var(--color-border);
