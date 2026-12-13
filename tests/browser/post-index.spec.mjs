@@ -130,21 +130,12 @@ test.describe('laptop (1440px): a button and a panel', () => {
 test.describe('phone (390px): a bar under the header', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('the bar spans the screen under the header, and adds no sideways scroll', async ({ page }) => {
+  test('the bar spans the screen under the header, and the page does not scroll sideways', async ({ page }) => {
     await open(page, LONG);
     const header = await box(page, 'header');
     const bar = await box(page, '.pi-toggle');
     expect(Math.abs(bar.top - header.bottom)).toBeLessThanOrEqual(1);
     expect(Math.round(bar.width)).toBe(390);
-    // this post already scrolls sideways on a phone (long inline code), so compare with and without the index
-    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    const withIndex = await overflow();
-    await page.evaluate(() => document.querySelector('[data-post-index]').remove());
-    expect(withIndex).toBe(await overflow());
-  });
-
-  test('a post that fits a phone still fits with the index', async ({ page }) => {
-    await open(page, 'gaming-pc-agent-platform');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });
 
