@@ -24,6 +24,8 @@ const blog = defineCollection({
     ogImage: z.string().optional(),
     // Show the giscus comments + reactions section. Set false to opt a post out.
     comments: z.boolean().default(true),
+    // Show the "On this page" index, built from the post's own headings. Set false to opt a post out.
+    toc: z.boolean().default(true),
   }),
 });
 
