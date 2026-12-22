@@ -23,6 +23,3 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# WebPC build downloaded by npm run webpc (from github.com/codemug/webpc)
-.webpc/
-

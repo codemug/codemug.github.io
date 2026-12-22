@@ -11,17 +11,16 @@ npm ci --ignore-scripts
 npm run dev                # http://localhost:4321; includes draft posts
 npm test                   # source/runtime regression tests
 npm run build              # production output in dist/; excludes drafts
-npm run webpc              # add the latest WebPC build to dist/ (after npm run build)
 npm run preview            # inspect the production build locally
 ```
 
-Browser checks require Chromium; see the illustration workflow below. The Pages workflow in [.github/workflows/deploy.yml](.github/workflows/deploy.yml) installs locked dependencies, runs unit tests, builds, adds the latest WebPC build, and deploys `dist/` on pushes to `main`, once a day, and on manual dispatch. The Chromium browser checks run locally. `astro build` is not a full TypeScript check.
+Browser checks require Chromium; see the illustration workflow below. The Pages workflow in [.github/workflows/deploy.yml](.github/workflows/deploy.yml) installs locked dependencies, runs unit tests, builds, and deploys `dist/` on pushes to `main`, once a day, and on manual dispatch. The Chromium browser checks run locally. `astro build` is not a full TypeScript check.
 
 ## Routes and source of truth
 
 - `/`: portfolio, experience, Primer, local posts and selected external writing; data lives in `src/pages/index.astro`.
 - `/blog/` and `/blog/<slug>/`: articles from `src/content/blog/*.{md,mdx}`. The filename supplies the slug. Published articles currently include Primer and all six parts of the SRE LLM-deployment series.
-- `/pc/`: the WebPC desktop, built and tested in [codemug/webpc](https://github.com/codemug/webpc). `npm run webpc` downloads its latest build (verified by SHA-256) into `dist/pc/` and `dist/third-party/`; this repo has no WebPC code.
+- `/pc/`: redirects to [webpc-app.github.io/pc/](https://webpc-app.github.io/pc/), where WebPC is now hosted in its own repository ([webpc-app/webpc-app.github.io](https://github.com/webpc-app/webpc-app.github.io)).
 - `/rss.xml`, `/sitemap-index.xml`, and `/404.html`: feed, generated sitemap index, and error page.
 - `src/layouts/Base.astro`: shared navigation, footer, metadata, theme and analytics. `src/styles/global.css`: dark/light design tokens and prose styles. Tailwind custom properties use explicit `var(...)`, e.g. `text-[var(--color-text-muted)]`.
 - `src/components/Comments.astro` and `YouTubeGrid.astro`: comments and click-to-load video embeds. `src/components/illustrations/`: native figure and extracted deck runtimes.
@@ -64,7 +63,7 @@ The full original deck is not bundled with the tracked source, so full regenerat
 
 ## WebPC
 
-WebPC, the browser desktop at `/pc/`, is its own project: [codemug/webpc](https://github.com/codemug/webpc). There, a YAML catalog pins every app, a weekly workflow upgrades them after tests and smoke checks, and every tested push to its main updates a draft of the next version. This site's deploy downloads the published version pinned in `webpc.version` after `astro build`; to upgrade WebPC, publish the draft there and bump that file in a pull request. The navigation link lives in `src/layouts/Base.astro`.
+WebPC now lives and deploys in its own GitHub organization and Pages site at [webpc-app.github.io](https://webpc-app.github.io/pc/) ([webpc-app/webpc-app.github.io](https://github.com/webpc-app/webpc-app.github.io)). The navigation link in `src/layouts/Base.astro` points there directly, and `src/pages/pc/index.astro` redirects legacy `/pc/` bookmarks.
 
 ## Contact
 

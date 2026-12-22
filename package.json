@@ -12,8 +12,7 @@
     "og": "node scripts/generate-og.mjs",
     "astro": "astro",
     "test": "node --test \"tests/*.test.mjs\"",
-    "test:browser": "playwright test --config scripts/qa/playwright.config.mjs",
-    "webpc": "bash scripts/fetch-webpc.sh"
+    "test:browser": "playwright test --config scripts/qa/playwright.config.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^6.0.3",
