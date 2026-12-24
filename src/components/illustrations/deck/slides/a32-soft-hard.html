@@ -1,0 +1,127 @@
+<section class="slide" id="a32-soft-hard" data-steps="4">
+  <p class="kicker reveal">soft and hard</p>
+  <p class="statement reveal">Soft is a request. Hard is a rule.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a32-soft-hard-t a32-soft-hard-d">
+      <title id="a32-soft-hard-t">The same flow given to an agent as text in its prompt, and run as code with agents as steps</title>
+      <desc id="a32-soft-hard-d">Two panels stand side by side. The left panel is soft. An agent reads a list of four steps written as text, classify, look up, draft and check, and decides for itself what to do next. The right panel is hard. Code moves a run from a draft step to a review step, each of which is an agent, and a failed review leads back to the draft. The same flow can be handed to an agent as text or run as code. When it is soft, the steps are text and the model decides what comes next. So a step can be skipped, and nothing in the system notices. When it is hard, code moves the run from step to step, every time. What you start is then the flow, and the agents are parts of it.</desc>
+      <defs>
+        <marker id="a32-soft-hard-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a32-soft-hard-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- soft -->
+      <g id="a32-soft-hard-fs" class="frm">
+        <rect x="20" y="36" width="520" height="364" rx="18"/>
+        <text class="t22" x="42" y="74">soft</text>
+        <text class="t20 dim" x="112" y="74">the flow is text</text>
+      </g>
+      <line class="cn" x1="226" y1="200" x2="254" y2="200"/>
+      <g id="a32-soft-hard-sa" class="stn">
+        <rect class="st" x="40" y="152" width="180" height="96" rx="16"/>
+        <text class="t22 ttl" x="130" y="194" text-anchor="middle">agent</text>
+        <text class="t20 dim" x="130" y="226" text-anchor="middle">decides</text>
+      </g>
+      <g class="chip">
+        <rect x="260" y="100" width="260" height="44" rx="8"/>
+        <text class="t20" x="276" y="129">1 classify</text>
+      </g>
+      <g class="chip">
+        <rect x="260" y="152" width="260" height="44" rx="8"/>
+        <text class="t20" x="276" y="181">2 look up</text>
+      </g>
+      <g class="chip">
+        <rect x="260" y="204" width="260" height="44" rx="8"/>
+        <text class="t20" x="276" y="233">3 draft</text>
+      </g>
+      <g id="a32-soft-hard-s4" class="chip">
+        <rect x="260" y="256" width="260" height="44" rx="8"/>
+        <text class="t20" x="276" y="285">4 check</text>
+      </g>
+      <text class="t20 amb" x="390" y="340" text-anchor="middle" data-from="2" data-until="3">step 4 skipped</text>
+
+      <!-- hard -->
+      <g id="a32-soft-hard-fh" class="frm">
+        <rect x="580" y="36" width="520" height="364" rx="18"/>
+        <text class="t22" x="602" y="74">hard</text>
+        <text class="t20 dim" x="672" y="74">the flow is code</text>
+      </g>
+      <g id="a32-soft-hard-run" class="chip">
+        <rect x="720" y="100" width="240" height="44" rx="8"/>
+        <text class="t20" x="840" y="129" text-anchor="middle">the code decides</text>
+      </g>
+      <line id="a32-soft-hard-e1" class="cn" x1="786" y1="224" x2="894" y2="224"/>
+      <path id="a32-soft-hard-e2" class="cn" d="M985,278 C985,340 695,340 695,278"/>
+      <text class="t20 dim" x="840" y="356" text-anchor="middle">fails</text>
+      <g id="a32-soft-hard-hd" class="stn">
+        <rect class="st" x="610" y="176" width="170" height="96" rx="16"/>
+        <text class="t22 ttl" x="695" y="218" text-anchor="middle">draft</text>
+        <text class="t20 dim" x="695" y="250" text-anchor="middle">an agent</text>
+      </g>
+      <g id="a32-soft-hard-hr" class="stn">
+        <rect class="st" x="900" y="176" width="170" height="96" rx="16"/>
+        <text class="t22 ttl" x="985" y="218" text-anchor="middle">review</text>
+        <text class="t20 dim" x="985" y="250" text-anchor="middle">an agent</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the same flow can be handed to an agent as text, or run as code</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">when it is soft, the steps are text and the model decides what comes next</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">so a step can be skipped, and nothing in the system notices</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">when it is hard, code moves the run from step to step, every time</text>
+      <text class="cap" x="560" y="452" data-from="4">what you start is then the flow, and the agents are parts of it</text>
+    </svg>
+  </div>
+
+  <style>
+    #a32-soft-hard svg.diagram{width:100%;height:100%;max-width:none;}
+    #a32-soft-hard text{font-family:var(--font-mono);}
+    #a32-soft-hard{--amb:color-mix(in oklab,#f59e0b 80%,var(--color-text));}
+    #a32-soft-hard .t20{font-size:20px;}
+    #a32-soft-hard .t22{font-size:22px;font-weight:600;}
+    #a32-soft-hard .dim{fill:var(--color-text-dim);}
+    #a32-soft-hard .amb{fill:var(--amb);}
+    #a32-soft-hard .frm rect{fill:none;stroke:var(--color-text-faint);stroke-width:2;stroke-dasharray:10 8;transition:stroke .5s;}
+    #a32-soft-hard .frm .t22{fill:var(--color-text-soft);transition:fill .5s;}
+    #a32-soft-hard .frm.now rect{stroke:var(--color-accent);stroke-width:3;}
+    #a32-soft-hard .frm.now .t22{fill:var(--color-accent);}
+    #a32-soft-hard .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a32-soft-hard .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a32-soft-hard .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a32-soft-hard .stn.now .ttl{fill:var(--color-accent);}
+    #a32-soft-hard .chip rect{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a32-soft-hard .chip text{fill:var(--color-text-soft);transition:fill .5s;}
+    #a32-soft-hard .chip.hot rect{stroke:var(--amb);stroke-width:3;stroke-dasharray:6 6;fill:color-mix(in oklab,#f59e0b 14%,var(--color-surface-deep));}
+    #a32-soft-hard .chip.hot text{fill:var(--amb);}
+    #a32-soft-hard .chip.now rect{stroke:var(--color-accent);stroke-width:3;}
+    #a32-soft-hard .chip.now text{fill:var(--color-accent);}
+    #a32-soft-hard .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a32-soft-hard-mn);transition:stroke .5s;}
+    #a32-soft-hard .cn.act{stroke:var(--color-accent);marker-end:url(#a32-soft-hard-ma);}
+    #a32-soft-hard .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a32-soft-hard [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a32-soft-hard [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a32-soft-hard';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      function paint(n) {
+        $('fs').classList.toggle('now', n === 1 || n === 2);
+        $('fh').classList.toggle('now', n === 3 || n === 4);
+        $('sa').classList.toggle('now', n === 1 || n === 2);
+        $('s4').classList.toggle('hot', n === 2);
+        $('run').classList.toggle('now', n === 3);
+        $('e1').classList.toggle('act', n === 3);
+        $('e2').classList.toggle('act', n === 3);
+        $('hd').classList.toggle('now', n === 4);
+        $('hr').classList.toggle('now', n === 3 || n === 4);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

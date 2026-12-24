@@ -1,0 +1,129 @@
+<section class="slide" id="a31-control-flows" data-steps="3">
+  <p class="kicker reveal">control flow</p>
+  <p class="statement reveal">A loop, a graph, a workflow. Each holds the last.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a31-control-flows-t a31-control-flows-d">
+      <title id="a31-control-flows-t">A loop inside a graph inside a workflow, built up one structure at a time</title>
+      <desc id="a31-control-flows-d">Three frames are nested. The innermost is a loop with two steps, draft and review. A failed review leads back to the draft and a passed one leads out. Around it is a graph, which adds a classify step with a branch to a separate answer step, and runs the review as three copies at once. Around that is a workflow, which adds a trigger on a schedule at the start, and an approval by a person and a send step through an API at the end. A loop does the work, checks it, and goes round again until the check passes. A graph adds branches, so a refund goes one way and a question another. It also adds fan-out, where one step runs as several copies side by side. A workflow adds triggers, ordinary steps and gates around the graph.</desc>
+      <defs>
+        <marker id="a31-control-flows-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+      </defs>
+
+      <!-- the three frames -->
+      <g id="a31-control-flows-fl" class="frm">
+        <rect x="404" y="96" width="384" height="160" rx="16"/>
+        <text class="t20" x="418" y="124">loop</text>
+      </g>
+      <g id="a31-control-flows-fg" class="frm" data-from="1">
+        <rect x="190" y="62" width="612" height="336" rx="18"/>
+        <text class="t20" x="206" y="92">graph</text>
+      </g>
+      <g id="a31-control-flows-fw" class="frm" data-from="3">
+        <rect x="10" y="28" width="1100" height="388" rx="20"/>
+        <text class="t20" x="26" y="56">workflow</text>
+      </g>
+
+      <!-- the loop -->
+      <line class="cn" x1="556" y1="200" x2="624" y2="200"/>
+      <path class="cn" d="M695,162 C695,120 485,120 485,162"/>
+      <text class="t20 dim" x="590" y="118" text-anchor="middle">fails</text>
+      <g data-from="2">
+        <rect class="ghost" x="646" y="184" width="130" height="64" rx="12"/>
+        <rect class="ghost" x="638" y="176" width="130" height="64" rx="12"/>
+        <text class="t20 dim" x="707" y="282" text-anchor="middle">3 at once</text>
+      </g>
+      <line class="cn" x1="794" y1="200" x2="834" y2="200"/>
+      <text class="t20 dim" x="844" y="150" text-anchor="middle">passes</text>
+      <g id="a31-control-flows-dr" class="stn">
+        <rect class="st" x="420" y="168" width="130" height="64" rx="12"/>
+        <text class="t22 ttl" x="485" y="208" text-anchor="middle">draft</text>
+      </g>
+      <g id="a31-control-flows-rv" class="stn">
+        <rect class="st" x="630" y="168" width="130" height="64" rx="12"/>
+        <text class="t22 ttl" x="695" y="208" text-anchor="middle">review</text>
+      </g>
+
+      <!-- what the graph adds -->
+      <g data-from="1">
+        <line class="cn" x1="340" y1="200" x2="414" y2="200"/>
+        <line class="cn" x1="340" y1="222" x2="414" y2="322"/>
+      </g>
+      <g id="a31-control-flows-cl" class="stn" data-from="1">
+        <rect class="st" x="204" y="168" width="130" height="64" rx="12"/>
+        <text class="t22 ttl" x="269" y="208" text-anchor="middle">classify</text>
+      </g>
+      <g id="a31-control-flows-an" class="stn" data-from="1">
+        <rect class="st" x="420" y="304" width="130" height="64" rx="12"/>
+        <text class="t22 ttl" x="485" y="344" text-anchor="middle">answer</text>
+      </g>
+
+      <!-- what the workflow adds -->
+      <g data-from="3">
+        <line class="cn" x1="160" y1="200" x2="198" y2="200"/>
+        <line class="cn" x1="956" y1="200" x2="984" y2="200"/>
+        <text class="t20 dim" x="89" y="264" text-anchor="middle">a schedule</text>
+        <text class="t20 dim" x="895" y="264" text-anchor="middle">a person</text>
+        <text class="t20 dim" x="1045" y="264" text-anchor="middle">an API</text>
+      </g>
+      <g id="a31-control-flows-tr" class="stn" data-from="3">
+        <rect class="st" x="24" y="168" width="130" height="64" rx="12"/>
+        <text class="t22 ttl" x="89" y="208" text-anchor="middle">trigger</text>
+      </g>
+      <g id="a31-control-flows-ap" class="stn" data-from="3">
+        <rect class="st" x="840" y="168" width="110" height="64" rx="12"/>
+        <text class="t22 ttl" x="895" y="208" text-anchor="middle">approve</text>
+      </g>
+      <g id="a31-control-flows-se" class="stn" data-from="3">
+        <rect class="st" x="990" y="168" width="110" height="64" rx="12"/>
+        <text class="t22 ttl" x="1045" y="208" text-anchor="middle">send</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">a loop does the work, checks it, and goes round again until the check passes</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">a graph adds branches, so a refund goes one way and a question another</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">it also adds fan-out, where one step runs as several copies side by side</text>
+      <text class="cap" x="560" y="452" data-from="3">a workflow adds triggers, ordinary steps and gates around the graph</text>
+    </svg>
+  </div>
+
+  <style>
+    #a31-control-flows svg.diagram{width:100%;height:100%;max-width:none;}
+    #a31-control-flows text{font-family:var(--font-mono);}
+    #a31-control-flows .t20{font-size:20px;}
+    #a31-control-flows .t22{font-size:22px;font-weight:600;}
+    #a31-control-flows .dim{fill:var(--color-text-dim);}
+    #a31-control-flows .frm rect{fill:none;stroke:var(--color-text-faint);stroke-width:2;stroke-dasharray:10 8;transition:stroke .5s;}
+    #a31-control-flows .frm text{fill:var(--color-text-dim);transition:fill .5s;}
+    #a31-control-flows .frm.now rect{stroke:var(--color-accent);stroke-width:3;}
+    #a31-control-flows .frm.now text{fill:var(--color-accent);}
+    #a31-control-flows .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a31-control-flows .ghost{fill:var(--color-surface-deep);stroke:var(--color-accent);stroke-width:2.5;}
+    #a31-control-flows .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a31-control-flows .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a31-control-flows .stn.now .ttl{fill:var(--color-accent);}
+    #a31-control-flows .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a31-control-flows-mn);}
+    #a31-control-flows .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a31-control-flows [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a31-control-flows [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a31-control-flows';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var NOW = [['dr', 'rv'], ['cl', 'an'], ['rv'], ['tr', 'ap', 'se']];
+      var FRAME = ['fl', 'fg', 'fg', 'fw'];
+      var PARTS = ['dr', 'rv', 'cl', 'an', 'tr', 'ap', 'se'];
+      var FRAMES = ['fl', 'fg', 'fw'];
+      function paint(n) {
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+        FRAMES.forEach(function (name) { $(name).classList.toggle('now', FRAME[n] === name); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

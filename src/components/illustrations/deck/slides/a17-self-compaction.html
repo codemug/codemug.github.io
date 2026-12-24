@@ -1,0 +1,95 @@
+<section class="slide" id="a17-self-compaction" data-steps="3">
+  <p class="kicker reveal">continuous compaction</p>
+  <p class="statement reveal">The model edits its own context.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a17-self-compaction-t a17-self-compaction-d">
+      <title id="a17-self-compaction-t">A model replacing four of its own earlier messages with one short note through a tool call</title>
+      <desc id="a17-self-compaction-d">On the left is a conversation of seven messages. A user says the tests fail on CI. The assistant calls run_command and gets 412 lines of test output. The assistant calls read_file and gets the contents of build.py. The assistant says the cache key ignores the lockfile. The user says fix it. Each message then gets an anchor, m1 to m7, that the model can point at. On the right the model makes a tool call, replace_messages, with first m2, last m5 and the content ran the tests, read build.py. The four messages m2 to m5 are replaced by one short note with that text, so the conversation is four messages long and the two tool results are gone.</desc>
+
+      <!-- the conversation before -->
+      <g data-from="0" data-until="3">
+        <g class="row"><rect x="110" y="36" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="62">user</text><text class="t20 body" x="250" y="62">tests fail on CI, find out why</text></g>
+        <g id="a17-self-compaction-r2" class="row"><rect x="110" y="80" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="106">assistant</text><text class="t20 body" x="250" y="106">call run_command</text></g>
+        <g id="a17-self-compaction-r3" class="row"><rect x="110" y="124" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="150">tool</text><text class="t20 body" x="250" y="150">412 lines of test output</text></g>
+        <g id="a17-self-compaction-r4" class="row"><rect x="110" y="168" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="194">assistant</text><text class="t20 body" x="250" y="194">call read_file</text></g>
+        <g id="a17-self-compaction-r5" class="row"><rect x="110" y="212" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="238">tool</text><text class="t20 body" x="250" y="238">contents of build.py</text></g>
+        <g class="row"><rect x="110" y="256" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="282">assistant</text><text class="t20 body" x="250" y="282">cache key ignores the lockfile</text></g>
+        <g class="row"><rect x="110" y="300" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="326">user</text><text class="t20 body" x="250" y="326">fix it</text></g>
+        <g data-from="1">
+          <text class="t20 acc" x="96" y="62" text-anchor="end">m1</text>
+          <text class="t20 acc" x="96" y="106" text-anchor="end">m2</text>
+          <text class="t20 acc" x="96" y="150" text-anchor="end">m3</text>
+          <text class="t20 acc" x="96" y="194" text-anchor="end">m4</text>
+          <text class="t20 acc" x="96" y="238" text-anchor="end">m5</text>
+          <text class="t20 acc" x="96" y="282" text-anchor="end">m6</text>
+          <text class="t20 acc" x="96" y="326" text-anchor="end">m7</text>
+        </g>
+      </g>
+
+      <!-- the conversation after -->
+      <g data-from="3">
+        <g class="row"><rect x="110" y="36" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="62">user</text><text class="t20 body" x="250" y="62">tests fail on CI, find out why</text></g>
+        <g class="row note"><rect x="110" y="80" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="106">note</text><text class="t20 body" x="250" y="106">ran the tests, read build.py</text></g>
+        <g class="row"><rect x="110" y="124" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="150">assistant</text><text class="t20 body" x="250" y="150">cache key ignores the lockfile</text></g>
+        <g class="row"><rect x="110" y="168" width="550" height="38" rx="8"/><text class="t20 role" x="124" y="194">user</text><text class="t20 body" x="250" y="194">fix it</text></g>
+        <text class="t20 acc" x="96" y="62" text-anchor="end">m1</text>
+        <text class="t20 acc" x="96" y="106" text-anchor="end">m2-m5</text>
+        <text class="t20 acc" x="96" y="150" text-anchor="end">m6</text>
+        <text class="t20 acc" x="96" y="194" text-anchor="end">m7</text>
+      </g>
+
+      <!-- the tool call the model makes -->
+      <g data-from="2">
+        <rect class="cd" x="710" y="80" width="380" height="176" rx="14"/>
+        <text class="t20 dim" x="730" y="112">the model calls</text>
+        <text class="t22 acc" x="730" y="148">replace_messages</text>
+        <text class="t20 soft" x="730" y="182">first: m2, last: m5</text>
+        <text class="t20 soft" x="730" y="212">content: ran the tests,</text>
+        <text class="t20 soft" x="730" y="240">read build.py</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="440" data-from="0" data-until="1">a conversation of seven messages, two of them large tool results</text>
+      <text class="cap" x="560" y="440" data-from="1" data-until="2">every message gets an anchor that the model can point at</text>
+      <text class="cap" x="560" y="440" data-from="2" data-until="3">done with the bug hunt, the model asks for four messages to be replaced</text>
+      <text class="cap" x="560" y="440" data-from="3">four messages become one short note, and the two tool results are gone</text>
+    </svg>
+  </div>
+
+  <style>
+    #a17-self-compaction svg.diagram{width:100%;height:100%;max-width:none;}
+    #a17-self-compaction text{font-family:var(--font-mono);}
+    #a17-self-compaction{--amb:color-mix(in oklab,#f59e0b 80%,var(--color-text));}
+    #a17-self-compaction .t20{font-size:20px;}
+    #a17-self-compaction .t22{font-size:22px;font-weight:600;}
+    #a17-self-compaction .dim{fill:var(--color-text-dim);}
+    #a17-self-compaction .soft{fill:var(--color-text-soft);}
+    #a17-self-compaction .acc{fill:var(--color-accent);}
+    #a17-self-compaction .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a17-self-compaction .row rect{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a17-self-compaction .row .role{fill:var(--color-text-dim);transition:fill .5s;}
+    #a17-self-compaction .row .body{fill:var(--color-text-soft);transition:fill .5s;}
+    #a17-self-compaction .row.hot rect{stroke:var(--amb);stroke-width:3;fill:color-mix(in oklab,#f59e0b 14%,var(--color-surface-deep));}
+    #a17-self-compaction .row.hot .role,#a17-self-compaction .row.hot .body{fill:var(--amb);}
+    #a17-self-compaction .row.note rect{stroke:var(--color-accent);stroke-width:3;fill:color-mix(in oklab,var(--color-accent) 12%,var(--color-surface-deep));}
+    #a17-self-compaction .row.note .role,#a17-self-compaction .row.note .body{fill:var(--color-accent);}
+    #a17-self-compaction .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a17-self-compaction [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a17-self-compaction [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a17-self-compaction';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      function paint(n) {
+        ['r2', 'r3', 'r4', 'r5'].forEach(function (k) { $(k).classList.toggle('hot', n === 2); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

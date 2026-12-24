@@ -965,5 +965,410 @@
       "d603-parallelism-steps": "One machine serves 6 requests at the full window, so the cost steps by one machine's price every 6 requests, and a model that needs 2 GPUs steps by a whole replica every 10. (Machine prices are AWS on-demand rates in us-east-1; the 6 comes from the vLLM log of part 4 and the 10 from the calculator's memory model.)"
     },
     "dwell": 4500
+  },
+  "ag-timeline": {
+    "slides": [
+      "a45-timeline"
+    ],
+    "captions": {
+      "a45-timeline": "How AI agents came about, in six steps from 2017 to 2026. Each row names what changed and one or two of the events that changed it. (Simplified. The dates and the sources of every event are in the text.)"
+    },
+    "dwell": 4500
+  },
+  "ag-agent-loop": {
+    "slides": [
+      "a01-agent-loop"
+    ],
+    "captions": {
+      "a01-agent-loop": "One trip round the agent loop. The agent program calls the model with the conversation and the tool list, the model asks for get_weather, the agent runs it on the downstream system, and the result goes back to the model, which answers. (The weather values are made up for the example.)"
+    },
+    "dwell": 4500
+  },
+  "ag-prompt-cache": {
+    "slides": [
+      "a07-prompt-cache"
+    ],
+    "captions": {
+      "a07-prompt-cache": "Where the changing text sits decides how much of the prompt can be reused. With the time near the top of the system prompt, only the tools before it come from the cache. With the time in the last message, everything before that message does. (The order of the blocks is the one Anthropic's API uses, and their widths are not to scale.)"
+    },
+    "dwell": 4500
+  },
+  "ag-tools-in-prompt": {
+    "slides": [
+      "a02-tools-in-prompt"
+    ],
+    "captions": {
+      "a02-tools-in-prompt": "The tool list is a field in the request, and the server's chat template turns it into text inside the system turn, which is all the model ever reads. (Template and prompt of Qwen3.8-27B, with lines shortened to fit; the full text is in the code blocks below.)"
+    },
+    "dwell": 4500
+  },
+  "ag-load-on-demand": {
+    "slides": [
+      "a03-load-on-demand"
+    ],
+    "captions": {
+      "a03-load-on-demand": "Loading tools on demand. The first call carries one loader tool, the model asks for the weather set, and the next call carries that set's definitions, so the model calls get_weather directly. (The set names, tool counts and the load_toolset tool are made up for the example.)"
+    },
+    "dwell": 4500
+  },
+  "ag-meta-tools": {
+    "slides": [
+      "a04-meta-tools"
+    ],
+    "captions": {
+      "a04-meta-tools": "Meta tools only. The model sees the same three tools on every call and reaches each real tool through them, first to find it, then to read its schema, then to run it. (The catalogue entries are made up for the example.)"
+    },
+    "dwell": 4500
+  },
+  "ag-event-tools": {
+    "slides": [
+      "a05-event-tools"
+    ],
+    "captions": {
+      "a05-event-tools": "Two designs for a tool that waits for an event. On the left the call parks the run until the event arrives and the event comes back as the tool result. On the right the call registers a trigger and returns, and the event starts a new run later. (The tool names wait_for_event and subscribe are made up for the example.)"
+    },
+    "dwell": 4500
+  },
+  "ag-client-tools": {
+    "slides": [
+      "a06-client-tools"
+    ],
+    "captions": {
+      "a06-client-tools": "A client-side tool. The client sends its own tool list with the user's message, the agent passes it to the model next to its own tools, and a call to the client's tool travels back to the client to run. (The render_button tool and the Confirm button are made up for the example.)"
+    },
+    "dwell": 4500
+  },
+  "ag-composite-identity": {
+    "slides": [
+      "a08-composite-identity"
+    ],
+    "captions": {
+      "a08-composite-identity": "A token that names two parties. The user signs in, the agent exchanges the user's token and proof of its own identity for a new one, and the tool server reads both names from it. (The names and addresses are made up for the example, and the claims are those of the token exchange standard, RFC 8693.)"
+    },
+    "dwell": 4500
+  },
+  "ag-policy-check": {
+    "slides": [
+      "a09-policy-check"
+    ],
+    "captions": {
+      "a09-policy-check": "Asking the policy engine before a tool call runs. The agent sends OPA the user, the agent and the call, and runs the tool only on a clear yes. The same user through a different agent gets a no. (The agents, the user and the tool are made up for the example, and the two answers are the ones the policy in the text gives.)"
+    },
+    "dwell": 4500
+  },
+  "ag-approval-gate": {
+    "slides": [
+      "a10-approval-gate"
+    ],
+    "captions": {
+      "a10-approval-gate": "The approval gate. A fixed list catches tools that always need a person, a policy catches calls whose arguments make them risky, and a judge model handles tools too broad for either. (The tools, their arguments and the judge's two verdicts are made up for the example.)"
+    },
+    "dwell": 4500
+  },
+  "ag-external-approval": {
+    "slides": [
+      "a11-external-approval"
+    ],
+    "captions": {
+      "a11-external-approval": "An approval by someone outside the conversation. The agent parks the call and emails the approver a link, a mail scanner can open that link without deciding anything, and only the button on the page sends the decision that resumes the run. (The tool, its arguments and the cost are made up for the example.)"
+    },
+    "dwell": 4500
+  },
+  "ag-sandbox-boundary": {
+    "slides": [
+      "a12-sandbox-boundary"
+    ],
+    "captions": {
+      "a12-sandbox-boundary": "Why an agent with a shell needs a boundary. A planted instruction in a file the agent reads can run with the rights of the account, and a sandbox around the project folder refuses the read and the network call. (The files and the planted instruction are made up for the example.)"
+    },
+    "dwell": 4500
+  },
+  "ag-sandbox-levels": {
+    "slides": [
+      "a13-sandbox-levels"
+    ],
+    "captions": {
+      "a13-sandbox-levels": "Four sandbox technologies, by what sits between the agent's code and the host kernel. A microVM brings its own kernel, a container shares the host's, OS-level rules limit an ordinary process, and a language sandbox lives inside your own process. (The stacks are simplified, and the names under them are one example of each kind.)"
+    },
+    "dwell": 4500
+  },
+  "ag-secret-swap": {
+    "slides": [
+      "a29-secret-swap"
+    ],
+    "captions": {
+      "a29-secret-swap": "A secret swapped in by the harness. The model writes a placeholder, the harness puts the real value in for a tool and a host that may have it, and puts the placeholder back in the result. (The token and the hosts come from the made-up example in the text.)"
+    },
+    "dwell": 4500
+  },
+  "ag-secret-edge": {
+    "slides": [
+      "a30-secret-edge"
+    ],
+    "captions": {
+      "a30-secret-edge": "The swap moved to the edge of the sandbox. Code inside holds a stand-in, and a proxy puts the real value into a request only for the host the secret belongs to. (Simplified. It covers a secret that travels inside a request the proxy can edit.)"
+    },
+    "dwell": 4500
+  },
+  "ag-web-access": {
+    "slides": [
+      "a14-web-access"
+    ],
+    "captions": {
+      "a14-web-access": "The two web tools working as a pair. The model asks for a search, picks a link from the results, asks for that page, and answers from its text with the link attached. (The question, the search phrase and the results are made up for the example.)"
+    },
+    "dwell": 4500
+  },
+  "ag-search-stack": {
+    "slides": [
+      "a15-search-stack"
+    ],
+    "captions": {
+      "a15-search-stack": "What sits behind a search API for agents. A provider with its own index answers from that. One without reads a search engine's result page, which takes headless browsers, many addresses and CAPTCHA solving. Both cache, and both return clean text. (The layout is simplified, and a real provider may mix the two paths.)"
+    },
+    "dwell": 4500
+  },
+  "ag-browser-stack": {
+    "slides": [
+      "a18-browser-stack"
+    ],
+    "captions": {
+      "a18-browser-stack": "The layers under a browser tool. The model's request goes down through the tool, a library and a control protocol to a browser with no window, and the new state of the page comes back up. (Simplified. Some tools skip the library and speak the protocol themselves.)"
+    },
+    "dwell": 4500
+  },
+  "ag-page-forms": {
+    "slides": [
+      "a19-page-forms"
+    ],
+    "captions": {
+      "a19-page-forms": "One page in four forms. The whole document is the largest, the accessibility snapshot keeps roles and names in about a seventh of the space, the visible text is smaller still, and a screenshot needs a model that can see. (The sizes are for one Wikipedia article in a window of 1280 by 900 pixels. The three bars are to scale. The screenshot is counted in bytes, so it is not on that scale.)"
+    },
+    "dwell": 4500
+  },
+  "ag-computer-loop": {
+    "slides": [
+      "a20-computer-loop"
+    ],
+    "captions": {
+      "a20-computer-loop": "The computer use loop. Your application takes a screenshot, shrinks it and sends it to the model, the model answers with an action in the coordinates of that picture, and your application scales the point back up and performs it. (The sizes and the click are made up, and the action is written in the style of Anthropic's tool.)"
+    },
+    "dwell": 4500
+  },
+  "ag-driver-ladder": {
+    "slides": [
+      "a21-driver-ladder"
+    ],
+    "captions": {
+      "a21-driver-ladder": "Where a driver sits, and the order in which cua-driver tries to act. It starts with a named element in the background and brings the window to the front only as a last resort. (Shortened from the cua-driver docs. The real driver decides rung by rung from what each action reports.)"
+    },
+    "dwell": 4500
+  },
+  "ag-modalities": {
+    "slides": [
+      "a42-modalities"
+    ],
+    "captions": {
+      "a42-modalities": "What goes into a multimodal model and what comes out. Reading pictures and documents is common, reading sound and video is rarer, and pictures and speech are written by separate models. (Simplified. The token counts are examples from the providers' pages in December 2026 and differ by provider and by model.)"
+    },
+    "dwell": 4500
+  },
+  "ag-voice-paths": {
+    "slides": [
+      "a43-voice-paths"
+    ],
+    "captions": {
+      "a43-voice-paths": "Two ways to build an agent that talks. A chain of three models turns sound into words, answers in words and turns the answer into sound, and one omni model does all of it in a single step. (Simplified. Real systems add a part that decides when the caller has finished speaking.)"
+    },
+    "dwell": 4500
+  },
+  "ag-vision-tools": {
+    "slides": [
+      "a44-vision-tools"
+    ],
+    "captions": {
+      "a44-vision-tools": "One photograph and six small models, each with its own kind of answer. (The answers are from the chapter's own run on a photo of two cats. Larger models of each kind give better ones.)"
+    },
+    "dwell": 4500
+  },
+  "ag-context-compaction": {
+    "slides": [
+      "a16-context-compaction"
+    ],
+    "captions": {
+      "a16-context-compaction": "A context window over the life of a conversation. The conversation grows with every turn until it passes a threshold, a separate call replaces the older part with a summary, and the recent messages stay as they were. (The sizes are not to scale, and where the threshold sits differs from agent to agent.)"
+    },
+    "dwell": 4500
+  },
+  "ag-file-index": {
+    "slides": [
+      "a22-file-index"
+    ],
+    "captions": {
+      "a22-file-index": "A summary that points at files. A compaction step with a file tool files the conversation away by topic and leaves a short index in the context, and the agent reads one file back when it needs the detail. (The file names and the sizes come from the made-up example in the text.)"
+    },
+    "dwell": 4500
+  },
+  "ag-self-compaction": {
+    "slides": [
+      "a17-self-compaction"
+    ],
+    "captions": {
+      "a17-self-compaction": "Continuous compaction. Every message carries an anchor, and the model uses a tool call to replace four messages it no longer needs with one short note. (The conversation, the anchors and the replace_messages tool are made up for the example.)"
+    },
+    "dwell": 4500
+  },
+  "ag-doc-index": {
+    "slides": [
+      "a23-doc-index"
+    ],
+    "captions": {
+      "a23-doc-index": "Three ways to give an agent its documents. All of them in the prompt, a list in the prompt with the documents on disk, or the list on disk as well with a search tool to find things. (The fourteen documents are the made-up set from the text.)"
+    },
+    "dwell": 4500
+  },
+  "ag-embedding-space": {
+    "slides": [
+      "a24-embedding-space"
+    ],
+    "captions": {
+      "a24-embedding-space": "A question and three sections as vectors. The numbers are the cosine similarities from the sample in the text, and the section under the threshold is left out. (Drawn in two dimensions. The real vectors have 384, and only the angles to the question match the numbers.)"
+    },
+    "dwell": 4500
+  },
+  "ag-hybrid-search": {
+    "slides": [
+      "a25-hybrid-search"
+    ],
+    "captions": {
+      "a25-hybrid-search": "Hybrid search. A full-text search and a semantic search run side by side, their lists are fused by rank, and a reranker puts the fused candidates in order. (Simplified. A real system also has to keep both indexes up to date.)"
+    },
+    "dwell": 4500
+  },
+  "ag-memory-loop": {
+    "slides": [
+      "a26-memory-loop"
+    ],
+    "captions": {
+      "a26-memory-loop": "How an agent learns between sessions. A review of the finished session writes lessons to disk, and the next session starts with their index in its prompt. (A sketch of the loop in the text. Agents differ in what starts the review.)"
+    },
+    "dwell": 4500
+  },
+  "ag-memory-upkeep": {
+    "slides": [
+      "a27-memory-upkeep"
+    ],
+    "captions": {
+      "a27-memory-upkeep": "The life of a lesson, from a proposal to the archive. (A composite of practices from different agents. The approval by a person is Gemini CLI's inbox, and the 14 and 30 days are the Curator of Hermes Agent, which applies them to skills.)"
+    },
+    "dwell": 4500
+  },
+  "ag-control-flows": {
+    "slides": [
+      "a31-control-flows"
+    ],
+    "captions": {
+      "a31-control-flows": "Three control flows, each containing the one before. A loop repeats until a check passes, a graph adds branches and fan-out, and a workflow adds triggers, ordinary steps and gates. (The support desk from the text, with made-up steps added for the workflow.)"
+    },
+    "dwell": 4500
+  },
+  "ag-soft-hard": {
+    "slides": [
+      "a32-soft-hard"
+    ],
+    "captions": {
+      "a32-soft-hard": "The same flow built two ways. Written as text, the model decides what comes next and can skip a step. Run as code, the code decides, and the agents are steps inside the flow. (A sketch. Real systems often mix the two.)"
+    },
+    "dwell": 4500
+  },
+  "ag-agent-interface": {
+    "slides": [
+      "a28-agent-interface"
+    ],
+    "captions": {
+      "a28-agent-interface": "An agent that configures itself through one tool. Each setting is changed at once, waits for a person, or is closed to the conversation. (A sketch of the configure tool in the text. Which lane a setting belongs in is a choice each product makes.)"
+    },
+    "dwell": 4500
+  },
+  "ag-ui-kinds": {
+    "slides": [
+      "a33-ui-kinds"
+    ],
+    "captions": {
+      "a33-ui-kinds": "Three kinds of generated interface on one stream of events. The agent picks a component you wrote, or describes a screen from your catalogue, or sends a whole page that runs in a sandbox. (The three kinds are CopilotKit's. The examples named in each lane are simplified.)"
+    },
+    "dwell": 4500
+  },
+  "ag-ui-sandbox": {
+    "slides": [
+      "a34-ui-sandbox"
+    ],
+    "captions": {
+      "a34-ui-sandbox": "A generated page in a sandboxed iframe. The sandbox keeps it from the host's cookie, two content security policies keep it off the network, and a bridge in the host passes one tool. (The demonstration from the text, simplified.)"
+    },
+    "dwell": 4500
+  },
+  "ag-acp-turn": {
+    "slides": [
+      "a35-acp-turn"
+    ],
+    "captions": {
+      "a35-acp-turn": "One turn in the Agent Client Protocol. The editor sends the prompt, and the agent streams updates, asks for permission and reaches files through the editor. (Shortened. A real turn has many updates and tool calls.)"
+    },
+    "dwell": 4500
+  },
+  "ag-protocol-map": {
+    "slides": [
+      "a39-protocol-map"
+    ],
+    "captions": {
+      "a39-protocol-map": "What each protocol connects. An agent reaches its tools through MCP and its user's screen through AG-UI and A2UI, hands tasks to other agents over A2A, and shops and pays through four more. (Simplified. ANP, Agora and SLIM belong beside and under A2A and are left out of the picture.)"
+    },
+    "dwell": 4500
+  },
+  "ag-a2a-task": {
+    "slides": [
+      "a40-a2a-task"
+    ],
+    "captions": {
+      "a40-a2a-task": "One task in A2A, from the card to the result. The agent asks back when the question is incomplete, and the caller's answer lands in the same task. (The chapter's own example, with a made-up forecast, shortened to six messages.)"
+    },
+    "dwell": 4500
+  },
+  "ag-x402-payment": {
+    "slides": [
+      "a41-x402-payment"
+    ],
+    "captions": {
+      "a41-x402-payment": "A paid request in x402. The server answers 402 with its terms, the client sends the request again with a signed payment, and a facilitator checks and settles it. (Shortened from the twelve steps of the specification. A server may also verify and settle by itself.)"
+    },
+    "dwell": 4500
+  },
+  "ag-eval-loop": {
+    "slides": [
+      "a36-eval-loop"
+    ],
+    "captions": {
+      "a36-eval-loop": "The loop of evaluating an agent. Traces become tasks, each task is run several times and graded, and the score decides whether a change stays. (Simplified. Real teams run several suites at once.)"
+    },
+    "dwell": 4500
+  },
+  "ag-eval-graders": {
+    "slides": [
+      "a37-eval-graders"
+    ],
+    "captions": {
+      "a37-eval-graders": "What a trial leaves behind and who grades it. Code checks the outcome, a model judges what code can't, and a person's labels keep the model honest. (Simplified. One task usually has several graders.)"
+    },
+    "dwell": 4500
+  },
+  "ag-eval-reliability": {
+    "slides": [
+      "a38-eval-reliability"
+    ],
+    "captions": {
+      "a38-eval-reliability": "Succeeding at least once against succeeding every time, as the number of tries grows. (The numbers come from the scripted example in the text.)"
+    },
+    "dwell": 4500
   }
 }

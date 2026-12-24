@@ -1,0 +1,96 @@
+---
+title: "The agent loop"
+description: "An agent in its most basic form, a program that calls a model, runs the tools it asks for and calls it again."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+Strip an agent down to its most basic form and it is a program that calls a large language model (LLM) and sends, along with the conversation, a list of functions the model may ask for. We call those functions tools. If the model's reply asks for one of them, the program runs it, adds the result to the conversation and calls the model again. It repeats until the reply is a plain answer.
+
+The model itself runs nothing. It only asks. I went through this step by step in an older series on [tool calling](https://usmanshahid.medium.com/llm-tool-calling-series-part-1-understanding-tool-calling-and-the-model-context-protocol-mcp-911a7c422fd8), and the short version is that three systems take part:
+
+- **The LLM**, reached through an API. It reads what it is sent and writes a reply. For a text model that is text, and a multimodal model can also take in images, documents and audio and produce images and audio. Reading and writing is all it does.
+- **The agent program**, which calls that API and runs whatever the model asks for.
+- **The downstream systems** where the requested functions really run. A function might query a database, run a command in a shell or call a web API.
+
+An [API](https://developer.mozilla.org/en-US/docs/Glossary/API), short for application programming interface, is an agreed set of rules that lets one program use another. One program sends a request in a set shape and gets an answer in a set shape. The agent reaches the model through one, and it reaches many of the downstream systems through one too.
+
+Here is one small loop. You ask for the weather in Lahore. The agent sends your question to the model together with its tool list, which holds one tool called `get_weather`. Each entry in that list is a tool definition, with a name, a description and the arguments the tool takes, which here is one `city`. The model can't know the weather, but it can see a tool that does, so its reply is a request to run `get_weather` for Lahore. The agent runs the function against the weather service it is wired to, puts the result into the conversation and calls the model again. Now the weather is sitting in the conversation, so the model writes a plain answer and the loop ends. If the answer had needed one more fact, the model would have asked for another tool and the loop would have gone round once more.
+
+<DeckFig name="ag-agent-loop" />
+
+Why can't the model know the weather? Its knowledge stops at a date. A model learns from text collected up to a [cutoff](https://platform.claude.com/docs/en/models/overview), and nothing after it. Today's weather is newer than that, and so is anything that is private to one system. The only way in for such facts is the conversation, and a tool result is how they get there.
+
+The loop ends by itself when a reply asks for no tool. A model that kept asking would keep it going, so agent programs usually put a cap on the [number of turns](https://code.claude.com/docs/en/agent-sdk/agent-loop), where a turn is one trip round the loop, or on the money spent. When a cap is hit the program stops, whether the job is finished or not.
+
+At this level there is nothing else. No planner, no memory, no other moving part. Everything an agent does is this loop running, and everything interesting about real agents is built around it, to decide what the model reads on each call and which tools are on its list.
+
+## One call to a model
+
+A call is one request to the model and one reply. The request names the model, says how long the reply may be, and holds the conversation as a list of messages. Each message has a role. `user` marks what a person or a program said, and `assistant` marks what the model said. Here is the smallest request there is, in the format of Anthropic's [Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages), which is one of the three formats that [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/) puts side by side:
+
+```json
+{
+  "model": "claude-opus-5-5",
+  "max_tokens": 1024,
+  "messages": [
+    { "role": "user", "content": "What is the weather in Lahore?" }
+  ]
+}
+```
+
+The model does not read letters or words. It reads [tokens](https://platform.claude.com/docs/en/about-claude/glossary), which are whole words, pieces of words, spaces and punctuation marks. It writes its reply one token at a time, and providers count and charge in tokens.
+
+The most a model can read and write in one call is its [context window](https://platform.claude.com/docs/en/build-with-claude/context-windows). Everything in the request counts against it, and so does the reply. A very long conversation can fill it, and answers tend to get worse as it fills. [Chapter 14](/books/building-ai-agents-2027/context-compaction/) covers what a program does about that.
+
+The reply carries a [stop reason](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons), which tells the program why the model stopped. In this format the value `end_turn` means a finished answer, `tool_use` means the model wants a tool, and `max_tokens` means the reply was cut short. Other providers give the field and its values other names.
+
+A message does not have to be text. A multimodal model takes an [image as a block of its own](https://platform.claude.com/docs/en/build-with-claude/vision) inside a message, and a large picture costs more than a small one, because the model cuts it into small squares and counts each square as a token. Some models [take in audio](https://ai.google.dev/gemini-api/docs/audio) as well. Which kinds of file work depends on the model.
+
+One thing surprises many people. The model keeps nothing between calls. On the next call the program sends the whole conversation again, with the last reply added to it.
+
+## A tool call and its result
+
+A tool call is the model [asking for a function by name](https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works). The reply does not contain the weather. It contains a request, with an id, the name of the tool and the arguments:
+
+```json
+{ "type": "tool_use", "id": "toolu_01", "name": "get_weather", "input": { "city": "Lahore" } }
+```
+
+The program reads this and runs its own function. Then it calls the model again. The new request holds the earlier messages, the model's reply and a `user` message with a [tool result](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) in it. The result carries the same id, so the model knows which request it answers:
+
+```json
+{ "type": "tool_result", "tool_use_id": "toolu_01", "content": "31 degrees Celsius, clear" }
+```
+
+(The id and the weather are made up.)
+
+Now the weather is in the conversation and the model can write a plain sentence about it. The model has run nothing. The program decides whether to run the request at all, and that decision is where the access control of [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/) and the approvals of [chapter 7](/books/building-ai-agents-2027/approvals/) come in.
+
+Some providers also offer tools that run on their own servers, such as web search. The request switches one on, and the program does not have to run anything or write the result.
+
+## The harness
+
+The agent program has a common name. It is the harness, and one [short definition](https://martinfowler.com/articles/harness-engineering.html) of it is everything in an agent apart from the model. An agent is a model plus a harness.
+
+At its smallest the harness is a loop of a few lines. It calls the model, looks at the stop reason, runs any tools that were asked for and calls again. A `get_weather` agent needs little more than that.
+
+Real harnesses do more. They keep the conversation and shorten it when the context window fills up. They decide which tools the model is shown, ask a person before a risky step, and stop the loop at a limit. Anthropic calls its Claude Agent SDK a [general-purpose agent harness](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents). Coding agents come with a harness of their own, and a team can wrap a second layer around one.
+
+The word is used loosely. Some people mean only the loop, and others mean the loop together with the prompts, checks and rules around it. This book uses it for the whole program around the model.
+
+## Two things decide how good an agent is
+
+Every loop has two core elements, the prompt and the tools. The prompt is everything the model reads on a call, and that is more than the question a person typed. It holds the standing instructions, the messages so far, the tool results and the tool definitions, and the program builds it afresh on every trip round the loop. The standing instructions are called the system prompt, and [chapter 2](/books/building-ai-agents-2027/prompts-and-templating/) covers how one is put together. The tools are the functions the model may ask for. The tools decide what an agent can do, and the prompt decides how well it does it. How useful an agent turns out to be is mostly a question of how well those two are managed.
+
+You will hear newer names for this work, like loop engineering, graph engineering and workflow engineering. In my opinion, under all of them the foundation is still good old prompt engineering. Prompt engineering means writing and testing instructions until the model gives what is needed. A model can only work with what it is handed, and the words in its prompt decide which of the things it learned in training get pulled in and which stay quiet. I think of it as lighting up the right dimensions inside the model, and [Part 1 of my SRE guide](/blog/sre-guide-deploying-llms-part-1/) shows the mechanics behind that picture.
+
+Two words in that paragraph deserve a line each. Training is how a model gets its knowledge. It starts as a very large set of random numbers and is shown large amounts of text. It guesses what comes next, the guess is checked, and the numbers are nudged towards a better guess, millions of times over. When training ends the numbers stay fixed, so anything new has to arrive in the prompt. A dimension is one position in the long list of numbers that each token becomes inside the model. It can be pictured as one property, such as whether a word names something alive. The words in a prompt move those numbers, and the patterns the model has stored switch on when the context matches them. In a real model one fact is spread over many numbers, so take the picture as a guide and not as a diagram.
+
+An agent is only as good as the prompt that reaches the model on each call. That prompt has to be effective, meaning it states the job clearly, and it has to be broad enough to carry everything the job needs. Loops, graphs and workflows are ways of getting the right prompt in front of the model at the right moment, and [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/) takes them one by one.
+
+That includes the tools. As [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/) shows, a tool definition is prompt text too.

@@ -1,0 +1,109 @@
+<section class="slide" id="a02-tools-in-prompt" data-steps="3">
+  <p class="kicker reveal">tool definitions</p>
+  <p class="statement reveal">A tool definition is prompt text.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a02-tools-in-prompt-t a02-tools-in-prompt-d">
+      <title id="a02-tools-in-prompt-t">How a tool list in a request becomes text in the model's prompt: the server runs the model's chat template, and the definitions land inside the system turn</title>
+      <desc id="a02-tools-in-prompt-d">Three cards in a row. On the left the request body, with a messages field and a tools field that holds get_weather. In the middle the model's chat template, with a branch that writes every tool as JSON between tools tags. On the right the text the model reads: a system turn that holds the reasoning effort line, a Tools heading, the tools tags with the get_weather definition inside them, instructions for writing a tool call and the system message, followed by the user turn with the question. Below, the model's reply, which starts with a tool_call tag and a function tag naming get_weather.</desc>
+      <defs>
+        <marker id="a02-tools-in-prompt-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a02-tools-in-prompt-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <line id="a02-tools-in-prompt-c1" class="cn" x1="314" y1="150" x2="346" y2="150"/>
+      <line id="a02-tools-in-prompt-c2" class="cn" x1="654" y1="150" x2="686" y2="150"/>
+
+      <!-- the request -->
+      <g id="a02-tools-in-prompt-k1" class="card">
+        <rect class="cd" x="20" y="30" width="290" height="246" rx="14"/>
+        <text class="t20 dim" x="38" y="62">request body</text>
+        <text class="t20 ln" x="38" y="98">{</text>
+        <text class="t20 ln" x="38" y="128">  "messages": [...],</text>
+        <text class="t20 acc" x="38" y="158">  "tools": [</text>
+        <text class="t20 acc" x="38" y="188">    get_weather(city)</text>
+        <text class="t20 acc" x="38" y="218">  ]</text>
+        <text class="t20 ln" x="38" y="248">}</text>
+      </g>
+
+      <!-- the chat template -->
+      <g id="a02-tools-in-prompt-k2" class="card" data-from="1">
+        <rect class="cd" x="350" y="30" width="300" height="246" rx="14"/>
+        <text class="t20 dim" x="368" y="62">chat template</text>
+        <text class="t20 ln" x="368" y="98">{% if tools %}</text>
+        <text class="t20 acc" x="368" y="128">  &lt;tools&gt;</text>
+        <text class="t20 acc" x="368" y="158">  {{ tool | tojson }}</text>
+        <text class="t20 acc" x="368" y="188">  &lt;/tools&gt;</text>
+        <text class="t20 ln" x="368" y="218">{% endif %}</text>
+        <text class="t20 dim" x="368" y="254">ships with the model</text>
+      </g>
+
+      <!-- the prompt the model reads -->
+      <g id="a02-tools-in-prompt-k3" class="card" data-from="2">
+        <rect class="cd" x="690" y="30" width="410" height="354" rx="14"/>
+        <text class="t20 dim" x="708" y="62">what the model reads</text>
+        <text class="t20 ln" x="708" y="98">&lt;|im_start|&gt;system</text>
+        <text class="t20 dim" x="708" y="128">Reasoning effort is set to...</text>
+        <text class="t20 ln" x="708" y="158"># Tools</text>
+        <text class="t20 acc" x="708" y="188">&lt;tools&gt;</text>
+        <text class="t20 acc" x="708" y="218">{..."name": "get_weather", ...}</text>
+        <text class="t20 acc" x="708" y="248">&lt;/tools&gt;</text>
+        <text class="t20 dim" x="708" y="278">...how to write a tool call...</text>
+        <text class="t20 ln" x="708" y="308">You are a helpful assistant.</text>
+        <text class="t20 ln" x="708" y="338">&lt;|im_start|&gt;user</text>
+        <text class="t20 ln" x="708" y="368">What is the weather in Lahore?</text>
+      </g>
+
+      <!-- the model's reply -->
+      <g data-from="3">
+        <text class="t20 dim" x="38" y="318">the model writes back</text>
+        <g class="chip">
+          <rect x="38" y="332" width="480" height="40" rx="8"/>
+          <text class="t20" x="50" y="359">&lt;tool_call&gt;&lt;function=get_weather&gt;...</text>
+        </g>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the client sends the tool list as a field of the request</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">the server runs the model's own chat template over that request</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the model reads plain text, with the definitions inside the system turn</text>
+      <text class="cap" x="560" y="452" data-from="3">it replies in the format the template showed it, and the server parses that into JSON</text>
+    </svg>
+  </div>
+
+  <style>
+    #a02-tools-in-prompt svg.diagram{width:100%;height:100%;max-width:none;}
+    #a02-tools-in-prompt text{font-family:var(--font-mono);white-space:pre;}
+    #a02-tools-in-prompt .t20{font-size:20px;}
+    #a02-tools-in-prompt .dim{fill:var(--color-text-dim);}
+    #a02-tools-in-prompt .ln{fill:var(--color-text-soft);}
+    #a02-tools-in-prompt .acc{fill:var(--color-accent);}
+    #a02-tools-in-prompt .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;transition:stroke .5s;}
+    #a02-tools-in-prompt .card.now .cd{stroke:var(--color-accent);stroke-width:3.5;}
+    #a02-tools-in-prompt .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a02-tools-in-prompt-mn);transition:stroke .5s;}
+    #a02-tools-in-prompt .cn.act{stroke:var(--color-accent);marker-end:url(#a02-tools-in-prompt-ma);}
+    #a02-tools-in-prompt .chip rect{fill:color-mix(in oklab,var(--color-accent) 9%,var(--color-surface-deep));stroke:var(--color-accent);stroke-width:2;}
+    #a02-tools-in-prompt .chip text{fill:var(--color-accent);}
+    #a02-tools-in-prompt .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a02-tools-in-prompt [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a02-tools-in-prompt [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a02-tools-in-prompt';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      function paint(n) {
+        $('k1').classList.toggle('now', n === 0);
+        $('k2').classList.toggle('now', n === 1);
+        $('k3').classList.toggle('now', n >= 2);
+        $('c1').classList.toggle('act', n >= 1);
+        $('c2').classList.toggle('act', n >= 2);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

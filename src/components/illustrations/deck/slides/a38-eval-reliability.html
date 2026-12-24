@@ -1,0 +1,77 @@
+<section class="slide" id="a38-eval-reliability" data-steps="3">
+  <p class="kicker reveal">reliability</p>
+  <p class="statement reveal">Once is luck. Every time is the product.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a38-eval-reliability-t a38-eval-reliability-d">
+      <title id="a38-eval-reliability-t">The chance of succeeding at least once and the chance of succeeding every time, for one, two, four and eight tries</title>
+      <desc id="a38-eval-reliability-d">A bar chart with four groups, for one try, two tries, four tries and eight tries. In each group one bar shows the share of tasks solved at least once and a second bar shows the share solved every time. With one try both are 0.65. With two tries they are 0.83 and 0.46. With four tries they are 0.98 and 0.34. With eight tries they are 1.00 and 0.33. With one try, the two measures are the same number. Allowed more tries, the agent almost always succeeds at least once. Asked to succeed every time, the same agent drops to a third. Which bar matters depends on whether a person checks the result.</desc>
+
+      <line class="axis" x1="110" y1="384" x2="1010" y2="384"/>
+      <rect class="once" x="110" y="52" width="18" height="18"/>
+      <text class="t20 dim" x="138" y="68">at least once</text>
+      <rect class="every" x="330" y="52" width="18" height="18"/>
+      <text class="t20 dim" x="358" y="68">every time</text>
+
+      <!-- one try -->
+      <rect id="a38-eval-reliability-a1" class="once" x="135" y="215" width="80" height="169"/>
+      <text class="t20 num" x="175" y="205" text-anchor="middle">0.65</text>
+      <rect id="a38-eval-reliability-e1" class="every" x="225" y="215" width="80" height="169"/>
+      <text class="t20 num" x="265" y="205" text-anchor="middle">0.65</text>
+      <text class="t20 dim" x="220" y="414" text-anchor="middle">1 try</text>
+
+      <!-- at least once, with more tries -->
+      <g data-from="1">
+        <rect class="once" x="365" y="168" width="80" height="216"/>
+        <text class="t20 num" x="405" y="158" text-anchor="middle">0.83</text>
+        <rect class="once" x="595" y="129" width="80" height="255"/>
+        <text class="t20 num" x="635" y="119" text-anchor="middle">0.98</text>
+        <rect class="once" x="825" y="124" width="80" height="260"/>
+        <text class="t20 num" x="865" y="114" text-anchor="middle">1.00</text>
+        <text class="t20 dim" x="450" y="414" text-anchor="middle">2 tries</text>
+        <text class="t20 dim" x="680" y="414" text-anchor="middle">4 tries</text>
+        <text class="t20 dim" x="910" y="414" text-anchor="middle">8 tries</text>
+      </g>
+
+      <!-- every time, with more tries -->
+      <g data-from="2">
+        <rect class="every" x="455" y="264" width="80" height="120"/>
+        <text class="t20 num" x="495" y="254" text-anchor="middle">0.46</text>
+        <rect class="every" x="685" y="296" width="80" height="88"/>
+        <text class="t20 num" x="725" y="286" text-anchor="middle">0.34</text>
+        <rect class="every" x="915" y="298" width="80" height="86"/>
+        <text class="t20 num" x="955" y="288" text-anchor="middle">0.33</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="456" data-from="0" data-until="1">with one try, the two measures are the same number</text>
+      <text class="cap" x="560" y="456" data-from="1" data-until="2">allowed more tries, the agent almost always succeeds at least once</text>
+      <text class="cap" x="560" y="456" data-from="2" data-until="3">asked to succeed every time, the same agent drops to a third</text>
+      <text class="cap" x="560" y="456" data-from="3">which bar matters depends on whether a person checks the result</text>
+    </svg>
+  </div>
+
+  <style>
+    #a38-eval-reliability svg.diagram{width:100%;height:100%;max-width:none;}
+    #a38-eval-reliability text{font-family:var(--font-mono);}
+    #a38-eval-reliability{--amb:color-mix(in oklab,#f59e0b 80%,var(--color-text));}
+    #a38-eval-reliability .t20{font-size:20px;}
+    #a38-eval-reliability .dim{fill:var(--color-text-dim);}
+    #a38-eval-reliability .num{fill:var(--color-text-soft);}
+    #a38-eval-reliability .axis{stroke:var(--color-text-faint);stroke-width:2;}
+    #a38-eval-reliability .once{fill:color-mix(in oklab,var(--color-accent) 70%,var(--color-surface-deep));stroke:var(--color-accent);stroke-width:2;}
+    #a38-eval-reliability .every{fill:color-mix(in oklab,#f59e0b 55%,var(--color-surface-deep));stroke:var(--amb);stroke-width:2;}
+    #a38-eval-reliability .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a38-eval-reliability [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a38-eval-reliability [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a38-eval-reliability';
+      Deck.slide(ID, {
+        enter: function () {},
+        step: function () {}
+      });
+    })();
+  </script>
+</section>

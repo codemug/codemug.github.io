@@ -1,0 +1,91 @@
+<section class="slide" id="a37-eval-graders" data-steps="4">
+  <p class="kicker reveal">graders</p>
+  <p class="statement reveal">Grade what it did, then how it did it.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a37-eval-graders-t a37-eval-graders-d">
+      <title id="a37-eval-graders-t">The two things a trial leaves behind and the three kinds of grader that judge them</title>
+      <desc id="a37-eval-graders-d">On the left are the two things a trial leaves behind, the outcome, which is the state it left, and the transcript, which is every step it took. On the right are three graders. Code, with tests and state checks. A model, as a judge or a decision model. A person, who is an expert. A trial leaves two things behind, an outcome and a transcript. Check the outcome with code first, since it is cheap and repeatable. Use a model for what code can't judge, such as tone or reasoning. A person's labels are what the model's verdicts are checked against. Grade the path itself only where the path is a rule.</desc>
+      <defs>
+        <marker id="a37-eval-graders-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a37-eval-graders-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <line id="a37-eval-graders-l1" class="cn" x1="296" y1="118" x2="744" y2="84"/>
+      <line id="a37-eval-graders-l2" class="cn" x1="296" y1="300" x2="744" y2="232"/>
+      <line id="a37-eval-graders-l3" class="cn" x1="800" y1="316" x2="800" y2="284"/>
+      <line id="a37-eval-graders-l4" class="cn act" x1="296" y1="276" x2="744" y2="110" data-from="4"/>
+      <text class="t20 dim" x="820" y="306" data-from="3">checks the model</text>
+
+      <g id="a37-eval-graders-out" class="stn">
+        <rect class="st" x="30" y="70" width="260" height="96" rx="16"/>
+        <text class="t22 ttl" x="160" y="112" text-anchor="middle">outcome</text>
+        <text class="t20 dim" x="160" y="144" text-anchor="middle">the state it left</text>
+      </g>
+      <g id="a37-eval-graders-trn" class="stn">
+        <rect class="st" x="30" y="250" width="260" height="96" rx="16"/>
+        <text class="t22 ttl" x="160" y="292" text-anchor="middle">transcript</text>
+        <text class="t20 dim" x="160" y="324" text-anchor="middle">every step it took</text>
+      </g>
+
+      <g id="a37-eval-graders-code" class="stn">
+        <rect class="st" x="750" y="40" width="340" height="96" rx="16"/>
+        <text class="t22 ttl" x="772" y="80">code</text>
+        <text class="t20 dim" x="772" y="112">tests, state checks</text>
+      </g>
+      <g id="a37-eval-graders-mod" class="stn">
+        <rect class="st" x="750" y="182" width="340" height="96" rx="16"/>
+        <text class="t22 ttl" x="772" y="222">model</text>
+        <text class="t20 dim" x="772" y="254">judge or decision model</text>
+      </g>
+      <g id="a37-eval-graders-hum" class="stn">
+        <rect class="st" x="750" y="322" width="340" height="96" rx="16"/>
+        <text class="t22 ttl" x="772" y="362">person</text>
+        <text class="t20 dim" x="772" y="394">an expert's labels</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">a trial leaves two things behind, an outcome and a transcript</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">check the outcome with code first, since it is cheap and repeatable</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">use a model for what code can't judge, such as tone or reasoning</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">a person's labels are what the model's verdicts are checked against</text>
+      <text class="cap" x="560" y="452" data-from="4">grade the path itself only where the path is a rule</text>
+    </svg>
+  </div>
+
+  <style>
+    #a37-eval-graders svg.diagram{width:100%;height:100%;max-width:none;}
+    #a37-eval-graders text{font-family:var(--font-mono);}
+    #a37-eval-graders .t20{font-size:20px;}
+    #a37-eval-graders .t22{font-size:22px;font-weight:600;}
+    #a37-eval-graders .dim{fill:var(--color-text-dim);}
+    #a37-eval-graders .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a37-eval-graders .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a37-eval-graders .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a37-eval-graders .stn.now .ttl{fill:var(--color-accent);}
+    #a37-eval-graders .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a37-eval-graders-mn);transition:stroke .5s;}
+    #a37-eval-graders .cn.act{stroke:var(--color-accent);marker-end:url(#a37-eval-graders-ma);}
+    #a37-eval-graders .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a37-eval-graders [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a37-eval-graders [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a37-eval-graders';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var NOW = [['out', 'trn'], ['out', 'code'], ['trn', 'mod'], ['hum', 'mod'], ['trn', 'code']];
+      var ACT = [[], ['l1'], ['l2'], ['l3'], []];
+      var PARTS = ['out', 'trn', 'code', 'mod', 'hum'];
+      var LANES = ['l1', 'l2', 'l3'];
+      function paint(n) {
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+        LANES.forEach(function (name) { $(name).classList.toggle('act', ACT[n].indexOf(name) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

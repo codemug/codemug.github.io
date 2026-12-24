@@ -1,0 +1,98 @@
+<section class="slide" id="a33-ui-kinds" data-steps="4">
+  <p class="kicker reveal">user interfaces</p>
+  <p class="statement reveal">One stream, three kinds of interface.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a33-ui-kinds-t a33-ui-kinds-d">
+      <title id="a33-ui-kinds-t">An agent sends events to an application over one stream, and the interface it produces is one of three kinds</title>
+      <desc id="a33-ui-kinds-d">An agent box on the left is joined to a box for AG-UI, a stream of events. Three lanes stand on the right. The first is controlled, where the agent picks your component, and it is your code. The second is declarative, where a description is drawn from your catalogue, as in A2UI. The third is open-ended, where a page from outside runs in a sandbox, as in MCP Apps. The agent sends events to the app over one stream. In the controlled kind, an event picks a component that you wrote. In the declarative kind, the agent describes a screen from your catalogue. In the open-ended kind, a whole page arrives and runs in a sandbox. Each step down gives the agent more freedom and you more to defend.</desc>
+      <defs>
+        <marker id="a33-ui-kinds-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a33-ui-kinds-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <line id="a33-ui-kinds-l0" class="cn" x1="196" y1="230" x2="234" y2="230"/>
+      <line id="a33-ui-kinds-l1" class="cn" x1="426" y1="212" x2="474" y2="104"/>
+      <line id="a33-ui-kinds-l2" class="cn" x1="426" y1="230" x2="474" y2="230"/>
+      <line id="a33-ui-kinds-l3" class="cn" x1="426" y1="248" x2="474" y2="356"/>
+
+      <g id="a33-ui-kinds-agt" class="stn">
+        <rect class="st" x="20" y="182" width="170" height="96" rx="16"/>
+        <text class="t22 ttl" x="105" y="238" text-anchor="middle">agent</text>
+      </g>
+      <g id="a33-ui-kinds-str" class="stn">
+        <rect class="st" x="240" y="182" width="180" height="96" rx="16"/>
+        <text class="t22 ttl" x="330" y="224" text-anchor="middle">AG-UI</text>
+        <text class="t20 dim" x="330" y="256" text-anchor="middle">events</text>
+      </g>
+
+      <g id="a33-ui-kinds-k1" class="stn">
+        <rect class="st" x="480" y="42" width="620" height="96" rx="16"/>
+        <text class="t22 ttl" x="502" y="82">controlled</text>
+        <text class="t20 dim" x="1078" y="82" text-anchor="end">your code</text>
+        <text class="t20 dim" x="502" y="114">the agent picks your component</text>
+      </g>
+      <g id="a33-ui-kinds-k2" class="stn">
+        <rect class="st" x="480" y="182" width="620" height="96" rx="16"/>
+        <text class="t22 ttl" x="502" y="222">declarative</text>
+        <text class="t20 dim" x="1078" y="222" text-anchor="end">A2UI</text>
+        <text class="t20 dim" x="502" y="254">a description, drawn from your catalogue</text>
+      </g>
+      <g id="a33-ui-kinds-k3" class="stn">
+        <rect class="st" x="480" y="322" width="620" height="96" rx="16"/>
+        <text class="t22 ttl" x="502" y="362">open-ended</text>
+        <text class="t20 dim" x="1078" y="362" text-anchor="end">MCP Apps</text>
+        <text class="t20 dim" x="502" y="394">a page from outside, in a sandbox</text>
+      </g>
+
+      <g data-from="4">
+        <text class="t20 acc" x="1078" y="114" text-anchor="end">most control</text>
+        <text class="t20 acc" x="1078" y="394" text-anchor="end">most freedom</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the agent sends events to the app over one stream</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">in the controlled kind, an event picks a component that you wrote</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">in the declarative kind, the agent describes a screen from your catalogue</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">in the open-ended kind, a whole page arrives and runs in a sandbox</text>
+      <text class="cap" x="560" y="452" data-from="4">each step down gives the agent more freedom and you more to defend</text>
+    </svg>
+  </div>
+
+  <style>
+    #a33-ui-kinds svg.diagram{width:100%;height:100%;max-width:none;}
+    #a33-ui-kinds text{font-family:var(--font-mono);}
+    #a33-ui-kinds .t20{font-size:20px;}
+    #a33-ui-kinds .t22{font-size:22px;font-weight:600;}
+    #a33-ui-kinds .dim{fill:var(--color-text-dim);}
+    #a33-ui-kinds .acc{fill:var(--color-accent);}
+    #a33-ui-kinds .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a33-ui-kinds .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a33-ui-kinds .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a33-ui-kinds .stn.now .ttl{fill:var(--color-accent);}
+    #a33-ui-kinds .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a33-ui-kinds-mn);transition:stroke .5s;}
+    #a33-ui-kinds .cn.act{stroke:var(--color-accent);marker-end:url(#a33-ui-kinds-ma);}
+    #a33-ui-kinds .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a33-ui-kinds [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a33-ui-kinds [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a33-ui-kinds';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var NOW = [['agt', 'str'], ['k1'], ['k2'], ['k3'], ['k1', 'k2', 'k3']];
+      var ACT = [['l0'], ['l1'], ['l2'], ['l3'], []];
+      var PARTS = ['agt', 'str', 'k1', 'k2', 'k3'];
+      var LANES = ['l0', 'l1', 'l2', 'l3'];
+      function paint(n) {
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+        LANES.forEach(function (name) { $(name).classList.toggle('act', ACT[n].indexOf(name) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

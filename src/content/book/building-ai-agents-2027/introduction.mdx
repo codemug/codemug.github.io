@@ -1,0 +1,100 @@
+---
+title: "Introduction"
+description: "Where AI agents came from, how the work of building them got its names, and how this book takes one apart."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+Not long ago, an AI agent was a chat box. You typed a message, a model answered, and nothing happened until you typed again. Then the chat box learned to call a function or two, like looking up the weather or searching the web, and we started calling it an agent. Today an agent can be a process with a machine of its own that runs around the clock. It listens for events, like a failed deployment, a new email or a message in a group chat, reacts to them without being asked, and is wired into the tools and accounts you already live in.
+
+None of that arrived at once. It came in steps over about nine years, and nearly every step is a paper or an announcement that you can still open and read. This introduction goes through them in order, because the chapters that follow are easier to place once you know which problem each piece was built to solve.
+
+## How we got here
+
+<DeckFig name="ag-timeline" />
+
+### 2017 to 2020: a model you can instruct
+
+In June 2017 eight researchers published [Attention Is All You Need](https://arxiv.org/abs/1706.03762). Its authors proposed the Transformer, a new design for a neural network. A year later OpenAI [trained a model of that design](https://openai.com/index/language-unsupervised/) on unlabelled text and then tuned it further for each task it was meant to do.
+
+In May 2020 the [paper on GPT-3](https://arxiv.org/abs/2005.14165) described a model with 175 billion parameters. What set it apart was how it was put to work. Nobody tuned GPT-3 for a new task. The task was described in the text the model was given, with a handful of examples, and the model carried on from there. That text is the prompt, and writing one that gets good results became known as [prompt engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents).
+
+### 2022: reasoning, then acting
+
+In January 2022 a paper on [chain of thought prompting](https://arxiv.org/abs/2201.11903) showed that a large model reasons through a problem when the examples in its prompt do the same, one step after another. In October the [ReAct](https://arxiv.org/abs/2210.03629) paper went further. It had a model alternate between a line of reasoning and an action, such as a lookup in a knowledge base, so that it could read what came back before it went on. That alternation is the loop of [chapter 1](/books/building-ai-agents-2027/the-agent-loop/), and every agent in this book still runs on it.
+
+Two more things happened that autumn. The repository of [LangChain](https://github.com/langchain-ai/langchain), a framework for joining models to other components, was created on 17 October. And on 30 November OpenAI released [ChatGPT](https://openai.com/index/chatgpt/), a model that answers in a conversation and can take a follow-up question.
+
+### 2023: tools, a rush and a yardstick
+
+The spring of 2023 belonged to experiments that put a model in charge of a whole task. The repository of [AutoGPT](https://github.com/Significant-Gravitas/AutoGPT) was created on 16 March and has close to 190,000 stars today, and BabyAGI followed in April. Lilian Weng, writing that June, called them proofs of concept.
+
+What lasted was plainer. On 23 March OpenAI added [plugins](https://openai.com/index/chatgpt-plugins/) to ChatGPT, tools through which it could reach current information, run computations and use other services. On 13 June the idea reached the API as [function calling](https://openai.com/index/function-calling-and-other-api-updates/). A developer describes some functions, and the model answers with JSON that holds the arguments for calling one of them. [Chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/) starts from that mechanism.
+
+Ten days later Weng published [LLM Powered Autonomous Agents](https://lilianweng.github.io/posts/2023-06-23-agent/). It described an agent as a model in the role of a brain with three things around it, which are planning, memory and tool use. The parts of this book on tools and on memory go back to that list. Memory had already had a milestone of its own in April, when the [Generative Agents](https://arxiv.org/abs/2304.03442) paper gave its agents a full record of what they had experienced, had them condense it into reflections and let them draw on both to plan. [Chapter 16](/books/building-ai-agents-2027/memory-and-learning/) is about what became of that.
+
+October brought a measurement. [SWE-bench](https://arxiv.org/abs/2310.06770) collected 2,294 real issues from 12 popular Python projects and asked a model to fix each one in the project's own code. The best model at the time, Claude 2, solved 1.96% of them. [Chapters 21](/books/building-ai-agents-2027/building-an-evaluation/) and [22](/books/building-ai-agents-2027/benchmarks-and-the-state-of-the-field/) cover measurements of this kind. In November OpenAI released the [Assistants API](https://openai.com/index/new-models-and-developer-products-announced-at-devday/), which it presented as a first step towards letting developers build something like an agent into their own applications.
+
+### 2024: hands
+
+In 2024 agents were given a computer to work on. The [SWE-agent](https://arxiv.org/abs/2405.15793) paper of May described a system in which a language model operates a computer to work on software engineering tasks, and it called the layer between the two the agent-computer interface. On 22 October Anthropic released [computer use](https://www.anthropic.com/news/3-5-models-and-computer-use) as a public beta. With it a model looks at a screen, moves the cursor, clicks and types, which is the subject of [chapter 12](/books/building-ai-agents-2027/computer-use/).
+
+Two things at the end of the year shaped what came after. On 25 November Anthropic published the [Model Context Protocol](https://www.anthropic.com/news/model-context-protocol) as an open standard that connects a model to the systems where data is kept, and [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/) covers it. On 19 December it published an essay, [Building effective AI agents](https://www.anthropic.com/engineering/building-effective-agents). The essay separates workflows, in which code written in advance decides the order of the steps, from agents, in which the model decides. It advises looking for the simplest solution that works and adding complexity only when it is needed. [Chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/) is about that distinction.
+
+### 2025: plumbing
+
+In 2025 agents started to arrive as products. On 23 January OpenAI showed [Operator](https://openai.com/index/introducing-operator/), an agent with a browser of its own, which is the territory of [chapter 11](/books/building-ai-agents-2027/browser-automation/). A month later, on 24 February, Anthropic introduced [Claude Code](https://www.anthropic.com/news/claude-3-7-sonnet), a coding tool that reads a codebase, changes files, runs tests and uses the command line. It became [generally available](https://code.claude.com/docs/en/changelog) on 22 May.
+
+The plumbing arrived in the same year. OpenAI announced the [Responses API](https://openai.com/index/new-tools-for-building-agents/) and an SDK for building agents on 11 March. Google announced [Agent2Agent](https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/), a protocol through which one agent works with another, on 9 April, and [chapter 20](/books/building-ai-agents-2027/protocols-between-agents/) covers it. Anthropic introduced [Agent Skills](https://www.anthropic.com/news/skills) on 16 October, folders of instructions and scripts that a model loads when a task needs them.
+
+The year ended with a change of ownership. On 9 December the Linux Foundation [announced the Agentic AI Foundation](https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation). Its founding projects were given by the companies that had made them, which were MCP from Anthropic, goose from Block and AGENTS.md from OpenAI. Until then each had sat with the company that contributed it.
+
+### 2026: names for the work
+
+By then the work itself was getting names, about two a year by the count in [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/). Context engineering spread first, in the summer of 2025. A [post by LangChain](https://blog.langchain.com/the-rise-of-context-engineering/) in June called it a new term for something that people who build agents had been doing for a year or two, and Anthropic's [guide](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) in September described the shift. The job had become less a matter of finding the right words for a prompt and more a matter of deciding what the model should have in front of it on each call. Harness engineering, loop engineering and graph engineering followed in 2026, and [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/) takes them one by one.
+
+One more name from that year is agentic engineering. In February 2026 Simon Willison [defined it](https://simonwillison.net/2026/Feb/23/agentic-engineering-patterns/) as building software with coding agents, tools that can write code and also run it. He set it against [vibe coding](https://simonwillison.net/2025/Mar/19/vibe-coding/), a term that Andrej Karpathy had coined in February 2025 for letting a model write a program and forgetting that the code exists. Others were using the new term by then, Karpathy among them.
+
+The protocols grew up over the same months. A2A reached [version 1.0](https://a2a-protocol.org/latest/blog/2026/03/12/a2a-protocol-ships-v10-production-ready-standard-for-agent-to-agent-communication/) in March 2026 and [moved](https://a2a-protocol.org/latest/blog/2026/08/27/a-new-chapter-for-a2a-joining-the-agentic-ai-foundation/) into the Agentic AI Foundation in August, next to MCP.
+
+One measure covers most of those years. METR measures how long a task an agent can finish half of the time, counted in the time a human professional would need for it. In March 2025 it [reported](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/) that this length had doubled about every seven months for six years. [Chapter 22](/books/building-ai-agents-2027/benchmarks-and-the-state-of-the-field/) looks at what that measure shows and where it stops being reliable.
+
+## What the title means
+
+Building an agent is a different job from working with one. Agentic engineering, in Willison's definition, is about writing software with coding agents. This book is about the agent itself and what goes into one, which is the loop, the tools, the rules of trust, the memory and the interfaces.
+
+The second half of the title, what you need to know before you start, says what kind of book this is. It is an explanation of the parts and not a tutorial for one framework, so it comes before the choice of a framework or a provider.
+
+The year is in the title because the book describes how agents are built at the end of 2026, which is what somebody needs to know going into 2027. The model names and version numbers in these pages will age within months. The parts they belong to change far more slowly.
+
+## What has stayed the same
+
+Through all of it one thing has stayed put since the ReAct paper. An agent is a model, a list of tools and a loop. Everything else was built around those three, to decide what the model reads on each call and what it is allowed to do.
+
+That sounds like a lot of machinery, and most of it is simpler than it looks. This book takes the machine apart one piece at a time, starting from the smallest thing that can be called an agent.
+
+## How the book is laid out
+
+The book has seven parts.
+
+- **The core.** [Chapter 1](/books/building-ai-agents-2027/the-agent-loop/) is the loop itself, and [chapter 2](/books/building-ai-agents-2027/prompts-and-templating/) is the prompt that every call carries.
+- **Tools.** [Chapters 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/) to [5](/books/building-ai-agents-2027/what-a-tool-call-can-be/) cover how a model learns which tools it has, what to do when there are too many of them, and what a tool call can be beyond a single function.
+- **Trust and control.** [Chapters 6](/books/building-ai-agents-2027/identity-and-access-control/) to [9](/books/building-ai-agents-2027/secrets/) cover who the agent is, what it is allowed to do, when a person has to approve, where its code runs and how it handles secrets.
+- **Reaching the world.** [Chapters 10](/books/building-ai-agents-2027/web-access/) to [13](/books/building-ai-agents-2027/models-beyond-text/) take the agent out to the web, into a browser and onto a screen, and cover the models that let it see, hear and speak.
+- **Context, knowledge and memory.** [Chapters 14](/books/building-ai-agents-2027/context-compaction/) to [16](/books/building-ai-agents-2027/memory-and-learning/) cover what the agent knows, from the context window to documents and memory.
+- **Control flow and interfaces.** [Chapters 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/) to [20](/books/building-ai-agents-2027/protocols-between-agents/) cover the shapes that are built around the loop, the interfaces an agent shows to people and the protocols it uses with other agents.
+- **Evaluation.** [Chapters 21](/books/building-ai-agents-2027/building-an-evaluation/) and [22](/books/building-ai-agents-2027/benchmarks-and-the-state-of-the-field/) cover how to measure whether any of it works.
+
+## How to read it
+
+The book assumes that you can read a short piece of Python and a block of JSON. It does not assume that you have built an agent before, or that you know what goes on inside a model. Each term is explained where it first comes up, and the [glossary](/books/building-ai-agents-2027/glossary/) at the end gathers the terms that more than one chapter uses, each with the chapter that explains it.
+
+Each chapter can be read on its own, and points back to the earlier ones where it builds on them.
+
+The examples were run. Where a chapter shows code with its output, that code was run for this book and the output is what it printed, unless a line says otherwise. Requests to the large providers' APIs are taken from their own documentation.
+
+Nearly every statement about a product carries a link to the page it rests on. Use them. When a detail in this book no longer matches what you see, the linked page is the one to believe.

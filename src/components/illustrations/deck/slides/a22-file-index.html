@@ -1,0 +1,134 @@
+<section class="slide" id="a22-file-index" data-steps="4">
+  <p class="kicker reveal">compaction with files</p>
+  <p class="statement reveal">An index stays in context. The detail is on disk.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a22-file-index-t a22-file-index-d">
+      <title id="a22-file-index-t">A compaction step that files a conversation away by topic and leaves a short index in the context</title>
+      <desc id="a22-file-index-d">On the left is the context. It holds the system prompt and, under it, four messages, a user message, an assistant message, a long tool output of 209 lines and another assistant message. In the middle is a compaction step that has a write_file tool. On the right is a folder called context with four files, goal.md, decisions.md, state.md and outputs/test-run-1.txt. The conversation has grown long, and most of it is one test run. The compaction step takes the conversation apart. Each topic gets its own file, and the long output is kept word for word. The context is then the system prompt and a short index of the files, 460 characters long. When the agent needs a detail, it reads that one file back with read_file.</desc>
+      <defs>
+        <marker id="a22-file-index-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a22-file-index-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- the context on the left -->
+      <text class="t20 dim" x="170" y="34" text-anchor="middle">context</text>
+      <g class="blk">
+        <rect x="40" y="48" width="260" height="44" rx="8"/>
+        <text class="t20" x="170" y="77" text-anchor="middle">system prompt</text>
+      </g>
+      <g id="a22-file-index-msgs" data-from="0" data-until="3">
+        <g class="blk">
+          <rect x="40" y="100" width="260" height="36" rx="8"/>
+          <text class="t20" x="170" y="125" text-anchor="middle">user</text>
+        </g>
+        <g class="blk">
+          <rect x="40" y="142" width="260" height="36" rx="8"/>
+          <text class="t20" x="170" y="167" text-anchor="middle">assistant</text>
+        </g>
+        <g id="a22-file-index-big" class="blk">
+          <rect x="40" y="184" width="260" height="120" rx="8"/>
+          <text class="t20" x="170" y="238" text-anchor="middle">tool output</text>
+          <text class="t20 dim" x="170" y="268" text-anchor="middle">209 lines</text>
+        </g>
+        <g class="blk">
+          <rect x="40" y="310" width="260" height="36" rx="8"/>
+          <text class="t20" x="170" y="335" text-anchor="middle">assistant</text>
+        </g>
+      </g>
+      <g id="a22-file-index-idx" class="blk now" data-from="3">
+        <rect x="40" y="100" width="260" height="72" rx="8"/>
+        <text class="t22" x="170" y="132" text-anchor="middle">index</text>
+        <text class="t20 dim" x="170" y="158" text-anchor="middle">460 characters</text>
+      </g>
+
+      <!-- the compaction step -->
+      <line id="a22-file-index-c1" class="cn" x1="308" y1="238" x2="404" y2="238" data-from="0" data-until="3"/>
+      <line id="a22-file-index-c2" class="cn" x1="638" y1="238" x2="742" y2="238"/>
+      <g id="a22-file-index-cmp" class="stn">
+        <rect class="st" x="410" y="190" width="222" height="96" rx="16"/>
+        <text class="t22 ttl" x="521" y="232" text-anchor="middle">compaction</text>
+        <text class="t20 dim" x="521" y="264" text-anchor="middle">with write_file</text>
+      </g>
+
+      <!-- the folder on the right -->
+      <rect class="cd" x="750" y="48" width="340" height="312" rx="14"/>
+      <text class="t20 dim" x="770" y="82">context/</text>
+      <g id="a22-file-index-f1" class="chip" data-from="2">
+        <rect x="770" y="98" width="300" height="44" rx="8"/>
+        <text class="t20" x="786" y="127">goal.md</text>
+      </g>
+      <g id="a22-file-index-f2" class="chip" data-from="2">
+        <rect x="770" y="152" width="300" height="44" rx="8"/>
+        <text class="t20" x="786" y="181">decisions.md</text>
+      </g>
+      <g id="a22-file-index-f3" class="chip" data-from="2">
+        <rect x="770" y="206" width="300" height="44" rx="8"/>
+        <text class="t20" x="786" y="235">state.md</text>
+      </g>
+      <g id="a22-file-index-f4" class="chip" data-from="2">
+        <rect x="770" y="260" width="300" height="44" rx="8"/>
+        <text class="t20" x="786" y="289">outputs/test-run-1.txt</text>
+      </g>
+
+      <!-- reading one file back -->
+      <line id="a22-file-index-rd" class="cn act" x1="762" y1="170" x2="310" y2="132" data-from="4"/>
+      <text class="t20 acc" x="536" y="128" text-anchor="middle" data-from="4">read_file</text>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the conversation has grown long, and most of it is one test run</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">a compaction step with a file tool takes the conversation apart</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">each topic gets its own file, and the long output is kept word for word</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">the context is now the system prompt and a short index of the files</text>
+      <text class="cap" x="560" y="452" data-from="4">when the agent needs a detail, it reads that one file back</text>
+    </svg>
+  </div>
+
+  <style>
+    #a22-file-index svg.diagram{width:100%;height:100%;max-width:none;}
+    #a22-file-index text{font-family:var(--font-mono);}
+    #a22-file-index .t20{font-size:20px;}
+    #a22-file-index .t22{font-size:22px;font-weight:600;}
+    #a22-file-index .dim{fill:var(--color-text-dim);}
+    #a22-file-index .acc{fill:var(--color-accent);}
+    #a22-file-index .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a22-file-index .blk rect{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a22-file-index .blk text{fill:var(--color-text-soft);}
+    #a22-file-index .blk text.dim{fill:var(--color-text-dim);}
+    #a22-file-index .blk.now rect{stroke:var(--color-accent);stroke-width:3;fill:color-mix(in oklab,var(--color-accent) 12%,var(--color-surface-deep));}
+    #a22-file-index .blk.now text.t22{fill:var(--color-accent);}
+    #a22-file-index .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a22-file-index .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a22-file-index .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a22-file-index .stn.now .ttl{fill:var(--color-accent);}
+    #a22-file-index .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a22-file-index-mn);transition:stroke .5s;}
+    #a22-file-index .cn.act{stroke:var(--color-accent);marker-end:url(#a22-file-index-ma);}
+    #a22-file-index .chip rect{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a22-file-index .chip text{fill:var(--color-text-soft);transition:fill .5s;}
+    #a22-file-index .chip.now rect{stroke:var(--color-accent);stroke-width:3;fill:color-mix(in oklab,var(--color-accent) 12%,var(--color-surface-deep));}
+    #a22-file-index .chip.now text{fill:var(--color-accent);}
+    #a22-file-index .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a22-file-index [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a22-file-index [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a22-file-index';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var FILES = ['f1', 'f2', 'f3', 'f4'];
+      // 0 the long conversation, 1 compaction runs, 2 files written, 3 index in context, 4 one file read back
+      function paint(n) {
+        $('big').classList.toggle('now', n === 0);
+        $('cmp').classList.toggle('now', n === 1 || n === 2);
+        $('c1').classList.toggle('act', n === 1);
+        $('c2').classList.toggle('act', n === 2);
+        FILES.forEach(function (name) { $(name).classList.toggle('now', n === 2 || (n === 4 && name === 'f2')); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

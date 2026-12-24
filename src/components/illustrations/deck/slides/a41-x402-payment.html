@@ -1,0 +1,98 @@
+<section class="slide" id="a41-x402-payment" data-steps="4">
+  <p class="kicker reveal">paying over http</p>
+  <p class="statement reveal">The price comes back as a status code.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a41-x402-payment-t a41-x402-payment-d">
+      <title id="a41-x402-payment-t">One paid request in x402 between a client, a server and a facilitator</title>
+      <desc id="a41-x402-payment-d">A client on the left, a server in the middle and a facilitator on the right each have a line running down from them, and five messages cross between the lines. The client sends a request for a resource to the server. The server answers 402 with a PAYMENT-REQUIRED header. The client sends the request again with a PAYMENT-SIGNATURE header. The server sends the payment to the facilitator to verify and to settle. The server answers 200 with a PAYMENT-RESPONSE header. The client asks for a resource as it would for any other. The server answers 402 and lists the ways it accepts payment. The client picks one, signs a payment and sends the request again. The server has the payment checked and settled by a facilitator. The resource comes back with a receipt of the settlement.</desc>
+      <defs>
+        <marker id="a41-x402-payment-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a41-x402-payment-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- the three lifelines -->
+      <line class="life" x1="130" y1="104" x2="130" y2="420"/>
+      <line class="life" x1="640" y1="104" x2="640" y2="420"/>
+      <line class="life" x1="990" y1="104" x2="990" y2="420"/>
+      <g id="a41-x402-payment-cl" class="stn">
+        <rect class="st" x="30" y="30" width="200" height="72" rx="16"/>
+        <text class="t22 ttl" x="130" y="74" text-anchor="middle">client</text>
+      </g>
+      <g id="a41-x402-payment-sv" class="stn">
+        <rect class="st" x="540" y="30" width="200" height="72" rx="16"/>
+        <text class="t22 ttl" x="640" y="74" text-anchor="middle">server</text>
+      </g>
+      <g id="a41-x402-payment-fa" class="stn">
+        <rect class="st" x="880" y="30" width="220" height="72" rx="16"/>
+        <text class="t22 ttl" x="990" y="74" text-anchor="middle">facilitator</text>
+      </g>
+
+      <!-- the messages, one per state -->
+      <g id="a41-x402-payment-m0" class="msg" data-from="0">
+        <text class="t20" x="385" y="146" text-anchor="middle">GET /premium-data</text>
+        <line class="cn" x1="138" y1="158" x2="632" y2="158"/>
+      </g>
+      <g id="a41-x402-payment-m1" class="msg" data-from="1">
+        <text class="t20" x="385" y="206" text-anchor="middle">402, PAYMENT-REQUIRED</text>
+        <line class="cn" x1="632" y1="218" x2="138" y2="218"/>
+      </g>
+      <g id="a41-x402-payment-m2" class="msg" data-from="2">
+        <text class="t20" x="385" y="266" text-anchor="middle">GET, PAYMENT-SIGNATURE</text>
+        <line class="cn" x1="138" y1="278" x2="632" y2="278"/>
+      </g>
+      <g id="a41-x402-payment-m3" class="msg" data-from="3">
+        <text class="t20" x="815" y="326" text-anchor="middle">/verify, /settle</text>
+        <line class="cn" x1="648" y1="338" x2="982" y2="338"/>
+      </g>
+      <g id="a41-x402-payment-m4" class="msg" data-from="4">
+        <text class="t20" x="385" y="386" text-anchor="middle">200, PAYMENT-RESPONSE</text>
+        <line class="cn" x1="632" y1="398" x2="138" y2="398"/>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the client asks for a resource as it would for any other</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">the server answers 402 and lists the ways it accepts payment</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the client picks one, signs a payment and sends the request again</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">the server has the payment checked and settled by a facilitator</text>
+      <text class="cap" x="560" y="452" data-from="4">the resource comes back with a receipt of the settlement</text>
+    </svg>
+  </div>
+
+  <style>
+    #a41-x402-payment svg.diagram{width:100%;height:100%;max-width:none;}
+    #a41-x402-payment text{font-family:var(--font-mono);}
+    #a41-x402-payment .t20{font-size:20px;}
+    #a41-x402-payment .t22{font-size:22px;font-weight:600;}
+    #a41-x402-payment .life{stroke:var(--color-text-faint);stroke-width:2;stroke-dasharray:6 8;}
+    #a41-x402-payment .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a41-x402-payment .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a41-x402-payment .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a41-x402-payment .stn.now .ttl{fill:var(--color-accent);}
+    #a41-x402-payment .msg text{fill:var(--color-text-dim);transition:fill .5s;}
+    #a41-x402-payment .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a41-x402-payment-mn);transition:stroke .5s;}
+    #a41-x402-payment .msg.act text{fill:var(--color-accent);}
+    #a41-x402-payment .msg.act .cn{stroke:var(--color-accent);marker-end:url(#a41-x402-payment-ma);}
+    #a41-x402-payment .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a41-x402-payment [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a41-x402-payment [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a41-x402-payment';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // who speaks in each state: the client, the server, or the server to the facilitator
+      var NOW = [['cl'], ['sv'], ['cl'], ['sv', 'fa'], ['sv']];
+      var PARTS = ['cl', 'sv', 'fa'];
+      function paint(n) {
+        for (var i = 0; i < 5; i += 1) { $('m' + i).classList.toggle('act', i === n); }
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

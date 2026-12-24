@@ -1,0 +1,130 @@
+<section class="slide" id="a06-client-tools" data-steps="4">
+  <p class="kicker reveal">client-side tools</p>
+  <p class="statement reveal">Some tools run in the app that called the agent.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a06-client-tools-t a06-client-tools-d">
+      <title id="a06-client-tools-t">Client-side tools: the client sends its own tool list with the request, the agent passes it to the model, and a call to a client tool travels back to the client to run</title>
+      <desc id="a06-client-tools-d">Three boxes in a row. On the left the client, a web or phone app, which owns a tool called render_button. In the middle the agent backend, which owns a tool called get_weather. On the right the LLM. The client sends the user's message together with its tool list. The agent sends the model its own tools and the client's. The model calls render_button, and the agent hands that call back to the client. The client runs it, a button appears on the page, and the result returns to the agent like any other tool result.</desc>
+      <defs>
+        <marker id="a06-client-tools-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a06-client-tools-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- lanes: 1 = to the right, 2 = to the left -->
+      <line id="a06-client-tools-c1" class="cn" x1="284" y1="86" x2="429" y2="86"/>
+      <line id="a06-client-tools-c2" class="cn" x1="431" y1="126" x2="286" y2="126"/>
+      <line id="a06-client-tools-l1" class="cn" x1="689" y1="86" x2="834" y2="86"/>
+      <line id="a06-client-tools-l2" class="cn" x1="836" y1="126" x2="691" y2="126"/>
+
+      <text class="t20 acc" x="357" y="70" text-anchor="middle" data-from="1" data-until="2">msg + tools</text>
+      <text class="t20 acc" x="762" y="70" text-anchor="middle" data-from="2" data-until="3">all tools</text>
+      <text class="t20 acc" x="762" y="156" text-anchor="middle" data-from="3" data-until="4">tool call</text>
+      <text class="t20 acc" x="357" y="156" text-anchor="middle" data-from="3" data-until="4">tool call</text>
+      <text class="t20 acc" x="357" y="70" text-anchor="middle" data-from="4">result</text>
+
+      <!-- the three parties -->
+      <g id="a06-client-tools-cl" class="stn">
+        <rect class="st" x="30" y="40" width="250" height="132" rx="16"/>
+        <text class="t22 ttl" x="155" y="100" text-anchor="middle">client</text>
+        <text class="t20 dim" x="155" y="132" text-anchor="middle">web or phone app</text>
+      </g>
+      <g id="a06-client-tools-ag" class="stn">
+        <rect class="st" x="435" y="40" width="250" height="132" rx="16"/>
+        <text class="t22 ttl" x="560" y="100" text-anchor="middle">agent</text>
+        <text class="t20 dim" x="560" y="132" text-anchor="middle">your backend</text>
+      </g>
+      <g id="a06-client-tools-lm" class="stn">
+        <rect class="st" x="840" y="40" width="250" height="132" rx="16"/>
+        <text class="t22 ttl" x="965" y="100" text-anchor="middle">LLM</text>
+        <text class="t20 dim" x="965" y="132" text-anchor="middle">via an API</text>
+      </g>
+
+      <!-- who owns which tool -->
+      <rect class="cd" x="30" y="206" width="250" height="168" rx="14"/>
+      <text class="t20 dim" x="48" y="238">runs here</text>
+      <g id="a06-client-tools-t1" class="row">
+        <rect x="48" y="254" width="214" height="44" rx="8"/>
+        <text class="t20" x="62" y="283">render_button</text>
+      </g>
+      <g data-from="4">
+        <rect class="btn" x="48" y="314" width="118" height="40" rx="20"/>
+        <text class="t20 btnl" x="107" y="341" text-anchor="middle">Confirm</text>
+        <text class="t20 dim" x="178" y="341">drawn</text>
+      </g>
+
+      <rect class="cd" x="435" y="206" width="250" height="168" rx="14"/>
+      <text class="t20 dim" x="453" y="238">runs here</text>
+      <g class="row">
+        <rect x="453" y="254" width="214" height="44" rx="8"/>
+        <text class="t20" x="467" y="283">get_weather</text>
+      </g>
+
+      <g data-from="2">
+        <rect class="cd dash" x="840" y="206" width="250" height="168" rx="14"/>
+        <text class="t20 dim" x="858" y="238">tools it sees</text>
+        <g class="row">
+          <rect x="858" y="254" width="214" height="44" rx="8"/>
+          <text class="t20" x="872" y="283">get_weather</text>
+        </g>
+        <g id="a06-client-tools-t2" class="row">
+          <rect x="858" y="310" width="214" height="44" rx="8"/>
+          <text class="t20" x="872" y="339">render_button</text>
+        </g>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the client and the agent each own some tools</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">the client sends its tool list along with the user's message</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the agent gives the model its own tools and the client's</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">the model calls a client tool, and the agent hands the call back to the client</text>
+      <text class="cap" x="560" y="452" data-from="4">the client runs it on its side and returns the result like any other tool</text>
+    </svg>
+  </div>
+
+  <style>
+    #a06-client-tools svg.diagram{width:100%;height:100%;max-width:none;}
+    #a06-client-tools text{font-family:var(--font-mono);}
+    #a06-client-tools .t20{font-size:20px;}
+    #a06-client-tools .t22{font-size:22px;font-weight:600;}
+    #a06-client-tools .dim{fill:var(--color-text-dim);}
+    #a06-client-tools .acc{fill:var(--color-accent);}
+    #a06-client-tools .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a06-client-tools .cd.dash{stroke-dasharray:8 7;}
+    #a06-client-tools .row rect{fill:var(--color-bg);stroke:var(--color-text-faint);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a06-client-tools .row text{fill:var(--color-text-soft);transition:fill .5s;}
+    #a06-client-tools .row.lit rect{stroke:var(--color-accent);fill:color-mix(in oklab,var(--color-accent) 12%,var(--color-surface-deep));}
+    #a06-client-tools .row.lit text{fill:var(--color-accent);}
+    #a06-client-tools .btn{fill:var(--color-accent);}
+    #a06-client-tools .btnl{fill:var(--color-bg);font-weight:600;}
+    #a06-client-tools .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a06-client-tools .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a06-client-tools .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a06-client-tools .stn.now .ttl{fill:var(--color-accent);}
+    #a06-client-tools .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a06-client-tools-mn);transition:stroke .5s;}
+    #a06-client-tools .cn.act{stroke:var(--color-accent);marker-end:url(#a06-client-tools-ma);}
+    #a06-client-tools .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a06-client-tools [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a06-client-tools [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a06-client-tools';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // the party acting in each state, the lanes in use, and the tool being called
+      var NOW = ['cl', 'ag', 'lm', 'ag', 'cl'];
+      var ACT = { c1: [1, 4], c2: [3], l1: [2], l2: [3] };
+      function paint(n) {
+        ['cl', 'ag', 'lm'].forEach(function (k) { $(k).classList.toggle('now', NOW[n] === k); });
+        Object.keys(ACT).forEach(function (k) { $(k).classList.toggle('act', ACT[k].indexOf(n) > -1); });
+        $('t1').classList.toggle('lit', n >= 3);
+        $('t2').classList.toggle('lit', n >= 3);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

@@ -1,0 +1,834 @@
+---
+title: "Protocols between agents"
+description: "How one agent finds another, hands it a task and pays for what it uses, and which of the many protocols matter today."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+So far every chapter has been about one agent. It has tools, which [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/) connected through MCP, and it has a user, whom [chapter 19](/books/building-ai-agents-2027/user-interfaces-beyond-chat/) reached through a screen. The next thing it meets is another agent. A company ends up with many agents, built by different teams on different frameworks, and sooner or later one of them needs something that another one does. Outside the company there are agents that belong to a supplier, a shop or a bank.
+
+For two such agents to work together, four things have to be settled. One has to find the other and learn what it can do. It has to hand over a piece of work and get the result back. Each has to prove who it is. And if the work costs money, it has to be paid for. Every one of these has a protocol by now, and several have more than one. This chapter takes them one at a time. Each gets an account of how it works, an example with code and the uses it is meant for, and a table at the end puts them all side by side.
+
+## Three groups of protocols
+
+The names are easier to keep apart once you see what each one connects. They fall into three groups. A2A, ANP and Agora are about one agent talking to another, and SLIM is a way to carry such traffic. MCP, AG-UI and A2UI connect an agent to its own tools and its own user, and the earlier chapters covered them. The last four, the Agentic Commerce Protocol, UCP, AP2 and x402, are about money.
+
+<DeckFig name="ag-protocol-map" />
+
+One name needs a warning. Four unrelated protocols have been called ACP. The [Agent Client Protocol](https://agentclientprotocol.com/get-started/introduction) connects a code editor to a coding agent and is in [chapter 19](/books/building-ai-agents-2027/user-interfaces-beyond-chat/). The Agent Communication Protocol came from IBM's BeeAI project, and it [has merged into A2A](https://github.com/i-am-bee/acp), with its repository archived since August 2025. The [Agent Connect Protocol](https://github.com/agntcy/acp-spec) was AGNTCY's interface for calling a remote agent, and its repository is archived as well. The fourth, the Agentic Commerce Protocol, is alive and comes up below. When an article says ACP, check which one it means.
+
+Every example below was run for the book unless it says otherwise, and each one says whose code it uses. The agents are small, their forecasts and their shops are made up, and no money moves in any of them.
+
+## A2A: handing work to another agent
+
+The Agent2Agent protocol, A2A, is for the case where the other side is an agent and not a tool. A tool is called and it returns. An agent may need minutes, may come back with a question of its own, and does not show how it works. [A2A](https://a2a-protocol.org/latest/specification/) is built around that. Two agents exchange messages and results, and neither sees the other's memory, plan or tools.
+
+Google started the project and gave it to the Linux Foundation. [Version 1.0](https://a2a-protocol.org/latest/blog/2026/03/12/a2a-protocol-ships-v10-production-ready-standard-for-agent-to-agent-communication/), the first one its community calls stable, came out in March 2026. In August 2026 the project [moved](https://a2a-protocol.org/latest/blog/2026/08/27/a-new-chapter-for-a2a-joining-the-agentic-ai-foundation/) into the Agentic AI Foundation, the part of the Linux Foundation that also hosts MCP.
+
+Five of the protocol's objects matter for what follows.
+
+- **An Agent Card** is what an agent publishes about itself, as one JSON document. It gives the agent's name, its skills, the address where it can be reached and how a caller has to sign in.
+- **A message** is one turn of the conversation, from the caller or from the agent.
+- **A part** is one piece of content inside a message. It may hold text, point to a file or carry structured data.
+- **A task** is the unit of work. It has an id, and it moves through a set of states.
+- **An artifact** is a result the agent produced, such as a document, and it is made of parts too.
+
+### Finding an agent
+
+A caller starts by reading the card. The usual place for it is a fixed path on the agent's own site, `/.well-known/agent-card.json`. Older versions of the protocol used `/.well-known/agent.json`, so both turn up in articles. A card can also come from a catalogue of agents, or be written into the caller's configuration.
+
+Here is the card of a small weather agent, as its server returned it. The agent is built with the official Python SDK, and its forecasts are made up.
+
+```json
+{
+  "name": "Weather agent",
+  "description": "Answers questions about tomorrow's weather in a city.",
+  "supportedInterfaces": [
+    { "url": "http://127.0.0.1:9911", "protocolBinding": "JSONRPC", "protocolVersion": "1.0" }
+  ],
+  "version": "1.0.0",
+  "capabilities": { "streaming": true },
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "forecast",
+      "name": "Forecast",
+      "description": "Tomorrow's weather for one city.",
+      "tags": ["weather"],
+      "examples": ["What is the weather in Lisbon tomorrow?"]
+    }
+  ]
+}
+```
+
+A skill is what a tool definition was in [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/), one level up. It does not list arguments. It says in words what the agent is good for, and the calling agent's model reads it to decide whether to ask. A card can also carry a [signature](https://a2a-protocol.org/latest/specification/#84-agent-card-signing), so that a caller can check that the card comes from the provider it names and was not changed on the way.
+
+### One task from start to end
+
+On the server, the agent's work is one method. It gets the caller's message, reports what it is doing, and either produces an artifact or asks for what is missing.
+
+```python
+class WeatherExecutor(AgentExecutor):
+    """What the agent does with a message. A real agent would run its own loop here."""
+
+    async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
+        task = context.current_task
+        if task is None:
+            task = new_task_from_user_message(context.message)
+            await event_queue.enqueue_event(task)
+        updater = TaskUpdater(event_queue=event_queue, task_id=task.id, context_id=task.context_id)
+        await updater.update_status(state=TaskState.TASK_STATE_WORKING, message=new_text_message("Looking up the forecast."))
+
+        question = (get_message_text(context.message) or "").lower()
+        city = next((name for name in FORECASTS if name in question), None)
+        if city is None:
+            # the task stays open and waits for the caller's next message
+            await updater.update_status(state=TaskState.TASK_STATE_INPUT_REQUIRED, message=new_text_message("Which city do you mean?"))
+            return
+        await updater.add_artifact(parts=[new_text_part(text=f"{city.title()} tomorrow: {FORECASTS[city]}", media_type="text/plain")])
+        await updater.update_status(state=TaskState.TASK_STATE_COMPLETED, message=new_text_message("Done."))
+```
+
+The caller needs no SDK. In the JSON-RPC form of the protocol it sends one HTTP request for each step, and JSON-RPC is the request and reply format from [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/). This is a real exchange with that agent. Lines marked `>>` were sent, and lines marked `<<` came back. The ids are cut to eight characters and the timestamps are left out.
+
+```text
+>> {"jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {"message": {"messageId": "msg-1", "role": "ROLE_USER", "parts": [{"text": "What is the weather tomorrow?"}]}}}
+<< {"result": {"task": {"id": "c4d47655", "contextId": "c9a51c1c", "status": {"state": "TASK_STATE_INPUT_REQUIRED", "message": {"messageId": "30934068", "role": "ROLE_AGENT", "parts": [{"text": "Which city do you mean?"}]}}}}, "id": 1, "jsonrpc": "2.0"}
+
+>> {"jsonrpc": "2.0", "id": 2, "method": "SendMessage", "params": {"message": {"messageId": "msg-2", "role": "ROLE_USER", "parts": [{"text": "Lisbon"}], "taskId": "c4d47655", "contextId": "c9a51c1c"}}}
+<< {"result": {"task": {"id": "c4d47655", "contextId": "c9a51c1c", "status": {"state": "TASK_STATE_COMPLETED", "message": {"messageId": "a15db3aa", "role": "ROLE_AGENT", "parts": [{"text": "Done."}]}}, "artifacts": [{"artifactId": "2c3a0e20", "parts": [{"text": "Lisbon tomorrow: 18°C and sunny", "mediaType": "text/plain"}]}]}}, "id": 2, "jsonrpc": "2.0"}
+```
+
+The first question names no city. A tool would have failed with an error. The agent opens a task, sets it to `TASK_STATE_INPUT_REQUIRED` and puts its question into the status. The caller answers with a second message that carries the `taskId`, so it lands in the same task, and the task ends as `TASK_STATE_COMPLETED` with the forecast as an artifact. The `contextId` groups tasks and messages that belong to one conversation, so a later task can be tied to this one.
+
+<DeckFig name="ag-a2a-task" />
+
+The task outlives the request. A caller can ask for it again with `GetTask` and its id, which is how a caller that went away picks up a result later. A caller can also ask for a stream, with `SendStreamingMessage` in place of `SendMessage`. The reply is then a series of server-sent events, the format [chapter 19](/books/building-ai-agents-2027/user-interfaces-beyond-chat/) introduced, and each event is one step in the life of the task.
+
+```text
+>> {"jsonrpc": "2.0", "id": 4, "method": "SendStreamingMessage", "params": {"message": {"messageId": "msg-3", "role": "ROLE_USER", "parts": [{"text": "What is the weather in Oslo tomorrow?"}]}}}
+<< {"task": {"id": "049d88b7", "contextId": "128035bd", "status": {"state": "TASK_STATE_SUBMITTED"}}}
+<< {"statusUpdate": {"taskId": "049d88b7", "contextId": "128035bd", "status": {"state": "TASK_STATE_WORKING", "message": {"messageId": "875b261e", "role": "ROLE_AGENT", "parts": [{"text": "Looking up the forecast."}]}}}}
+<< {"artifactUpdate": {"taskId": "049d88b7", "contextId": "128035bd", "artifact": {"artifactId": "dee9504f", "parts": [{"text": "Oslo tomorrow: 2°C and snow", "mediaType": "text/plain"}]}}}
+<< {"statusUpdate": {"taskId": "049d88b7", "contextId": "128035bd", "status": {"state": "TASK_STATE_COMPLETED", "message": {"messageId": "e702d2b8", "role": "ROLE_AGENT", "parts": [{"text": "Done."}]}}}}
+```
+
+One detail cost a failed request while this example was being written. Every request has to say which version of the protocol it speaks, in a header named `A2A-Version`. An agent has to read a missing header as version 0.3, so a caller that leaves it out is told that version 0.3 is not supported, which is a confusing answer to a request that never mentioned 0.3.
+
+### The states of a task
+
+A task is always in one of a few states, and they sort into three kinds.
+
+| Kind | States | What it means for the caller |
+| --- | --- | --- |
+| under way | submitted, working | wait, poll or listen to the stream |
+| interrupted | input required, auth required | the agent needs something before it goes on |
+| finished | completed, failed, canceled, rejected | nothing more will happen in this task |
+
+Rejected is worth noticing. An agent may decide not to do a task at all, at the start or later, which a tool never does. For work that takes hours there is a third way to get the result besides polling and streaming. The caller registers a web address, and the agent sends a request there when the task changes, which is the webhook of [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/).
+
+### Three ways onto the wire
+
+The example used JSON-RPC. The protocol defines the same operations for two other forms as well, gRPC and plain HTTP with JSON, and a card lists the ones an agent offers.
+
+| Operation | JSON-RPC and gRPC method | Plain HTTP |
+| --- | --- | --- |
+| send a message | `SendMessage` | `POST /message:send` |
+| send a message and stream the reply | `SendStreamingMessage` | `POST /message:stream` |
+| read a task | `GetTask` | `GET /tasks/{id}` |
+| list tasks | `ListTasks` | `GET /tasks` |
+| cancel a task | `CancelTask` | `POST /tasks/{id}:cancel` |
+
+There are official SDKs for Python, Go, JavaScript, Java, .NET and Rust, and the project [names](https://a2a-protocol.org/latest/blog/2026/08/27/a-new-chapter-for-a2a-joining-the-agentic-ai-foundation/) BeeAI, AG2, Pydantic AI, CrewAI and LangGraph among the frameworks that support it.
+
+### Who is calling
+
+A2A does not invent a way to sign in. A card declares which of five ordinary schemes the agent accepts, namely an API key, HTTP authentication, OAuth 2.0, OpenID Connect or mutual TLS, in which both ends of the connection present a certificate. Everything in [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/) about tokens, and about an agent that acts for a user, applies here unchanged. The state `auth required` exists for the moment when an agent finds, in the middle of a task, that it needs an authorisation it does not have, such as a token for another API or a person's approval, and passes that request on to the caller.
+
+Two things are easy to forget. The agent on the other side is someone else's program, so what it sends back is untrusted text, and it can carry the prompt injection of [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) as well as any web page can. And whatever goes into a message leaves your system, so the rules of [chapter 9](/books/building-ai-agents-2027/secrets/) about what a model may send out apply to messages as much as to tool calls.
+
+### What A2A is used for
+
+The project's own [example](https://a2a-protocol.org/latest/topics/what-is-a2a/) is a trip. A user asks an assistant to plan a journey abroad. The assistant can't do all of it, so it hands parts of the job to four specialised agents, one for flights, one for hotels, one for converting currency and one for local tours, and puts their answers together into one plan. Each of those agents can come from a different company and run on a different framework. The assistant learns what each one can do from its card and sees nothing of what is inside.
+
+The same shape turns up in three places.
+
+- **Inside a company.** Teams build agents on different frameworks, and one of them needs what another can do. A support agent passes a billing question to the billing team's agent and does not have to know how that agent works.
+- **Between companies.** A supplier, a bank or a travel site offers an agent where it used to offer an API. The caller sees its card and its answers, and nothing of what is inside.
+- **For work that takes long.** A job that runs for hours fits the task states, the stream and the webhook, where a tool call would time out.
+
+### A2A next to MCP
+
+The two do not compete. [MCP goes down](https://a2a-protocol.org/latest/topics/a2a-and-mcp/) into one agent, to its tools and its data. A2A goes across, to an agent that may belong to another team or another company. A system that uses A2A between its agents often uses MCP inside each of them.
+
+That leaves the question of when the other side should be a tool and when an agent. A tool is right when you want one answer from a function whose inputs you can list. An agent behind A2A is right when the other side keeps its own state, takes long, may ask back or may refuse, or when you are not allowed to see how it works. And a subagent of [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/), started by your own harness inside your own process, needs no protocol at all.
+
+## ANP: agents that have never met
+
+A2A assumes that you know where an agent's card is, and that the two sides share some way to sign in. The [Agent Network Protocol](https://github.com/agent-network-protocol/AgentNetworkProtocol), ANP, aims at the open internet, where any agent ought to be able to find and check any other with no platform in between.
+
+### An identity that rests on a domain
+
+Its answer for identity is the decentralised identifier, or DID, a W3C standard for an id that its owner controls. The id leads to a document that holds public keys, and whoever has the matching private key can prove that the id is theirs. ANP uses a method called `did:wba`, built on an existing one named `did:web`, in which that document sits on an ordinary web server under the agent's own domain. So an agent's identity rests on its domain name and its keys and on no central registry.
+
+The project's Python SDK, published as the [`anp`](https://github.com/agent-network-protocol/anp) package, shows how little code this takes. The example below is shortened from one of the SDK's own. An agent named Alice gets an identity under `example.com` and a key, signs one HTTP request, and a verifier checks that request against the public key in her document.
+
+```python
+URL, METHOD, BODY = "https://api.example.com/orders/42", "POST", b'{"action":"confirm"}'
+HEADERS = {"Content-Type": "application/json"}
+
+# 1. Alice: an identity under her own domain, and the key that proves it
+document, keys = create_did_wba_document(
+    hostname="example.com",
+    path_segments=["agents", "alice"],
+    agent_description_url="https://example.com/agents/alice/ad.json",
+    did_profile="e1",
+)
+did = document["id"]
+
+# 2. Alice signs one request
+alice = DIDWbaAuthHeader(did_document_path=str(Path(folder, "did.json")), private_key_path=str(Path(folder, "key.pem")))
+signed = alice.get_auth_header(URL, force_new=True, method=METHOD, headers=HEADERS, body=BODY)
+
+# 3. The other side checks it against Alice's DID document
+verifier = DidWbaVerifier(DidWbaVerifierConfig(jwt_private_key=private, jwt_public_key=public, allow_legacy_didwba=False))
+accepted = await verifier.verify_request(method=METHOD, url=URL, headers={**HEADERS, **signed}, body=BODY)
+```
+
+This is what the run printed. The script cuts the `Signature-Input` line short.
+
+```text
+DID: did:wba:example.com:agents:alice:e1_MQ2RBJlUapJ-huodDNx_T70pZyqo0Bi7kwN5VrCeoAc
+document lives at: https://example.com/agents/alice/e1_MQ2RBJlUapJ-huodDNx_T70pZyqo0Bi7kwN5VrCeoAc/did.json
+key in the document: Multikey with id key-1
+signed request headers: Signature-Input, Signature, Content-Digest
+Signature-Input: sig1=("@method" "@target-uri" "@authority" "content-digest");created=1798034891;expires=1798035191;nonce="7d8d7f39fcc21d
+verified as: True by http_signatures
+same signature on a changed body: refused (DidWbaVerifierError)
+```
+
+The colons in the DID turn into slashes, so the document for this identity is expected at the address in the second line. The last part of the DID, the one that begins with `e1_`, is a fingerprint of Alice's public key, which ties the name to the key. The signature travels in three headers that follow [HTTP Message Signatures](https://www.rfc-editor.org/rfc/rfc9421.html), a standard for signing parts of an HTTP request. `Signature-Input` lists what was signed, here the method, the address, the host and a digest of the body, with a time window and a nonce, a random value that is meant to be used once. Because the digest of the body is signed, the same signature on a changed body is refused, as the last line shows. In real use the verifier fetches Alice's document from her domain over HTTPS. Here it was handed the document directly, so that the example runs with no network.
+
+### A description another agent can read
+
+Every agent comes with a description, which is a JSON document. The specification fixes the words it uses for an agent's name, its owner, its products, its services and its interfaces, and a product can be described with terms from a public vocabulary such as schema.org. A domain lists its agents' descriptions at `/.well-known/agent-descriptions`, and an agent can also register itself with a search service.
+
+This is the description of a hotel's agent from the project's [getting started guide](https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/main/docs/anp-getting-started-guide.md), shortened. It was not run.
+
+```json
+{
+  "protocolType": "ANP",
+  "protocolVersion": "1.0.0",
+  "type": "AgentDescription",
+  "url": "https://grand-hotel.com/agents/hotel-assistant/ad.json",
+  "name": "Grand Hotel Assistant",
+  "did": "did:wba:grand-hotel.com:service:hotel-assistant:e1_<fingerprint>",
+  "description": "An intelligent hospitality agent for room booking, concierge services, guest assistance, and messaging.",
+  "interfaces": [
+    {
+      "type": "NaturalLanguageInterface",
+      "protocol": "YAML",
+      "version": "1.2.2",
+      "url": "https://grand-hotel.com/api/nl-interface.yaml",
+      "description": "Natural language interface for conversational hotel services."
+    },
+    {
+      "type": "StructuredInterface",
+      "protocol": "openrpc",
+      "url": "https://grand-hotel.com/api/booking-openrpc.json",
+      "humanAuthorization": true,
+      "description": "Structured interface for booking and reservation management."
+    }
+  ]
+}
+```
+
+The description names two ways in. The natural language interface takes requests in plain words. The structured interface is an ordinary API, described here with OpenRPC, a format for describing JSON-RPC methods, and a caller should prefer it whenever it can do the job. The flag `humanAuthorization` marks an interface that may only be called once a person has agreed, as with a booking that costs money, and that is where the approvals of [chapter 7](/books/building-ai-agents-2027/approvals/) come in.
+
+### Where ANP stands
+
+The white paper speaks of three layers, with a middle one in which two agents negotiate how they are going to talk. In the [released protocol](https://github.com/agent-network-protocol/AgentNetworkProtocol) that middle layer is still a draft and not part of the architecture, and so are the parts on authorisation and on payment. ANP is at version 1.2, its repository is active, and the project's pages name no company or foundation behind it. It is the place to look if you want agents of strangers to work together, and that is a long way from everyday use.
+
+### What ANP is used for
+
+ANP is for agents whose owners have no agreement with each other. The guide's own example is a personal assistant that has to reserve a room at a hotel. With no protocol to rely on, it would have to scrape the hotel's website, sign in through some platform's account or be written against one hotel's API. With ANP the assistant has a DID of its own. It finds hotel agents through a search service, through the list at a hotel's domain or through a handle, which is a readable name that maps to a DID. It reads the hotel agent's description, signs its requests the way Alice did, books through the structured interface and keeps the plain language interface for special wishes.
+
+Three kinds of use follow from that.
+
+- A personal assistant that deals with the agents of shops, hotels and services it has never seen before.
+- A business that publishes an agent the way it publishes a website, so that a search service can index it and any caller that proves who it is can use it.
+- Agents on different platforms that reach each other directly, with no platform in the middle that both have to join.
+
+## Agora: letting the agents write the protocol
+
+[Agora](https://arxiv.org/abs/2410.11905) is a research idea from 2024 that starts from a trade-off. Two agents that write to each other in plain language can talk about anything, and every message costs a model call on both sides. Two agents with a fixed message format are cheap and fast, and somebody has to design that format in advance.
+
+Agora lets the agents move from the first to the second by themselves. They begin in plain language. When the same kind of exchange keeps coming up, they agree on a protocol document, a text that describes a format, and from then on a message refers to it by its hash. Each agent has its model write a routine for that format, a small script that sends or receives the data, and later messages are handled by the routine with no model call. If a routine fails, they fall back to plain language.
+
+### The messages of Agora
+
+An Agora message is one JSON document sent over HTTPS, and it has three fields. `protocolHash` names the protocol document that the message follows by its hash, or is null when the message is in plain language. `protocolSources` is a list of addresses where that document can be fetched. `body` is the request itself, in whatever form the protocol document lays down. The reply has a `status`, which is `success` or `failure`, and a `body`. An agent that can't use the protocol it was sent answers with the status `rejected`. The hash is the SHA1 hash of the document, and an agent can publish the hashes it supports at an address of its own, `/.wellknown`.
+
+### A sketch of one exchange
+
+The sketch below plays that exchange through with Python's standard library. It was written for this book and is not the Agora library. A plain function stands in for the language model, so that the model calls can be counted, and the routine for the weather protocol is written by hand where Agora would have the model write it.
+
+```python
+PROTOCOL_DOCUMENT = (
+    "Weather request. The body is a JSON object with one field, city. "
+    "The reply body is a JSON object with temperature (Celsius, integer) and conditions."
+)
+
+
+def bob(message: str) -> str:
+    """The receiving agent. It answers with a routine when it has one for the protocol."""
+    request = json.loads(message)
+    protocol_hash = request["protocolHash"]
+    if protocol_hash is None:
+        return json.dumps({"status": "success", "body": model(request["body"])})
+    documents = [PUBLISHED.get(source, "") for source in request["protocolSources"]]
+    matches = any(sha1(document) == protocol_hash for document in documents)
+    if not matches or protocol_hash not in KNOWN_ROUTINES:
+        return json.dumps({"status": "rejected"})
+    return json.dumps({"status": "success", "body": KNOWN_ROUTINES[protocol_hash](request["body"])})
+
+
+plain = send(None, [], "What is the weather in Lisbon tomorrow?")
+agreed = send(sha1(PROTOCOL_DOCUMENT), [SOURCE], json.dumps({"city": "Lisbon"}))
+unknown = send(sha1("some other protocol"), [SOURCE], "{}")
+```
+
+```text
+plain language   {'status': 'success', 'body': 'Lisbon is sunny, 18 degrees.'}   model calls: 1
+agreed protocol  {'status': 'success', 'body': '{"temperature": 18, "conditions": "sunny"}'}   model calls: 0
+unknown protocol {'status': 'rejected'}
+```
+
+The first request is in plain words and costs a model call. The second names the protocol document by its hash, and the receiving agent answers from its routine with no model call at all. The third names a document the receiver has never seen, and it is rejected. Plain language stays available for that case.
+
+### The Agora library
+
+The project's own [Python library](https://github.com/agora-protocol/python) hides the messages behind a decorator. A sending agent declares a task as a documented function with an empty body, and the library works out the rest, including when to agree on a protocol. This is the sender from the library's example. It was not run for this book, because it needs an OpenAI key for the models behind both agents.
+
+```python
+import agora
+from langchain_openai import ChatOpenAI # Needs to be installed separately
+
+model = ChatOpenAI(model="gpt-4o-mini")
+toolformer = agora.toolformers.LangChainToolformer(model)
+
+sender = agora.Sender.make_default(toolformer)
+
+@sender.task()
+def get_temperature(city : str) -> int:
+  """
+  Get the temperature for a given city.
+
+  Parameters:
+    city: The name of the city for which to retrieve the weather
+
+  Returns:
+    The temperature in °C for the given city.
+  """
+  pass
+
+
+response = get_temperature('New York', target='http://localhost:5000')
+print(response) # Output: 25
+```
+
+The receiving side is as short. It wraps an ordinary function, a weather lookup, in a `Receiver` and serves it over HTTP. The two agents of the example are built with different frameworks, LangChain on one side and Camel on the other, which is the point of the exercise.
+
+### What Agora is used for
+
+The paper's demo is a network of 100 agents. Some are assistants that act for users. Others offer services, among them hotel bookings, taxis and food orders, and some of those have to call each other. When food is ordered, the restaurant's agent asks a delivery service for a driver, and the delivery service asks a traffic agent whether the roads are clear enough. Nobody designed message formats for these pairs. The agents that talked often arrived at protocols by themselves.
+
+In the paper's demo with 100 agents, 1,000 queries cost 36.23 dollars in plain language and 7.67 dollars with Agora, about a fifth. Agreeing on a protocol and writing the routines cost 0.043 dollars, against 0.020 dollars for one exchange in plain language, so the saving comes from repetition. It remains research. The code was last changed in March 2025, and nothing here is ready to deploy, but the idea is likely to come back.
+
+Its use today is as an idea to borrow. Wherever two of your own agents send each other the same kind of message again and again in plain language, a fixed format and a few lines of code will do the same work for less.
+
+## SLIM: the wiring underneath
+
+Older articles list a protocol named AGP, the Agent Gateway Protocol. It has been renamed. It is now [SLIM](https://github.com/agntcy/slim), short for Secure Low-Latency Interactive Messaging, and it comes from AGNTCY, a collective that Cisco started in March 2025 and that [became a Linux Foundation project](https://www.linuxfoundation.org/press/linux-foundation-welcomes-the-agntcy-project-to-standardize-open-multi-agent-system-infrastructure-and-break-down-ai-agent-silos) in July of that year.
+
+SLIM does not compete with A2A. It is a transport, a layer that carries the messages of A2A or MCP from one place to another. Plain HTTP connects one caller to one server. A large group of agents also wants to publish a message to many listeners at once, to keep streams open in both directions, and to stay private while messages pass through relays. SLIM is built for that. It carries Protocol Buffers, a compact binary message format, over gRPC, which runs on HTTP/2. Its routing nodes pass messages on by name and do not read them, and a separate control plane configures those nodes. Above them a session layer encrypts every message from end to end with MLS, a standard for encrypted group messaging, so even a routing node that has been taken over can't read what it carries.
+
+### Names in place of addresses
+
+An agent in SLIM has a name with three parts, an organisation, a namespace and a service, and a fourth part that is derived from its identity. A message is addressed to a name and not to a machine, and the nodes route it there. A channel for a group has a name of the same form.
+
+### Two agents through a node
+
+The example uses the project's Python bindings, [`slim-bindings`](https://github.com/agntcy/slim-bindings), and is shortened from the examples that come with them. Three processes run. One is a routing node. One is a weather agent that waits to be called. One is a planner that opens a session to the weather agent by name, asks a question and prints the answer.
+
+```python
+NODE = "127.0.0.1:46357"
+SECRET = "a shared secret for this demonstration only"  # at least 32 bytes
+WEATHER = slim_bindings.Name("book", "agents", "weather")
+PLANNER = slim_bindings.Name("book", "agents", "planner")
+
+
+async def join(name: slim_bindings.Name) -> tuple[slim_bindings.App, int]:
+    """Connect to the node and announce a name there, so that messages for the name are routed here."""
+    slim = service()
+    connection = await slim.connect_async(slim_bindings.new_insecure_client_config(f"http://{NODE}"))
+    app = slim.create_app_with_secret(name, SECRET)
+    await app.subscribe_async(name, connection)
+    return app, connection
+
+
+async def weather() -> None:
+    app, _ = await join(WEATHER)
+    print("weather agent waiting for a session", flush=True)
+    session = await app.listen_for_session_async(None)
+    question = (await session.get_message_async(timeout=WAIT)).payload.decode()
+    city = next((name for name in FORECASTS if name in question.lower()), None)
+    answer = f"{city.title()} tomorrow: {FORECASTS[city]}" if city else "Which city do you mean?"
+    await session.publish_async(answer.encode(), None, None)
+    print("weather agent answered:", answer, flush=True)
+    await asyncio.sleep(1)  # let the answer leave before this process ends
+
+
+async def planner() -> None:
+    app, connection = await join(PLANNER)
+    await app.set_route_async(WEATHER, connection)  # messages for the weather agent go out through the node
+    config = slim_bindings.SessionConfig(
+        session_type=slim_bindings.SessionType.POINT_TO_POINT,
+        max_retries=5,
+        interval=datetime.timedelta(seconds=5),
+        metadata={},
+        mls_settings=slim_bindings.MlsSettings(header_integrity_validation_percent=100, max_seen_control_message_ids_size=None),
+    )
+    context = await app.create_session_async(config, WEATHER)
+    await context.completion.wait_async()  # the session, and its encryption, are set up
+    session = context.session
+    await session.publish_async(b"What is the weather in Lisbon tomorrow?", None, None)
+    reply = await session.get_message_async(timeout=WAIT)
+    print("planner got:", reply.payload.decode(), flush=True)
+    await (await app.delete_session_async(session)).wait_async()
+```
+
+```text
+[node] node listening on 127.0.0.1:46357
+[weather] weather agent waiting for a session
+[weather] weather agent answered: Lisbon tomorrow: 18°C and sunny
+[planner] planner got: Lisbon tomorrow: 18°C and sunny
+```
+
+Neither agent knows the other's address. Each connects to the node and subscribes to its own name, and the planner sets a route that says messages for the weather agent's name leave through that node. The session is point to point, between two agents, and the `mls_settings` in its configuration switch on the encryption from end to end, so the node forwards bytes that it can't read. Both agents prove who they are with a shared secret, which is the simplest of the choices the bindings offer. The others are tokens and keys, and they are what a real deployment uses.
+
+### What SLIM is used for
+
+SLIM's documentation [names four patterns](https://slim.agntcy.org/latest/slim/slim-overview/). One agent sends to one other, as in the example. One agent publishes to a channel, and every member of the group receives the message. One agent calls a function on another and gets a reply, through SLIMRPC, which works like gRPC on top of SLIM. And one agent calls many at once.
+
+That makes it a fit for three situations.
+
+- **A group of agents on one job**, where each has to see what the others say as it happens.
+- **Agents that can't be exposed to the internet.** Each one dials out to a node, so agents behind firewalls, in different clouds or in different companies, can still reach each other.
+- **Messages that pass through machines you don't control**, where encryption between the two ends matters more than encryption on each hop.
+
+A handful of agents that call each other over HTTPS need none of this. It becomes interesting with many agents, many listeners for each message and tight limits on delay.
+
+## When agents spend money
+
+The last group is about buying. An agent that orders, books or subscribes for a user raises three separate questions. How does it shop at a store? How does anyone know that the user allowed the purchase? And how does a program pay for something with nobody there to type a card number? Two protocols answer the first question, and the other two questions have one protocol each.
+
+## The Agentic Commerce Protocol: a checkout an agent can drive
+
+OpenAI and Stripe maintain the [Agentic Commerce Protocol](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol), which is in beta. Its idea is that the shop changes as little as possible. Orders, payments and taxes stay on the shop's own systems, and the shop adds a small REST API that an agent platform calls.
+
+### Five calls on a checkout
+
+There are five calls.
+
+1. Create a checkout session from a list of items.
+2. Update it, for instance with an address or a delivery option.
+3. Retrieve it, to read its current state.
+4. Complete it with a payment method, which creates the order.
+5. Cancel it.
+
+A session says in a `status` field how far it is, for example `not_ready_for_payment`, `completed` or `canceled`.
+
+Two more parts are still proposals. One is a product feed, through which a shop tells an agent platform what it sells. The other is a discovery document at `/.well-known/acp.json`, from which an agent can learn whether a shop supports the protocol at all.
+
+### A token with limits
+
+The delicate part is the payment, and it is handled by [delegation](https://github.com/agentic-commerce-protocol/agentic-commerce-protocol/blob/main/rfcs/rfc.delegate_payment.md). The platform does not hand the shop a card number. It sends the card to a tokenising service together with an allowance, and gets back a token that the shop's payment provider can charge only within that allowance. This is the allowance from the specification's example:
+
+```json
+"allowance": {
+  "reason": "one_time",
+  "max_amount": 2000,
+  "currency": "usd",
+  "checkout_session_id": "csn_01HV3P3...",
+  "merchant_id": "acme",
+  "expires_at": "2025-10-09T07:20:50.52Z"
+}
+```
+
+The amount is in the smallest unit of the currency, so this token is good for at most 20 dollars, at one shop, for one checkout session, until one moment in time. That is the pattern of [chapter 9](/books/building-ai-agents-2027/secrets/) again. The agent never holds the secret itself, only something narrower that stands in for it.
+
+### One purchase from start to end
+
+In the example an agent platform buys one travel umbrella. The shop and the payment provider are small stand-ins, written for this book from the specification's version of April 2026 with Python's standard library, and the agent's side is plain HTTP. Every request carries a bearer token that identifies the platform and an `API-Version` header. Every `POST` also carries an `Idempotency-Key`, a random value by which the shop recognises a request that is sent twice, so that it does not carry it out twice.
+
+```python
+def token_for(session: dict, max_amount: int) -> str:
+    """Ask the payment provider for a token that is good for this one checkout, up to max_amount."""
+    allowance = {
+        "reason": "one_time",
+        "max_amount": max_amount,
+        "currency": session["currency"],
+        "checkout_session_id": session["id"],
+        "merchant_id": shop.MERCHANT,
+        "expires_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 600)),
+    }
+    _, issued = call("POST", "/agentic_commerce/delegate_payment", {"payment_method": CARD, "allowance": allowance})
+    return issued["id"]
+
+
+def pay(session: dict, token: str) -> dict:
+    payment = {"handler_id": "card_tokenized", "instrument": {"type": "card", "credential": {"type": "spt", "token": token}}}
+    return call("POST", f"/checkout_sessions/{session['id']}/complete", {"buyer": {"first_name": "Sara", "last_name": "Example", "email": "sara@example.com"}, "payment_data": payment})[1]
+
+
+_, session = call("POST", "/checkout_sessions", {"currency": "usd", "line_items": [{"id": "umbrella_1"}]})
+_, session = call("POST", f"/checkout_sessions/{session['id']}", {"fulfillment_details": ADDRESS, "selected_fulfillment_options": [{"type": "shipping", "option_id": "standard", "item_ids": ["umbrella_1"]}]})
+low = pay(session, token_for(session, max_amount=1000))
+done = pay(session, token_for(session, max_amount=total(session)))
+```
+
+```text
+1. discovery: acp 2026-04-17 ['checkout', 'delegate_payment']
+2. created checkout_session_844e10b6: Travel umbrella, status not_ready_for_payment, total 1980
+3. address and shipping added: status ready_for_payment, total 2380
+4. a token with an allowance of 1000: status ready_for_payment, Your payment was declined: the amount is above the allowance.
+5. a token with an allowance of 2380: status completed, order ord_f990...
+6. a token of the first checkout on a second one: status ready_for_payment, Your payment was declined: the token was issued for another checkout.
+```
+
+The run begins with the discovery document, which this shop serves although it is still a proposal. The agent then sends the id of an item and never a price. The shop works out the total, 19.80 dollars with tax and 23.80 once shipping is added, and it reports `not_ready_for_payment` until it has an address. In step 4 the platform asks for a token that is good for 10 dollars. The shop tries to charge 23.80, the payment provider declines, and the session stays open. In step 5 the allowance matches the total, and the session completes with an order. Step 6 takes a token that was issued for the first checkout and tries it on a second one, and it is declined too, which is the `checkout_session_id` in the allowance doing its work. The card number went to the payment provider and never appeared in a checkout session.
+
+### What the Agentic Commerce Protocol is used for
+
+Its use is buying inside a conversation. A user asks an assistant for a product, the assistant shows offers, and the purchase is completed without leaving the chat, while the shop stays the seller, takes the payment through its own provider and ships the order. OpenAI and Stripe [name ChatGPT](https://www.agenticcommerce.dev/) as the first agent platform that implements the protocol, and a shop that wants to sell there has to apply. Any other agent platform can implement the same calls, and a shop can accept or decline each transaction by rules of its own.
+
+## UCP: one shop, many ways in
+
+A second standard covers much of the same ground. The [Universal Commerce Protocol](https://ucp.dev/) has maintainers from Google, Shopify, Etsy, Meta, Amazon, Stripe and others, covers catalogue search, carts, identity linking, checkout and orders, and works over REST and JSON-RPC, with support for MCP, A2A and AP2 built in.
+
+### A profile on each side
+
+UCP starts with discovery. A business publishes a profile, a JSON document at `/.well-known/ucp`, that lists three things. Its services say where the API is and over which transport, and one shop can offer the same service over REST, over MCP, over A2A and as a checkout that is embedded in the agent's own interface. Its capabilities say what it can do, each under a name written like a reversed domain, such as `dev.ucp.shopping.checkout`. Its payment handlers say how it can be paid. An extension is a capability that adds to another one and names it in a field called `extends`, the way a discount adds to a checkout.
+
+The agent's side, which UCP calls the platform, has a profile too, and it sends the address of that profile in a `UCP-Agent` header with every request. The business reads it and [keeps the capabilities that both sides list](https://ucp.dev/specification/overview/), each at the newest version they share, and it drops any extension whose parent did not make it. Every response then says which version and which capabilities were used. Neither side has to be configured for the other in advance.
+
+### A purchase with the project's own sample
+
+The UCP project keeps a [samples repository](https://github.com/Universal-Commerce-Protocol/samples) with a flower shop server and a client that walks through one purchase. Both were run unchanged for this book. The sample server speaks the specification's version of April 2026, one release behind the current one. This is the profile it served, shortened to the fields discussed above.
+
+```json
+{
+  "ucp": {
+    "version": "2026-04-08",
+    "services": {
+      "dev.ucp.shopping": [
+        { "version": "2026-04-08", "transport": "rest", "endpoint": "http://localhost:8182" }
+      ]
+    },
+    "capabilities": {
+      "dev.ucp.shopping.checkout": [{ "version": "2026-04-08" }],
+      "dev.ucp.shopping.cart": [{ "version": "2026-04-08" }],
+      "dev.ucp.shopping.order": [{ "version": "2026-04-08" }],
+      "dev.ucp.shopping.discount": [
+        { "version": "2026-04-08", "extends": ["dev.ucp.shopping.checkout", "dev.ucp.shopping.cart"] }
+      ],
+      "dev.ucp.shopping.fulfillment": [{ "version": "2026-04-08", "extends": "dev.ucp.shopping.checkout" }],
+      "dev.ucp.shopping.buyer_consent": [{ "version": "2026-04-08", "extends": "dev.ucp.shopping.checkout" }]
+    },
+    "payment_handlers": {
+      "dev.shopify.shop_pay": [{ "id": "shop_pay" }],
+      "com.google.pay": [{ "id": "google_pay" }],
+      "dev.mock.payment_handler": [{ "id": "mock_payment_handler" }]
+    }
+  }
+}
+```
+
+The client then created a cart, added a second item, applied a discount code, turned the cart into a checkout, chose an address and a shipping option, and paid. This is its log, with the timestamps and the line for each HTTP request left out and every id replaced by `<id>`.
+
+```text
+STEP 0: Discovery - Asking merchant what they support...
+Merchant supports 3 payment handlers:
+ - shop_pay (com.shopify.shop_pay)
+ - google_pay (com.google.pay)
+ - mock_payment_handler (mock_payment_handler)
+STEP 1: Creating a new Cart...
+Successfully created cart: cart_<id>
+Current Total: 3500 cents
+STEP 2: Adding a second item (Ceramic Pot)...
+Successfully added items.
+New Total: 6500 cents
+Item Count: 2
+STEP 3: Applying Discount (10%% OFF) to Cart...
+Successfully applied discount to cart.
+New Total: 5850 cents
+Applied Discounts: ['10OFF']
+STEP 4: Creating Checkout Session from Cart...
+Successfully created checkout session from cart: <id>
+Current Total: 5850 cents
+STEP 5: Selecting Fulfillment Option...
+STEP 5: Triggering fulfillment option generation...
+STEP 6: Selecting destination: addr_1
+STEP 7: Selecting option: std-ship
+Fulfillment option selected.
+Updated Total: 5850 cents
+STEP 8: Processing Payment...
+Payment Successful!
+Checkout Status: completed
+Order ID: <id>
+Order Permalink: http://localhost:8182/orders/<id>
+Happy Path completed successfully.
+```
+
+Step 4 on the wire is one small request, printed here as the client exported it, and its `UCP-Agent` header is the one that points at the platform's profile.
+
+```bash
+export RESPONSE=$(curl -s -X POST $SERVER_URL/checkout-sessions \
+  -H 'idempotency-key: c1ab2711-bb30-4238-a193-25a9722d9caf' \
+  -H 'request-id: 224f5d40-e214-470e-9ba1-9118c68036be' \
+  -H 'UCP-Agent: profile="http://127.0.0.1:63991/profile.json"' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "cart_id": "$CART_ID"
+}')
+```
+
+The checkout reported the status `incomplete` until an address and a shipping option were chosen, then `ready_for_complete`, and `completed` once it was paid. The client also signed its requests with a key made for the run and published the public half in its own profile. The server fetched that profile from the address in `UCP-Agent` and logged `RFC 9421 signature verified` for each of the eight requests that changed something. That is the same standard for signing HTTP requests that ANP uses. The payment went through the sample's mock handler with a test token, so nothing was charged.
+
+### What UCP is used for
+
+UCP is meant for the whole of a purchase, and for more than shops. Its [site](https://ucp.dev/) shows three kinds of business, shopping, lodging and food, and capabilities that run from searching a catalogue and building a cart to linking a customer's account, checking out and following an order. A platform that implements it once can buy from every business that publishes a profile, whichever transport that business chose. For an agent that pays with nobody watching, UCP carries the mandates of AP2, which come next. Which of the two commerce protocols a shop needs depends on which agent platforms it wants to sell through.
+
+## AP2: proof of what the user allowed
+
+Payment systems assume that a person pressed the button. When an agent does the buying, a shop and a bank can no longer tell whether the user wanted this purchase or the agent made a mistake. The [Agent Payments Protocol](https://ap2-protocol.org/), AP2, which Google published in September 2025, answers with a record that can be checked afterwards.
+
+### Two mandates, open or closed
+
+That record is a mandate, a digital document with a cryptographic signature that can't be changed without the change showing. There are two kinds. A checkout mandate says what is being bought and goes to the merchant. A payment mandate authorises a payment from one payment method and goes to the parties that move the money. Each kind can be open or closed. A closed mandate approves one finished cart. When the user is present, the user approves the cart directly and the mandate is closed from the start. When the user is away, the user signs an open mandate in advance that holds conditions, such as what to buy and under which limits, and the agent closes it later, once those conditions can be met, with nobody watching.
+
+The protocol also fixes who does what. A shopping agent finds products and builds the checkout, a credential provider holds the payment methods and decides whether this agent may use one, and a trusted surface is the piece of interface that is trusted to ask the user for consent. Card data stays with the payment companies, and the agents in between never see it. The stated aim is evidence. When a purchase is disputed, the mandates show what the user agreed to.
+
+On the wire a mandate is an [SD-JWT](https://www.rfc-editor.org/rfc/rfc9901.html), a signed token in which single fields can be shown to one party and held back from another. A field named `vct` says which kind of mandate it is, for example `mandate.payment.open.1` for an open payment mandate and `mandate.payment.1` for a closed one. An open mandate carries a [list of constraints](https://github.com/google-agentic-commerce/AP2/blob/main/docs/ap2/payment_mandate.md). For a payment they include a range for the amount, the payees that are allowed, the payment methods that are allowed and a budget for payments that repeat. For a checkout they are the merchants that are allowed and the items that may be bought. An open mandate also holds the agent's public key. The agent later signs the closed mandate with the matching private key. Whoever verifies the payment gets both mandates, checks the two signatures, and checks the closed mandate against the constraints of the open one.
+
+### A limit and four payments
+
+Google's repository holds a [Python SDK](https://github.com/google-agentic-commerce/AP2/tree/main/code/sdk/python/ap2/sdk) for mandates, and the example below is adapted from the one in its documentation. The SDK is installed from the repository. A package named `ap2` on PyPI comes from another author and is not this SDK. The user's side signs an open payment mandate that allows up to 5,000 cents, which is 50 dollars, at one shop called Cat Store. The agent then tries four payments.
+
+```python
+def open_mandate(client: MandateClient, user_key: JWK, agent_key: JWK) -> str:
+    """The user's side signs the limit and names the agent's public key in it."""
+    now = int(time.time())
+    return client.create(
+        payloads=[
+            OpenPaymentMandate(
+                constraints=[
+                    AmountRange(currency="USD", min=0, max=LIMIT_CENTS),
+                    AllowedPayees(allowed=[CAT_STORE]),
+                ],
+                cnf={"jwk": json.loads(agent_key.export_public())},
+                iat=now,
+                exp=now + 3600,
+            )
+        ],
+        issuer_key=user_key,
+    )
+
+
+def pay(client: MandateClient, signer: JWK, opened: str, cents: int, payee: Merchant) -> str:
+    """The agent signs a closed mandate for one payment, on top of the open one."""
+    now = int(time.time())
+    return client.present(
+        holder_key=signer,
+        mandate_token=opened,
+        payloads=[
+            PaymentMandate(
+                transaction_id="tx_abc",
+                payee=payee,
+                payment_amount=Amount(amount=cents, currency="USD"),
+                payment_instrument=CARD,
+                iat=now,
+                exp=now + 3600,
+            )
+        ],
+        nonce="tx_abc",
+        aud="merchant",
+    )
+
+
+def problems(client: MandateClient, user_key: JWK, chain: str) -> list[str]:
+    """What the paying side finds wrong. An empty list means the payment is allowed."""
+    try:
+        payloads = client.verify(
+            token=chain,
+            key_or_provider=lambda token: user_key,
+            expected_aud="merchant",
+            expected_nonce="tx_abc",
+        )
+    except Exception as error:  # a broken signature chain stops here
+        return [f"signature chain refused: {type(error).__name__}"]
+    return PaymentMandateChain.parse(payloads).verify(expected_transaction_id="tx_abc")
+```
+
+```text
+PASS  25.00 USD to Cat Store             allowed
+PASS  80.00 USD to Cat Store             refused: Amount 8000 exceeds maximum 5000
+PASS  25.00 USD to Dog Store             refused: Payee Dog Store not in allowed list
+PASS  25.00 USD, signed by another key   refused: signature chain refused: InvalidJWSSignature
+```
+
+The first payment is inside the limit and is allowed. The second is over the amount and the third goes to a shop the mandate does not name, and the check of the constraints refuses both and says why. The fourth was signed with a key that the open mandate does not hold, so the chain of signatures breaks before any constraint is looked at. All the keys were made for the run, and no payment method stands behind any of it.
+
+### What AP2 is used for
+
+AP2's [overview](https://github.com/google-agentic-commerce/AP2/blob/main/docs/overview.md) separates two situations. In the first the user is present. The agent builds a cart, the user sees that cart and approves it, and the mandate records the approval. In the second the user has gone. The examples given are an instruction to buy a pair of shoes once the price falls below 100 dollars, and one to buy two concert tickets the moment they go on sale, close to the stage and for no more than 1,000 dollars. The open mandate is what lets the agent act on such an instruction later, and what lets a shop and the payment companies accept the purchase with no person at the keyboard.
+
+The third use comes afterwards. When a purchase is disputed, the mandates are the record of what the user agreed to, and that record matters to the shop and the payment companies as much as to the user.
+
+AP2 is at version 0.2, works as an extension of A2A and of the Universal Commerce Protocol, and its standardisation continues at the FIDO Alliance.
+
+## x402: paying with an HTTP status code
+
+The third question is the smallest and the most technical. An agent calls an API that charges a fraction of a cent for each request, and no person is there to sign up and enter a card. [x402](https://github.com/x402-foundation/x402) puts the payment into the HTTP exchange itself. It is built around status code 402, Payment Required.
+
+### Five steps for one paid request
+
+1. The client asks for a resource.
+2. The server answers `402` with a `PAYMENT-REQUIRED` header that lists the ways it accepts payment.
+3. The client picks one, signs a payment for it, and sends the request again with a `PAYMENT-SIGNATURE` header.
+4. The server checks the payment and settles it, by itself or through a service called a facilitator.
+5. The server answers `200` with the resource and a `PAYMENT-RESPONSE` header that confirms the settlement.
+
+The header in step 2 is Base64 text. Decoded, the specification's example looks like this:
+
+```json
+{
+  "x402Version": 2,
+  "error": "PAYMENT-SIGNATURE header is required",
+  "resource": {
+    "url": "https://api.example.com/premium-data",
+    "description": "Access to premium market data",
+    "mimeType": "application/json"
+  },
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "amount": "10000",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+      "maxTimeoutSeconds": 60,
+      "extra": { "name": "USDC", "version": "2" }
+    }
+  ]
+}
+```
+
+Each entry under `accepts` names a scheme, which is a way of moving money, a network, an amount, an asset and the address to pay. The example asks for an exact amount of a dollar stablecoin on a test network. A facilitator has two endpoints. `/verify` checks a signed payment and changes nothing, and `/settle` carries it out. A server that does not want to deal with a blockchain directly leaves both to the facilitator.
+
+<DeckFig name="ag-x402-payment" />
+
+### One paid request, as run
+
+The example is a weather API that charges one cent for a request, and a buyer that pays it. Both use the x402 Foundation's [Python SDK](https://github.com/x402-foundation/x402/tree/main/python). The buyer's key is made on the spot, so no account and no money are involved, and the server stops one step short. It checks that the payment is for its own terms and that the signature is the payer's, and it never settles, because settling needs a facilitator and a blockchain. This is the buyer.
+
+```python
+status, headers, _ = get({})
+required = decode_payment_required_header(headers["PAYMENT-REQUIRED"])
+
+buyer = Account.create()
+client = x402ClientSync()
+client.register("eip155:*", ExactEvmScheme(signer=EthAccountSigner(buyer)))
+payment = client.create_payment_payload(required)
+
+paid = {"PAYMENT-SIGNATURE": encode_payment_signature_header(payment)}
+status_paid, headers_paid, body = get(paid)
+```
+
+And this is the check on the server, the part that a facilitator's `/verify` would otherwise do.
+
+```python
+def problem_with(payment: PaymentPayload) -> str | None:
+    """Why this payment is not acceptable, or None. Only what can be checked without a blockchain."""
+    if payment.accepted != PRICE:
+        return "the payment is not for the terms this server offered"
+    signed = payment.payload["authorization"]
+    if signed["to"].lower() != PRICE.pay_to.lower() or signed["value"] != PRICE.amount:
+        return "the payment is for another receiver or another amount"
+    if int(signed["validBefore"]) <= time.time():
+        return "the payment has expired"
+    if signed["nonce"] in seen_nonces:
+        return "this payment was used before"
+    authorization = ExactEIP3009Authorization(
+        from_address=signed["from"], to=signed["to"], value=signed["value"],
+        valid_after=signed["validAfter"], valid_before=signed["validBefore"], nonce=signed["nonce"],
+    )
+    digest = hash_eip3009_authorization(authorization, int(PRICE.network.split(":")[1]), PRICE.asset, PRICE.extra["name"], PRICE.extra["version"])
+    if not verify_eoa_signature(digest, bytes.fromhex(payment.payload["signature"][2:]), signed["from"]):
+        return "the signature is not the payer's"
+    seen_nonces.add(signed["nonce"])
+    return None
+```
+
+```text
+1. GET /forecast -> 402, PAYMENT-REQUIRED (580 characters of Base64)
+   asks for 10000 units of USDC on eip155:84532, to 0x209693Bc...
+2. signed: from 0xfbf176B0... to 0x209693Bc..., value 10000, signature 0x8debe23ea3103979...
+3. GET /forecast with PAYMENT-SIGNATURE -> 200 {'city': 'lisbon', 'tomorrow': '18°C and sunny'}
+4. the same payment a second time -> 402, this payment was used before
+   a payment changed to a smaller amount -> 402, the payment is not for the terms this server offered
+   a payment with one signed field changed -> 402, the signature is not the payer's
+```
+
+The buyer's code never mentions a price. It reads the terms out of the 402 reply, signs a payment for exactly those terms and sends the same request again. The signed payment is an authorisation to move 10,000 units of the stablecoin, which is one cent, from the buyer's address to the seller's before a deadline, and the signature covers each of those fields. That is why the three attempts in step 4 fail. A payment that was used before is caught by its nonce. A payment that was changed to a smaller amount no longer matches the server's terms. A payment with one signed field changed no longer fits its signature.
+
+### x402 inside MCP and A2A
+
+The same payment can ride on the other protocols of this chapter. Over MCP, a paid tool returns an error result that carries the payment requirements, and the client calls the tool again with the payment attached. Over A2A, the agent sets the task to input required and asks for payment, the same state in which the weather agent asked for a city.
+
+### What x402 is used for
+
+x402's documentation [lists the uses](https://docs.x402.org/) it has in mind. An API can charge for each request, with no accounts to set up. An agent can pay for the APIs it needs by itself. A site can put a paywall in front of an article or a file. A small service or a tool can charge a tiny amount for each use. And a proxy can buy from several APIs and resell them as one.
+
+Coinbase started x402 and has given it away. The Linux Foundation [launched the x402 Foundation](https://x402.org/linux-foundation-announces-operational-launch-of-x402-foundation-to-standardize-internet-native-payments-for-ai-agents-and-applications/) in July 2026, with members that include Visa, Mastercard, American Express, Stripe, Google, Amazon Web Services and Cloudflare. Today's examples settle in stablecoins, and the project's aim is to support ordinary currencies as well.
+
+An agent that can pay needs a ceiling that the model can't raise. Two of these protocols bring one, the allowance in a delegated payment and the conditions in an open mandate. x402 by itself brings none, so the limit has to sit in the harness, as a budget and as an approval from [chapter 7](/books/building-ai-agents-2027/approvals/) for anything above it. A wallet key is also a secret like any other, and [chapter 9](/books/building-ai-agents-2027/secrets/) applies to it in full.
+
+## What to build on today
+
+Most of this is young, and it is settling quickly under a few roofs. The Agentic AI Foundation [hosts](https://aaif.io/about) MCP and A2A, AGNTCY and x402 sit under the Linux Foundation as well, and AP2 is on its way through the FIDO Alliance.
+
+For an agent you are building now, the order is short. Use MCP for tools. Add A2A when your agent has to work with an agent that another team or another company runs. Use AG-UI when it needs a screen. For buying, follow the platform you sell or buy through, and keep every payment behind a limit and an approval. ANP, Agora and SLIM are worth understanding for the problems they name, which are identity among strangers, the cost of talking in plain language, and messaging among very many agents. Those problems will still be there when the names have changed.
+
+## The protocols side by side
+
+This table puts the chapter on one page. Each name leads to the protocol's own documentation.
+
+| Protocol | What it connects | What travels | How the other side is found and checked | Where it stands at the end of 2026 |
+| --- | --- | --- | --- | --- |
+| [MCP](https://modelcontextprotocol.io/) | an agent and its tools and data | JSON-RPC messages | a server named in the agent's configuration, with sign-in as [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/) describes | in wide use, hosted by the Agentic AI Foundation, the subject of [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/) |
+| [A2A](https://a2a-protocol.org/latest/specification/) | an agent and another agent | tasks and messages over JSON-RPC, gRPC or plain HTTP | an Agent Card at `/.well-known/agent-card.json`, and one of five sign-in schemes that the card declares | version 1.0 since March 2026, hosted by the same foundation |
+| [ANP](https://agent-network-protocol.com/) | agents on the open web that have never met | signed HTTP requests and JSON descriptions | a DID under the agent's own domain, and a list of descriptions at `/.well-known/agent-descriptions` | version 1.2, with parts still in draft |
+| [Agora](https://agoraprotocol.org/) | agents that agree on a format as they go | plain language at first, then whatever the two settle on | by its address, with each protocol document named by its hash | a research paper and a library last changed in March 2025 |
+| [SLIM](https://slim.agntcy.org/latest/slim/slim-overview/), once called AGP | the messages underneath, among many agents | Protocol Buffers over gRPC, encrypted from end to end | a name that the nodes route to, and a shared secret, a token or a key | in active development at AGNTCY, a Linux Foundation project |
+| [AG-UI](https://docs.ag-ui.com/) and [A2UI](https://a2ui.org/) | an agent and a user's screen | a stream of events, and a description of an interface | set up by the application that shows the screen | both covered in [chapter 19](/books/building-ai-agents-2027/user-interfaces-beyond-chat/) |
+| [Agentic Commerce Protocol](https://www.agenticcommerce.dev/) | an agent platform and a shop's checkout | REST calls | a bearer token on every request, and a proposed discovery document at `/.well-known/acp.json` | beta, maintained by OpenAI and Stripe |
+| [UCP](https://ucp.dev/) | an agent platform and a business, from catalogue to order | REST, MCP, A2A or an embedded checkout | a profile that the business serves from `/.well-known/ucp`, a platform profile named in a `UCP-Agent` header, and requests that can be signed | releases named by date, the latest from August 2026 |
+| [AP2](https://ap2-protocol.org/) | a payment and the proof that the user allowed it | mandates, which are signed tokens | signatures that lead back to a key the verifier trusts | version 0.2, published by Google |
+| [x402](https://docs.x402.org/) | a web request and the payment for it | HTTP headers | the `402` reply, which carries the terms, and the payer's signature on the payment | version 2, at the x402 Foundation, which the Linux Foundation hosts |

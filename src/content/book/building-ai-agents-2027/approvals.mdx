@@ -1,0 +1,195 @@
+---
+title: "Approvals"
+description: "Which tool calls should wait for a person, who that person is, and how to ask them outside the chat."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+Access control answers with a yes or a no. [Chapter 6](/books/building-ai-agents-2027/identity-and-access-control/) is about how that yes or no gets decided for an agent. Some actions deserve a third answer, which is yes, but only after a person has agreed. An administrator's agent may well be allowed to delete a database, and that is still not something you want done on a model's word alone. Approval control is that extra layer. A tool call the agent has asked for is held until an authorised person has looked at it and approved or denied it. People call this keeping a human in the loop, which means a person has to act before the program goes on.
+
+You have met the small version of this. A coding agent stops and asks before it runs a command. For agents at scale the idea has to be made general, and that takes answers to two questions. Which tool calls need approval, and who gets to give it?
+
+## Which calls need approval
+
+There are three ways to decide, and they get harder as they go.
+
+**1. The tool always needs approval.** Some calls are known to be sensitive before the agent ever runs, like releasing a new version of an app, switching a system off or deleting a database. You mark the tool, and every call to it waits for a person. Agent frameworks have a switch for this. In the [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/human_in_the_loop/) it is `needs_approval=True` on a tool, and in Google's [ADK](https://google.github.io/adk-docs/tools-custom/confirmation/) it is `require_confirmation=True`. Claude Code keeps three lists of [permission rules](https://code.claude.com/docs/en/permissions), named allow, ask and deny.
+
+The deny list is checked first, then ask, then allow, and the [first match wins](https://code.claude.com/docs/en/permissions), even when a later rule is more exact. A rule names a tool and can match what the call carries, with `*` standing for any text. This settings file allows the project's npm scripts and refuses every push:
+
+```json
+{
+  "permissions": {
+    "allow": ["Bash(npm run *)"],
+    "deny": ["Bash(git push *)"]
+  }
+}
+```
+
+A pattern on the text of a command can miss other ways of writing the same command.
+
+There is one shortcut to avoid. MCP tools can carry annotations such as `destructiveHint`, and it is tempting to let those pick the tools that need approval. They are [hints](https://modelcontextprotocol.io/specification/2026-07-28/schema) and nothing more, and a client [must treat them as untrusted](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) unless the server itself is trusted. A dishonest server can describe its tool any way it likes. An annotation is a note that the server attaches to a tool in MCP, the protocol from [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/). [`destructiveHint`](https://modelcontextprotocol.io/specification/2026-07-28/schema) says the tool may destroy things, and it counts as true when left out. It only means something on a tool that is not marked `readOnlyHint`.
+
+**2. The tool needs approval for some inputs.** Deleting a test database is routine and deleting the production one is not, and it is the same tool. Frameworks handle this by letting the switch be a function of the arguments. In the OpenAI Agents SDK the setting can also be a function, which is called for each tool call and gives the answer. The ADK takes a function as well, for example one that asks for confirmation when an amount is over 1000, and LangChain's [middleware](https://docs.langchain.com/oss/python/langchain/human-in-the-loop) takes a `when` function that decides from a call's arguments whether to interrupt.
+
+Middleware is code that runs around each step of an agent, here around each tool call, so a team can add approvals and leave the tools as they are. When a person has to look, it [pauses the run and saves its state](https://docs.langchain.com/oss/python/langchain/human-in-the-loop) until the answer arrives. The reviewer can approve the call, edit its arguments, reject it or reply in its place.
+
+In my opinion the most efficient way is to reuse the policy engine from [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/). It already receives every tool call with its arguments for the access check, so it can answer this question in the same request. A few more lines go into the policy:
+
+```rego
+default requires_approval := false
+
+# Allowed, but a person has to sign off first.
+requires_approval if {
+	allow
+	input.tool.name == "delete_database"
+	contains(input.tool.arguments.database, "prod")
+}
+
+# The one answer the agent asks for.
+decision := {"allow": allow, "requires_approval": requires_approval}
+```
+
+The agent now asks for `decision` in place of `allow`. For an administrator who tells the deploy bot to delete `orders-prod`, the answer is:
+
+```json
+{"result":{"allow":true,"requires_approval":true}}
+```
+
+For `orders-staging` the second value is false and the call runs straight away. This works because an OPA answer can be any document. A policy decision [need not be](https://www.openpolicyagent.org/docs) a plain yes or no. Not every engine can do it. [Cedar](https://docs.cedarpolicy.com/) evaluates a request to allow or deny and nothing else, so with Cedar the approval has to be modelled some other way.
+
+A Cedar policy [permits or forbids](https://docs.cedarpolicy.com/policies/syntax-policy.html) and names who, which action and which thing. A forbid beats any permit, and a request that no policy permits is denied. This pair lets the deploy bot delete databases, except the production ones:
+
+```cedar
+permit (
+  principal == Agent::"deploy-bot",
+  action == Action::"delete_database",
+  resource
+);
+
+forbid (
+  principal,
+  action == Action::"delete_database",
+  resource
+)
+when {
+  resource.environment == "prod"
+};
+```
+
+Nothing in it can say that a person should look first. The answer is allow or deny.
+
+**3. The tool is too broad to map.** Think of a tool that runs any shell command. No list of arguments covers everything dangerous that a shell can do, so neither of the first two ways works. This is the hard case, and the usual answer today is to let a model be the judge. Each tool call is sent, with some context, to a model in a fresh request whose only job is to decide whether this call is safe to run without asking. It can be the same model the agent uses or a different one.
+
+Claude Code's [auto mode](https://code.claude.com/docs/en/permission-modes) is the best documented example. In it every action is checked by a classifier model before it is allowed to run, and the risky ones are blocked. The classifier [works in two stages](https://www.anthropic.com/engineering/claude-code-auto-mode), a fast filter that answers with a single token and a slower reasoning step for whatever the filter flags. A token is a small piece of text, as [chapter 1](/books/building-ai-agents-2027/the-agent-loop/) explains, so the first stage writes almost nothing. The judge sees only what the user wrote and the tool calls the agent made. The agent's own explanations are stripped out so that it has no way to argue the classifier into a bad decision, and tool outputs are stripped out because that is where hostile text gets in. [Chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) is about that attack, which is called prompt injection.
+
+It is not alone. Codex has [Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review), which passes the approval requests it is allowed to handle to a second agent that only reviews. Codex is OpenAI's coding agent, and like other coding agents it edits files and runs commands. GitHub Copilot CLI has [assisted permissions](https://docs.github.com/en/copilot/concepts/customizations/allowing-safe-commands), which cut down on prompts by letting a language model judge each permission request. Hermes Agent's default [approval mode](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/security.md) has a second, auxiliary model assess the risk. It is not universal, though. Gemini CLI decides with a [rule engine](https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/policy-engine.md) and has no model in that seat. It is an open-source agent from Google that you use in a terminal.
+
+These modes exist because of approval fatigue. Anthropic found that users accepted 93% of permission prompts anyway, and a prompt that is always answered with yes protects nobody.
+
+A judge makes mistakes. In Anthropic's own tests the full pipeline blocked 0.4% of harmless actions and let through 17% of a set of 52 real overeager ones. A harmless action that gets blocked is a false positive, and a risky one that gets through is a false negative. Overeager means that the agent understood what the user wanted and then [did more than the user would have approved](https://www.anthropic.com/engineering/claude-code-auto-mode). Auto mode [can't simply take the place](https://www.anthropic.com/engineering/claude-code-auto-mode) of careful human review where the infrastructure is high-stakes, and Codex's Auto-review is [no hard guarantee](https://learn.chatgpt.com/docs/sandboxing/auto-review) of security either.
+
+So the three ways are layers and not alternatives. Whatever you already know to be dangerous belongs in fixed rules and policy, which give the same answer every time. The judge is for the wide remainder that no rule can describe. [Primer](https://primerhq.github.io/docs/guides/people-in-the-loop/) offers all three as the kinds of approval policy a tool can have. A `required` policy sends every call to a person, a `policy` one leaves it to Rego rules, and an `llm` one asks a judge model.
+
+<DeckFig name="ag-approval-gate" />
+
+### Permission modes
+
+A rule speaks about one tool or one command. A permission mode sets how much the agent may do before it asks, for the whole session. Claude Code's [modes](https://code.claude.com/docs/en/permission-modes) show the range, and rules then add exceptions on top of whichever one is on.
+
+- `default`, also called manual, stops to ask before it edits files, runs shell commands or uses the network, in most cases.
+- `acceptEdits` lets through file edits and common file commands inside the working folder.
+- `plan` lets the agent read and explore, so that it can propose a change before making it.
+- `auto` drops the usual prompts and has a classifier model check each action before it happens.
+- `dontAsk` refuses anything that would have needed a prompt, which suits a run that nobody is watching.
+- `bypassPermissions` skips the prompts, apart from a few actions that no mode approves on its own.
+
+The choice depends on where the agent runs and what it can reach. An agent that only reads a copy of your code can be left alone for longer than one that can push to a shared branch or change a live system. The last mode in the list only makes sense in a place where a mistake cannot hurt, such as a throwaway container.
+
+You can set the mode when you start the agent, for example with `claude --permission-mode manual`. A mode is a coarse tool. It cannot say that one command is fine and another is not, which is what the rules above are for.
+
+### How a model judges a call
+
+A classifier is a model that sorts an input into one of a few classes, here safe to run or not. It is a second reader of the call, so the agent that wants to act is not the one that decides whether it may.
+
+Not every call reaches the judge. In Claude Code, [tools on an allow list go straight to execution](https://www.anthropic.com/engineering/claude-code-auto-mode), and the classifier sees what is left. Among the things it blocks by default are downloading a script and running it, deploying to production and a forced `git push`.
+
+A block is not the end of the run. The agent is told why, and it may try another way. After [3 blocks in a row or 20 in all](https://code.claude.com/docs/en/permission-modes), auto mode pauses and goes back to asking the person, so a run cannot keep pushing at a wall.
+
+A judge has its own cost, since each reviewed action needs another model call. It also sits beside other checks and does not replace them. Anthropic pairs it with a second check that reads what tools return and warns the agent when the text looks like an attack. The classifier never sees those results, so it cannot catch such text itself.
+
+Other agents differ in what their judge reads. Codex's reviewer gets [a short record of the conversation that includes tool calls and their outputs](https://learn.chatgpt.com/docs/sandboxing/auto-review), so it sees more than Claude Code's classifier does, at the price of reading whatever hostile text those outputs contain.
+
+## Who approves
+
+**The person who invoked the agent.** Most agents do it this way because it is easy to build. The agent pauses the run and tells the client that a call is waiting. The client shows the call with two buttons, approve and deny, and a click on either invokes the agent again with the decision. Underneath, this is the parked tool call from [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/). The call waits, and the person's answer is the event that wakes it.
+
+**Someone else.** The approver need not be the person who asked. Say an engineer asks an agent to create a large cluster in a cloud account, and the cost comes out of a budget that belongs to their manager. The engineer shouldn't be the one to approve that. The manager should. Outside of agents this is ordinary practice. GitHub's [deployment environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) can name required reviewers, with a setting that stops the person who started a deployment from approving it. An environment is a named place that code is released to, such as `production`. A job that names it [waits until its rules pass](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), and up to six people or teams can be listed as reviewers, of whom one has to approve. Agent platforms are picking it up. A Primer approval policy has an `approvers` field that narrows who may decide to certain roles or users.
+
+## An external approval with email and a webhook
+
+An outside approver is not sitting in the chat where the agent was invoked, so the request has to reach them where they are. The easiest way to build that is with email and a webhook. The agent parks the tool call, creates a record for the approval with a secret token, and emails the approver a description of the call and a link that carries the token. The link points at a webhook, an address on the agent's side that exists only for this one approval. The approver's decision comes in through it, and the run is resumed. [Chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/) introduces webhooks, the web addresses that another system calls when something happens. AWS has a [tutorial](https://docs.aws.amazon.com/step-functions/latest/dg/tutorial-human-approval.html) that builds the same thing for workflows, where a run pauses until a user responds to an email. Step Functions is the AWS service for running a process as a series of steps.
+
+Flask, used below, is a [Python library for writing web applications](https://flask.palletsprojects.com/en/stable/quickstart/).
+
+A minimal version in Python, with Flask, looks like this:
+
+```python
+import hashlib
+import secrets
+import time
+
+from flask import Flask, abort, request
+
+app = Flask(__name__)
+approvals = {}  # a real system keeps these in a database
+
+def digest(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+def request_approval(run_id, tool_call, approver):
+    token = secrets.token_urlsafe(32)  # unguessable, and only ever sent to the approver
+    approvals[digest(token)] = {  # only a hash of the token is stored
+        "run_id": run_id, "tool_call": tool_call, "approver": approver,
+        "expires": time.time() + 24 * 3600,
+    }
+    send_email(approver, tool_call, link=f"https://agent.example.com/approvals/{token}")
+
+def pending(token):
+    record = approvals.get(digest(token))
+    if record is None or time.time() > record["expires"]:
+        abort(404)  # unknown, already used or too old
+    if signed_in_user() != record["approver"]:
+        abort(403)  # holding the link is not enough
+    return record
+
+@app.get("/approvals/<token>")
+def show(token):  # opening the link decides nothing
+    return approval_page(pending(token)["tool_call"])  # the call, its arguments, two buttons
+
+@app.post("/approvals/<token>")
+def decide(token):  # only a press of a button gets here
+    pending(token)
+    decision = request.form.get("decision")
+    if decision not in ("approve", "deny"):
+        abort(400)
+    record = approvals.pop(digest(token), None)  # taken out in one step, so a second press finds nothing
+    if record is None:
+        abort(404)
+    resume_run(record["run_id"], decision, decided_by=record["approver"])
+    return "Recorded. You can close this page."
+```
+
+`send_email`, `signed_in_user`, `approval_page` and `resume_run` are the parts that belong to your own system. A few details in there matter more than they look:
+
+- **Opening the link decides nothing.** Mail systems open links on their own. Microsoft's [Safe Links](https://learn.microsoft.com/en-us/defender-office-365/safe-links-about) scans the URLs in a message before the message is delivered, and the standard for one-click unsubscribe, [RFC 8058](https://www.rfc-editor.org/rfc/rfc8058.html), was written because such automatic fetches were unsubscribing people. It lets a mail program unsubscribe with one press. The program sends a single [`POST` request, aimed at an address that the sender puts in a header](https://www.rfc-editor.org/rfc/rfc8058.html#section-3.1) of the message. The message has to carry a valid signature, and the signature has to cover that header. A sender cannot tell by any technical means whether a person clicked the link or a spam filter fetched it. So the link only shows a page, and the decision is a button on that page that sends a POST. A web request has a method. [`GET` is meant only to read](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.1), so programs that follow links on their own use it, while `POST` changes something. That is why `show` answers a `GET` and changes nothing, and `decide` answers a `POST`.
+- **The token is a password.** It is long and random, only its hash is stored, it works once and it expires. When the time runs out the answer is no, and the parked call should be resumed as a denial. Primer has the same rule. A timeout counts as a rejection and never as a quiet success. A hash is a fingerprint of some text, and [hashing is one way](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), so the stored value cannot be turned back into the token. Someone who reads the database gets no working links. When a link is opened, the system hashes the token in it and looks for the match.
+- **Holding the link is not the same as being the approver.** Emails get forwarded. The page makes the approver sign in and checks that they are the person the approval was sent to.
+- **The approver sees the real call.** The page shows the exact tool name and arguments, because that is what is being signed off, and not a summary the model wrote.
+- **The outcome is recorded and goes back to the model.** Who decided, and when, is kept. A denial returns to the model as the tool result, so the agent can explain it to the user or look for a safer way.
+
+<DeckFig name="ag-external-approval" />

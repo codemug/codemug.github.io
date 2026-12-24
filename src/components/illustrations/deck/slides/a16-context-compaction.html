@@ -1,0 +1,103 @@
+<section class="slide" id="a16-context-compaction" data-steps="4">
+  <p class="kicker reveal">context window</p>
+  <p class="statement reveal">A conversation only grows, so something has to shrink it.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a16-context-compaction-t a16-context-compaction-d">
+      <title id="a16-context-compaction-t">A context window filling up over a conversation, and a compaction that replaces the older part with a summary</title>
+      <desc id="a16-context-compaction-d">A long bar stands for the context window. At its left end is a fixed part, the system prompt and the tools. At its right end is room kept free for the reply. A dashed line marks a threshold some way before the limit. At first the conversation takes up a small part of the bar. With each turn it grows, because messages and tool results are added and nothing is removed. When it passes the threshold, a separate model call writes a summary of the older part. The bar then holds the fixed part, a short summary and the recent messages, which were kept as they were, and most of the window is free again. The conversation carries on from there and grows again.</desc>
+
+      <text class="t20 dim" x="40" y="132">context window</text>
+      <text class="t20 dim" x="1080" y="132" text-anchor="end">limit</text>
+
+      <!-- the window -->
+      <rect class="win" x="40" y="150" width="1040" height="72" rx="12"/>
+      <rect class="fix" x="46" y="156" width="150" height="60" rx="8"/>
+      <text class="t20 soft" x="121" y="193" text-anchor="middle">fixed</text>
+      <rect class="res" x="962" y="156" width="112" height="60" rx="8"/>
+      <text class="t20 dim" x="1018" y="193" text-anchor="middle">reply</text>
+
+      <!-- the threshold -->
+      <g id="a16-context-compaction-thr" class="thr">
+        <line x1="872" y1="140" x2="872" y2="232"/>
+        <text class="t20" x="872" y="258" text-anchor="middle">threshold</text>
+      </g>
+
+      <!-- the conversation in each state -->
+      <g data-from="0" data-until="1">
+        <rect class="conv" x="200" y="156" width="170" height="60" rx="8"/>
+        <text class="t20 acc" x="285" y="193" text-anchor="middle">conversation</text>
+      </g>
+      <g data-from="1" data-until="2">
+        <rect class="conv" x="200" y="156" width="460" height="60" rx="8"/>
+        <text class="t20 acc" x="430" y="193" text-anchor="middle">conversation</text>
+      </g>
+      <g data-from="2" data-until="3">
+        <rect class="conv over" x="200" y="156" width="690" height="60" rx="8"/>
+        <text class="t20 amb" x="545" y="193" text-anchor="middle">conversation</text>
+      </g>
+      <g data-from="3">
+        <rect class="sum" x="200" y="156" width="120" height="60" rx="8"/>
+        <text class="t20 sumt" x="260" y="193" text-anchor="middle">summary</text>
+        <rect class="conv" x="324" y="156" width="190" height="60" rx="8"/>
+        <text class="t20 acc" x="419" y="193" text-anchor="middle">recent</text>
+      </g>
+      <g data-from="4">
+        <rect class="conv" x="518" y="156" width="170" height="60" rx="8"/>
+        <text class="t20 acc" x="603" y="193" text-anchor="middle">new turns</text>
+      </g>
+
+      <!-- legend -->
+      <rect class="fix" x="40" y="306" width="26" height="26" rx="5"/>
+      <text class="t20 dim" x="78" y="326">system prompt and tools</text>
+      <rect class="conv" x="400" y="306" width="26" height="26" rx="5"/>
+      <text class="t20 dim" x="438" y="326">messages and tool results</text>
+      <rect class="res" x="790" y="306" width="26" height="26" rx="5"/>
+      <text class="t20 dim" x="828" y="326">kept for the reply</text>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="440" data-from="0" data-until="1">every request carries the system prompt, the tools and the whole conversation</text>
+      <text class="cap" x="560" y="440" data-from="1" data-until="2">each turn adds messages and tool results, and nothing is ever removed</text>
+      <text class="cap" x="560" y="440" data-from="2" data-until="3">the count passes the threshold, which sits some way below the limit</text>
+      <text class="cap" x="560" y="440" data-from="3" data-until="4">a separate call sums up the older part, and the recent messages stay as they were</text>
+      <text class="cap" x="560" y="440" data-from="4">the conversation carries on with room to spare, until the next time</text>
+    </svg>
+  </div>
+
+  <style>
+    #a16-context-compaction svg.diagram{width:100%;height:100%;max-width:none;}
+    #a16-context-compaction text{font-family:var(--font-mono);}
+    #a16-context-compaction{--amb:color-mix(in oklab,#f59e0b 80%,var(--color-text));}
+    #a16-context-compaction .t20{font-size:20px;}
+    #a16-context-compaction .dim{fill:var(--color-text-dim);}
+    #a16-context-compaction .soft{fill:var(--color-text-soft);}
+    #a16-context-compaction .acc{fill:var(--color-accent);}
+    #a16-context-compaction .amb{fill:var(--amb);}
+    #a16-context-compaction .win{fill:none;stroke:var(--color-text-muted);stroke-width:2.5;}
+    #a16-context-compaction .fix{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;}
+    #a16-context-compaction .res{fill:none;stroke:var(--color-text-faint);stroke-width:2.5;stroke-dasharray:8 7;}
+    #a16-context-compaction .conv{fill:color-mix(in oklab,var(--color-accent) 12%,var(--color-surface-deep));stroke:var(--color-accent);stroke-width:2.5;}
+    #a16-context-compaction .conv.over{fill:color-mix(in oklab,#f59e0b 14%,var(--color-surface-deep));stroke:var(--amb);}
+    #a16-context-compaction .sum{fill:var(--color-accent);stroke:var(--color-accent);stroke-width:2.5;}
+    #a16-context-compaction .sumt{fill:var(--color-bg);font-weight:600;}
+    #a16-context-compaction .thr line{stroke:var(--color-text-muted);stroke-width:2.5;stroke-dasharray:7 6;transition:stroke .5s;}
+    #a16-context-compaction .thr text{fill:var(--color-text-dim);transition:fill .5s;}
+    #a16-context-compaction .thr.hot line{stroke:var(--amb);stroke-width:3.5;}
+    #a16-context-compaction .thr.hot text{fill:var(--amb);}
+    #a16-context-compaction .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a16-context-compaction [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a16-context-compaction [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a16-context-compaction';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      function paint(n) { $('thr').classList.toggle('hot', n === 2); }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

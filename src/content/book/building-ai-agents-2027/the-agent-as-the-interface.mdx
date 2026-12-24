@@ -1,0 +1,158 @@
+---
+title: "The agent as the interface"
+description: "An agent that changes its own settings when asked, and the settings it should never be able to change."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+The way people reach software is changing. Where they used to open a search engine, an app or a settings page, more and more of them open an assistant and ask. A [study of ChatGPT use](https://openai.com/index/how-people-are-using-chatgpt/), published by OpenAI with a Harvard economist in September 2025, looked at 1.5 million conversations. In it 49% of messages fell into a category the authors call Asking, where the person wants information or advice and not a finished piece of work, and that share was growing. The study sorts messages into three kinds, and Asking is the first. Doing means getting a piece of work made, such as a draft or some code, and it was 40% of messages. Expressing, at 11%, is everything else, mostly personal reflection and play. In a [Pew survey](https://www.pewresearch.org/short-reads/2026/12/07/the-share-of-americans-who-get-news-from-ai-chatbots-has-ticked-up-since-2025/) from August 2026, 15% of adults in the United States said they get news from an AI chatbot at least some of the time, against 9% a year earlier.
+
+Those numbers don't show the assistant replacing the search box. In the same Pew survey 65% said they never get news that way. But the assistants are also growing outwards. ChatGPT takes [plugins](https://developers.openai.com/plugins) from other companies, which add tools and small interfaces to the conversation, and Claude's [connectors](https://claude.com/docs/connectors) let it work inside services you already have, such as Gmail.
+
+I believe this will go much further. People will ask an agent to send the email, install the program, set the reminder, answer on their behalf and fix the photo, and the chat will be the place where they reach everything. An agent that can do all of it is the most useful one, for the plain reason that it is convenient to stay on one screen and ask.
+
+That has a consequence for the agent's own settings. An interface is the part of a system that a person works with directly, such as a settings page, a command line or a chat box. If the user has to leave the chat, find a config file, edit it and restart, just to change a model or add a tool, then the agent is not the interface. The config file is. So an agent has to be able to configure itself, which means giving it tools that change its own parameters and the platform it runs on.
+
+## What an agent can change about itself
+
+There are four kinds of setting to open up.
+
+- **Its model.** The user asks for the cheaper model for a simple job, or the stronger one for a hard one. In most agents this is still a command that a person types. Claude Code and Letta Code have `/model`, and in Codex the model is a key in the config file. In Primer a model is a stored profile, and there is a tool that creates one, `system__create_model_profile`.
+- **Its tools.** The user wants the agent to work with a service it has no tools for. In Hermes you can tell the agent from the chat to add an MCP server, the kind of tool server that [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/) describes, and it calls a tool named [`manage_connections`](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/mcp.md) to install, enable, disable or remove one. OpenClaw has an owner-only [`plugins`](https://github.com/openclaw/openclaw/blob/main/docs/plugins/manage-plugins.md) tool that can search for a plugin, install it, switch it on or off and remove it.
+- **Its computer.** [Chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) gave the agent a sandbox. An agent that can ask for a fresh one gets a clean machine for each risky job. With [E2B](https://github.com/e2b-dev/E2B) a new sandbox is one call in its SDK, `Sandbox.create()`, and Vercel's [advice](https://vercel.com/docs/sandbox) for coding agents is a sandbox for every task. Wrap that call in a tool and the agent can make it. In Primer the tool is `workspaces__create_workspace`.
+- **Its instructions, its memory and its context.** The memory tools of [chapter 16](/books/building-ai-agents-2027/memory-and-learning/) and the context tools of [chapter 14](/books/building-ai-agents-2027/context-compaction/) already belong here. [Letta Code](https://github.com/letta-ai/letta-code), a harness for agents that keep their memory from one session to the next, goes furthest. Its agents rewrite their own memory, skills and prompts, and when you want to change a skill, a hook or a permission, the advice of its makers is to ask the agent. A skill is a folder of instructions for one kind of task, as in [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/), and a hook is an action that the harness runs by itself at a set point, for instance a shell command before each tool call, as in [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/).
+
+Primer is built on this idea. Every part of the platform can be created, inspected and deleted [with a tool call](https://primerhq.github.io/docs/concepts/), and every install comes with an agent whose job is to work the platform for you. You say what you want in plain language, and it makes the tool calls that create the providers, agents and triggers.
+
+### Connectors and plugins
+
+Adding a tool is a change that comes up often, so here is what it involves. A chat assistant can read what you type. It can't open your calendar by itself. Something has to offer it that action, and something has to prove that you allowed it.
+
+That something goes by several names. Anthropic calls it a [connector](https://claude.com/docs/connectors). ChatGPT and Codex call the package that you install a [plugin](https://developers.openai.com/plugins/concepts/plugins), and a plugin can hold skills, a server that offers tools, or both. The server can also send back a small interface, which the chat shows in place. Underneath, the tool server speaks the Model Context Protocol of [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/), and the connectors in Claude's directory [run on the same plumbing](https://code.claude.com/docs/en/mcp) as the MCP servers that you add yourself.
+
+Setting one up takes a few steps. You pick the service from a directory and, for most, sign in to it, look at the access it asks for and approve it. After that its tools are there in your chats, and you can switch a connector off or on in any one of them. Ask what you have on tomorrow and the assistant picks a tool. It may ask before it runs one, and you can allow that once or tell it to always allow that tool. A plugin server that holds your own data is expected to sign you in with [OAuth](https://developers.openai.com/plugins/build/auth), the standard of [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/).
+
+There are limits. You need an account with the service, sometimes a paid one. At work an owner may have to add the connector for the organisation first, and each person still signs in with an account of their own. Switching a connector off in one chat does not sign you out of it. For that you disconnect it.
+
+## One tool and a table of settings
+
+The simplest way to build this is one tool, `configure`, and a table inside the harness. The table lists every setting that may be changed from a conversation, how to check a new value, and whether a person has to approve the change. A setting that is not in the table can't be changed this way at all.
+
+```python
+MODELS = {"large", "small"}
+
+
+def one_server(value) -> bool:
+    return isinstance(value, dict) and set(value) == {"name", "url"} and str(value["url"]).startswith("https://")
+
+
+# What the agent may change about itself. Anything that is not listed here can't be changed from a conversation.
+SETTINGS = {
+    "model":                {"check": lambda v: v in MODELS,                              "approval": False},
+    "compaction.threshold": {"check": lambda v: isinstance(v, float) and 0.5 <= v <= 0.95, "approval": False},
+    "instructions":         {"check": lambda v: isinstance(v, str) and len(v) <= 2000,     "approval": False},
+    "mcp_servers.add":      {"check": one_server,                                         "approval": True},
+}
+
+
+def configure(config: dict, setting: str, value, approved_by: str | None = None) -> tuple:
+    """One tool for every setting. It returns a new config and a message for the model."""
+    rule = SETTINGS.get(setting)
+    if rule is None:
+        return config, f"Error: {setting} can't be changed from a conversation."
+    if not rule["check"](value):
+        return config, f"Error: that is not a valid value for {setting}."
+    if rule["approval"] and approved_by is None:
+        return config, f"Waiting: a person has to approve a change to {setting}."
+    if setting == "mcp_servers.add":
+        changed = {**config, "mcp_servers": [*config["mcp_servers"], value]}
+    else:
+        changed = {**config, setting: value}
+    entry = {"setting": setting, "value": value, "approved_by": approved_by, "before": config}
+    return {**changed, "history": [*config["history"], entry]}, f"Done: {setting} is now {value!r}."
+
+
+def undo(config: dict) -> tuple:
+    """Take back the last change."""
+    if not config["history"]:
+        return config, "Error: there is nothing to undo."
+    last = config["history"][-1]      # going back also drops the entry, so keep a separate audit log if you need one
+    return last["before"], f"Done: the change to {last['setting']} was taken back."
+```
+
+The `compaction.threshold` setting is the share of the context window at which older messages are summarised, as [chapter 14](/books/building-ai-agents-2027/context-compaction/) explains. In a real harness the `approved_by` value comes from the approval flow of [chapter 7](/books/building-ai-agents-2027/approvals/) and never from the model. Here is a conversation's worth of calls against it:
+
+```text
+configure('model', 'small')
+  -> Done: model is now 'small'.
+configure('compaction.threshold', 0.7)
+  -> Done: compaction.threshold is now 0.7.
+configure('mcp_servers.add', {'name': 'tickets', 'url': 'https://mcp.example.com/tickets'})
+  -> Waiting: a person has to approve a change to mcp_servers.add.
+configure('mcp_servers.add', {'name': 'tickets', 'url': 'https://mcp.example.com/tickets'})  approved by sara
+  -> Done: mcp_servers.add is now {'name': 'tickets', 'url': 'https://mcp.example.com/tickets'}.
+configure('approvals.policy', 'never')
+  -> Error: approvals.policy can't be changed from a conversation.
+configure('model', 'huge')
+  -> Error: that is not a valid value for model.
+undo()
+  -> Done: the change to mcp_servers.add was taken back.
+```
+
+(The calls are made up. The tool is real.)
+
+Four habits are packed into those forty lines.
+
+- **An allow-list.** The table names what can be changed. The approval policy is not in it, so the agent gets a plain error and can tell the user who is able to change it.
+- **Checked values.** A model that does not exist, or a server without `https`, is refused before anything is written.
+- **Three lanes.** A setting is free, needs a person, or is closed. Which lane a setting belongs in depends on what the change can reach, and a new tool server reaches a great deal.
+- **A record, and a way back.** Every change is kept with the state before it and the name of whoever approved it, so it can be explained later and undone now.
+
+There is one more habit that the code does not show. A change should take effect at a safe moment. A new line in the instructions changes the system prompt, and that throws away the prompt cache of [chapter 2](/books/building-ai-agents-2027/prompts-and-templating/), the provider's saved copy of the start of a request, so it is better applied when the next session starts than in the middle of this one.
+
+<DeckFig name="ag-agent-interface" />
+
+## What to hold back
+
+The rule I would give is that an agent may change what it does, and never what it is allowed to do. Its permissions, its approval policy, the edges of its sandbox and its secrets are the guard rails, and a guard rail that the guarded can move is not one.
+
+The reason is prompt injection, which is text that steers a model against its user's wishes and is often hidden in something it reads. An injected instruction usually lasts for one session. If it can reach a configuration tool, it lasts for good. The Cursor bug of [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) was exactly this, text from outside that got the agent to write a settings file, and the file then ran the attacker's code.
+
+The products that let an agent configure itself all draw this line somewhere.
+
+- **Hermes** asks before each change to an MCP server, and a run with nobody to approve, such as the cron job of [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/), can do no more than look at the status. A server that needs an API key can only be installed where a separate form collects the key, so that it does not travel through the conversation.
+- **OpenClaw** installs plugins from chat only out of its official catalogue and its own registry, ClawHub. A registry is a public store of packages, and [npm](https://docs.npmjs.com/about-npm) is a general one for JavaScript software. Anything from npm, Git or a local folder goes through a person at the command line, or through a session that was given full access explicitly and in advance. A change that [widens a permission](https://github.com/openclaw/openclaw/blob/main/docs/gateway/config-tools/built-in-tools.md) needs an operator or a person's approval of that exact change, and a typed yes in the chat [does not count](https://github.com/openclaw/openclaw/blob/main/docs/gateway/permission-modes.md) as one.
+- **Claude Code** enforces its [permission rules](https://code.claude.com/docs/en/permissions) in the harness and not in the model, and nothing written in a prompt or an instruction file changes them. Its own configuration files sit on a short list of [protected paths](https://code.claude.com/docs/en/permission-modes#protected-paths), and an allow rule in the settings can't approve a write to one of them in advance.
+- **Codex** has [`requirements.toml`](https://learn.chatgpt.com/docs/config-file/config-reference), a file that an administrator controls. It pins the security settings so that not even the user can loosen them.
+
+### How the line is held
+
+A permission is a setting too. Say the agent may call `get_weather` without asking. If the agent could write that rule, it could also write one that lets it delete your files. So a careful harness keeps the settings that limit an agent apart from the ones it may change on its own, and enforces them itself.
+
+Claude Code checks its rules in a fixed order. Deny rules come first, then ask rules, then allow rules, and the first match decides.
+
+A write to a protected path gets a rule of its own in each permission mode. A mode sets how much an agent may do without asking, and [chapter 7](/books/building-ai-agents-2027/approvals/) covers the modes along with the classifier, a second model that judges an action before it runs. In the default mode the person is asked. In auto mode it is the classifier that decides. In the mode that never asks the write is refused, and only the mode that skips every check lets it through unexamined. The list covers Claude Code's own settings, the `.git` folder, the file that lists a project's MCP servers and the shell start-up files.
+
+An organisation can go further and set rules that a user can't edit. Claude Code reads [managed settings](https://code.claude.com/docs/en/managed-settings) that the organisation deploys. For Codex an administrator writes `requirements.toml`. These lines of one [allow](https://learn.chatgpt.com/docs/sandboxing/auto-review) a single approval policy and two levels of access. Codex has an older setting for the sandbox and a newer one called permission profiles, so the file has to limit both:
+
+```toml
+allowed_approval_policies = ["on-request"]
+allowed_sandbox_modes = ["read-only", "workspace-write"]
+default_permissions = ":workspace"
+
+[allowed_permission_profiles]
+":read-only" = true
+":workspace" = true
+```
+
+(The lines follow OpenAI's own example. They were not run against Codex.)
+
+With that in place full access is not on offer, for the agent or for the person at the keyboard, because neither list names it. A key that the file leaves out limits nothing, so a file with only the first two lines would still let a user pick the profile with full access.
+
+Protection has edges. The mode that skips the checks still exists for anyone who is allowed to choose it. And not every line that an administrator writes is a limit, since some only set a starting value.
+
+In my opinion the test of a good agent will soon be whether you ever have to leave the conversation. Every setting it has should be reachable by asking, whether the answer is that it is done, that it is waiting for an approval, or an honest statement of who can change it. What should never be reachable by asking is the list of things the agent may not do.

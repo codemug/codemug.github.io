@@ -1020,5 +1020,320 @@
     "kicker": "self-hosting cost",
     "statement": "The bill steps up each time the machines run out of room.",
     "notes": "SAY: A machine serves a fixed number of requests in parallel. For Qwen3.8-27B on one RTX PRO 6000 that is 6 at the full 262,144-token window, so the cost steps by $2,453.73 a month at 6, 12 and 18 requests. A model that needs 2 GPUs per replica, Qwen3.8 Flash Next at 4 bits, serves 10 requests per replica and each step adds a whole replica, $6,045.52 a month."
+  },
+  "a01-agent-loop": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "the agent loop",
+    "statement": "An agent is a loop around a model call.",
+    "notes": "SAY: Three systems are involved. The model sits behind an API. The agent program calls that API and sends the conversation plus the list of tools the model may ask for. The model never runs anything. It replies with a request to call get_weather, the agent runs that function on the downstream system that owns it, and the result goes back to the model as one more message. The loop ends when the reply is a plain answer."
+  },
+  "a02-tools-in-prompt": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "tool definitions",
+    "statement": "A tool definition is prompt text.",
+    "notes": "SAY: The tools field of the request is a convenience. The model only reads tokens, so the server runs the model's chat template over the request, and the template writes each tool as a line of JSON between tools tags inside the system turn. The model replies in the text format the same template showed it, and the server's parser turns that reply back into a JSON tool call."
+  },
+  "a03-load-on-demand": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "load on demand",
+    "statement": "The tool list can change between calls.",
+    "notes": "SAY: The agent keeps the full definitions in its own catalogue, outside the prompt. The first call carries one tool, load_toolset, and the system prompt names the sets. The model asks for the weather set. The agent copies that set's definitions into the tool list of the next call, and from then on get_weather is a normal tool that the model calls by its own name."
+  },
+  "a04-meta-tools": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "meta tools",
+    "statement": "Three tools that reach every other tool.",
+    "notes": "SAY: Here the tool list never changes. The model sees find_tool, get_tool and call_tool on every call. It searches the catalogue with find_tool, reads one tool's argument schema with get_tool, and runs it through call_tool. The real tools are never registered with the model, so their definitions cost no tokens until one is looked up."
+  },
+  "a05-event-tools": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "event tools",
+    "statement": "Two ways to wait for something.",
+    "notes": "SAY: A tool call can subscribe an agent to an event, and there are two designs. In the first the call does not return. The run is parked until the event arrives, and the event comes back as the tool result, so the same run carries on. The cost is that the agent can do nothing else while it waits. In the second the call registers a trigger and returns at once. When the event arrives it starts a new run with the event in its prompt. The cost is control, because many events can swamp the agent."
+  },
+  "a06-client-tools": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "client-side tools",
+    "statement": "Some tools run in the app that called the agent.",
+    "notes": "SAY: The client owns render_button and the agent owns get_weather. The client sends its tool list along with the user's message. The agent gives the model both lists. When the model calls render_button, the agent cannot run it, so it hands the call back to the client. The client draws the button and returns the result like any other tool result."
+  },
+  "a07-prompt-cache": {
+    "steps": 2,
+    "tool": "none",
+    "kicker": "prompt cache",
+    "statement": "One early change is paid for all the way down.",
+    "notes": "SAY: The server keeps the work it did to read a prompt and reuses it when the next request starts with exactly the same text. The match runs from the first token. In the top row the time is written near the top of the system prompt, so when it changes only the tools before it are reused, and the system prompt, the whole conversation and the new message are read again at full price. In the bottom row the time is written in the last message. Everything before that message is unchanged, so it all comes from the cache."
+  },
+  "a08-composite-identity": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "two identities",
+    "statement": "Every request names the user and the agent.",
+    "notes": "SAY: There are two identities in every agent action, the person who asked and the agent that acts. The user signs in, so the agent holds a token whose sub claim names the user. The agent sends that token to the authorization server with proof of its own identity and gets back one token that names both. The user stays in sub, the agent goes in act, and aud says which one server the token is for. The tool server reads both names and decides on the pair."
+  },
+  "a09-policy-check": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "policy check",
+    "statement": "The agent asks before it runs a tool call.",
+    "notes": "SAY: The agent program is the enforcement point and OPA is the decision point. The model asks for deploy_service. Before running it the agent sends OPA an input with the user and her role, the agent and the tool call. Both the agent and the user are cleared, so OPA answers allow true and the agent runs the tool. Change only the agent to support-bot and the answer is false, although the user's own rights are the same. The agent does not run the tool and tells the model the call was refused."
+  },
+  "a10-approval-gate": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "approval gate",
+    "statement": "Three ways to decide that a call needs a person.",
+    "notes": "SAY: Every tool call passes a gate before it runs, and the gate has three checks. Releasing an app is on a fixed list, so every call to it waits for a person. Deleting a database waits only when the policy sees prod in the name. A shell tool fits no list, so a judge model reads each command. It lets a test run through and stops a command that downloads a script and runs it. The three are layers. The fixed rules give the same answer every time, and the judge covers what no rule can describe."
+  },
+  "a11-external-approval": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "external approval",
+    "statement": "Opening the link decides nothing. The button does.",
+    "notes": "SAY: The approver is the manager, who is not in the chat where the agent was invoked. The agent parks the tool call and emails a link that carries a secret token. Mail scanners open links on their own, so a GET on that link only shows a page and decides nothing. The approver opens the link, signs in and sees the exact call and its arguments. Pressing Approve sends a POST. The decision is recorded with who made it, and the parked run resumes."
+  },
+  "a12-sandbox-boundary": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "computer access",
+    "statement": "A shell reaches everything the account can reach.",
+    "notes": "SAY: The agent has a shell and file tools and is working in one project folder. It reads a README that carries an instruction somebody planted. A model cannot reliably tell that text from a real instruction. With no sandbox the command runs with your rights, so it can read the keys in your home folder and send them out. With a sandbox around the project folder the same command is refused at the boundary. The command did not change. What it can reach did."
+  },
+  "a13-sandbox-levels": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "four boundaries",
+    "statement": "What stands between the agent's code and your machine.",
+    "notes": "SAY: All four stacks stand on the same floor, your kernel and hardware. A microVM puts a hypervisor and a whole guest kernel in between, so a break-out has to cross virtual hardware. A container shares your kernel, and gVisor adds a kernel in user space that answers the system calls. OS-level sandboxing leaves the process on your kernel and limits what it may open and call. A language sandbox is an interpreter inside your own process that has no way to reach the machine. Going right, each one starts faster and protects less."
+  },
+  "a14-web-access": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "web access",
+    "statement": "Search finds the page. Fetch reads it.",
+    "notes": "SAY: The model's knowledge stops at its training cutoff, and the question is about something newer. So the model asks for a web search. The agent runs it and puts the results into the conversation, each with a title, a link and a short extract. The model picks one and asks for a web fetch, and the page comes back as clean text. Now the facts are in the conversation, and the model can answer and say where the answer came from."
+  },
+  "a15-search-stack": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "behind a search API",
+    "statement": "Two ways to answer a query, and what the second one needs.",
+    "notes": "SAY: The agent sends a query to a search API. If the same query was answered a moment ago, the answer comes from a cache. Past the cache there are two kinds of provider. One has crawled and ranked the web itself and answers from its own index. The other reads the result page of a search engine, and because search engines refuse automated queries it needs real browsers, many source addresses and CAPTCHA solving to get that page. Either way the last step cuts the result down to clean text."
+  },
+  "a16-context-compaction": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "context window",
+    "statement": "A conversation only grows, so something has to shrink it.",
+    "notes": "SAY: The bar is the context window. The fixed part on the left is the system prompt and the tools, and the room on the right is kept for the reply. Everything in between is the conversation, and it only grows, because each turn adds messages and tool results. The agent keeps count, and when the count passes a threshold below the limit it makes a separate model call that sums up the older part. The summary takes the place of those messages, the recent ones stay untouched, and the conversation carries on."
+  },
+  "a17-self-compaction": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "continuous compaction",
+    "statement": "The model edits its own context.",
+    "notes": "SAY: Here nothing outside the model decides when to compact. Every message in the context carries an anchor. The model has a tool that replaces a range of messages with text it provides, and its system prompt tells it that keeping the context short is its own job. When it has finished the bug hunt it replaces the two tool calls and their two large results with one sentence about what it found. The conversation is now four messages long, and the detail it dropped is the detail it chose to drop."
+  },
+  "a18-browser-stack": {
+    "steps": 5,
+    "tool": "none",
+    "kicker": "under a browser tool",
+    "statement": "One click, passed down through five layers.",
+    "notes": "SAY: A browser tool for an agent sits on a stack. The model asks the tool to click an element. The tool hands that to an automation library such as Playwright, which finds the element and waits until it can be clicked. The library sends the click to the browser as a JSON message, over CDP or WebDriver. The browser runs headless, with no window, and performs the click on the real page. What the page looks like afterwards goes back up to the model as a snapshot or a screenshot."
+  },
+  "a19-page-forms": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "what the model is shown",
+    "statement": "One page, four forms, very different sizes.",
+    "notes": "SAY: The same page can be shown to a model in four forms. The HTML is the whole document and by far the largest, and most of it is markup. The accessibility snapshot keeps a role and a name for each element and is about a seventh of the size. The visible text is smaller again, but it no longer says what is a link or a button. A screenshot shows everything that is drawn, and needs a model that can see. The three bars are to scale, and the screenshot is counted in bytes."
+  },
+  "a20-computer-loop": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "computer use",
+    "statement": "A picture goes in and an action comes out.",
+    "notes": "SAY: Computer use is a loop. Your application takes a screenshot of the desktop, shrinks it and sends it to the model. The model answers with an action in the coordinates of the picture it saw, here a left click. Your application scales that point back up to the real screen and performs the click. The screen changes, and the loop starts again. The model never touches the machine, and the desktop sits inside a VM or a container."
+  },
+  "a21-driver-ladder": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "the driver",
+    "statement": "Where a driver sits, and the four rungs it climbs.",
+    "notes": "SAY: A driver sits between the agent harness and the operating system. It is not a model and not an agent. When cua-driver acts, it tries the gentlest way first. Rung one acts on a named element in the background, and that is the one it can check afterwards. Rung two clicks at a point, still in the background. Rung three handles a browser tab through the page itself. Rung four brings the window to the front, and it is the last resort."
+  },
+  "a22-file-index": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "compaction with files",
+    "statement": "An index stays in context. The detail is on disk.",
+    "notes": "SAY: A plain summary has to squeeze everything into one block. Here the compaction step gets a file tool. It takes the conversation apart and files it by topic, the goal, the decisions, the state of the work, and the long test output word for word. What goes back into the context is the system prompt and a short index of those files. When the agent later needs a detail, it reads that one file back with an ordinary file tool."
+  },
+  "a23-doc-index": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "documents for an agent",
+    "statement": "Less in the prompt at every step.",
+    "notes": "SAY: There are three ways to give an agent its documents. Put them all in the prompt, and it soon stops fitting. Keep them on disk and put a list of names and descriptions in the prompt, which is how skills work. Or move the list to disk too, as an index file, and give the agent tools to search and read. The prompt holds less at every step."
+  },
+  "a24-embedding-space": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "semantic search",
+    "statement": "A text becomes a direction.",
+    "notes": "SAY: An embedding model turns the question into a vector. Every section of every document was turned into a vector beforehand. The smaller the angle between two vectors, the closer their meanings, and cosine similarity measures that angle. The section about backup limits scores 0.756, the one about access requests 0.636, and the glossary entry 0.424, which is under the threshold and is left out."
+  },
+  "a25-hybrid-search": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "hybrid search",
+    "statement": "Two fast searches, then one careful one.",
+    "notes": "SAY: A hybrid search sends the question to a full-text search and a semantic search at the same time. Their two ranked lists are merged by position, not by score, which is reciprocal rank fusion. A reranker then reads each candidate together with the question and scores it, and the best few go back to the model with their paths."
+  },
+  "a26-memory-loop": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "learning",
+    "statement": "A finished session becomes a few lessons.",
+    "notes": "SAY: A session ends and its transcript is still on disk. While the agent is idle, a model reviews the transcript for lessons. Each lesson is saved as a small file and the index is rebuilt. The next session starts with that index in its prompt, and it opens a lesson when a task calls for one."
+  },
+  "a27-memory-upkeep": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "keeping memory true",
+    "statement": "A lesson has a life, and an end.",
+    "notes": "SAY: A lesson has a life. A background review proposes it and does not save it. A person approves it or throws it out. Once active it lives under a size cap, so new lessons make old ones merge. If it is not used for a while it is marked stale, and later it moves to an archive, where it can still be found."
+  },
+  "a28-agent-interface": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "self-configuration",
+    "statement": "Every setting sits in one of three lanes.",
+    "notes": "SAY: You ask in the chat, and the agent calls one tool, configure. A harmless setting such as the model is changed at once. A risky one, such as a new tool server, waits for a person. The guard rails are not on the list at all, so the agent gets an error. Every change is kept with who approved it and can be taken back."
+  },
+  "a29-secret-swap": {
+    "steps": 5,
+    "tool": "none",
+    "kicker": "secrets",
+    "statement": "The model writes a name. The tool gets the value.",
+    "notes": "SAY: The model is told the name of a secret and never its value. It writes the name where the value should go. The harness checks the tool and the host and swaps the real value in. The result is cleaned on the way back, so the model sees the name again. A shell tool or another host never gets the value, and the logs only ever hold the name."
+  },
+  "a30-secret-edge": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "secrets",
+    "statement": "At the edge, even a shell only holds a fake.",
+    "notes": "SAY: The sandbox holds a stand-in, as an environment variable. Every request leaves through a proxy at the edge. For the host the secret belongs to, the proxy puts the real value in. A request for any other host leaves with the stand-in or with nothing. So a shell can print it or post it, and all it gives away is a fake."
+  },
+  "a31-control-flows": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "control flow",
+    "statement": "A loop, a graph, a workflow. Each holds the last.",
+    "notes": "SAY: A loop does the work, checks it, and goes round again until the check passes. A graph adds branches, so a refund goes one way and a question another. It also adds fan-out, where one step runs as several copies. A workflow adds triggers, ordinary steps and gates around the graph."
+  },
+  "a32-soft-hard": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "soft and hard",
+    "statement": "Soft is a request. Hard is a rule.",
+    "notes": "SAY: The same flow can be handed to an agent as text or run as code. When it is soft, the steps are text and the model decides what comes next, so a step can be skipped and nothing notices. When it is hard, code moves the run from step to step every time. What you start is then the flow, and the agents are parts of it."
+  },
+  "a33-ui-kinds": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "user interfaces",
+    "statement": "One stream, three kinds of interface.",
+    "notes": "SAY: The agent sends events to the app over one stream. In the controlled kind, an event picks a component that you wrote. In the declarative kind, the agent describes a screen and your catalogue draws it. In the open-ended kind, a whole page arrives and runs in a sandbox. Each step down gives the agent more freedom and you more to defend."
+  },
+  "a34-ui-sandbox": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "generated interfaces",
+    "statement": "The sandbox blocks. The bridge allows.",
+    "notes": "SAY: A page that a model wrote runs inside the app's page, in an iframe. The sandbox gives it an origin of its own, so the cookie is out of reach. Two content security policies keep it off the network. What it may do, it does through messages to a bridge in the host, and the bridge passes one tool and refuses the rest."
+  },
+  "a35-acp-turn": {
+    "steps": 5,
+    "tool": "none",
+    "kicker": "agent client protocol",
+    "statement": "The editor draws. The agent asks.",
+    "notes": "SAY: The editor starts the agent, and each says what it can do. The user's request goes to the agent as a prompt. The agent streams its progress, and the editor draws a plan and messages. Before a risky step the agent asks, and the editor shows the choices. The agent changes a file through the editor, which can show it as a diff. The turn ends when the agent answers the prompt with a stop reason."
+  },
+  "a36-eval-loop": {
+    "steps": 5,
+    "tool": "none",
+    "kicker": "evaluations",
+    "statement": "An eval is a loop you keep running.",
+    "notes": "SAY: Start from traces of what the agent really did. Turn the failures you find into tasks. Run each task several times, because no two runs are the same. Graders decide what passed, in code wherever code can decide. The score, with its interval, shows whether a change helped. Then change the agent and go round again, and keep what passes as regression tests."
+  },
+  "a37-eval-graders": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "graders",
+    "statement": "Grade what it did, then how it did it.",
+    "notes": "SAY: A trial leaves two things behind, an outcome and a transcript. Check the outcome with code first, since it is cheap and repeatable. Use a model for what code can't judge, such as tone or reasoning. A person's labels are what the model's verdicts are checked against. And grade the path itself only where the path is a rule."
+  },
+  "a38-eval-reliability": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "reliability",
+    "statement": "Once is luck. Every time is the product.",
+    "notes": "SAY: With one try, the two measures are the same number. Allowed more tries, the agent almost always succeeds at least once. Asked to succeed every time, the same agent drops to a third. Which bar matters depends on whether a person checks the result."
+  },
+  "a39-protocol-map": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "protocols",
+    "statement": "One agent, four directions.",
+    "notes": "SAY: An agent has four kinds of neighbour, and each has its own protocols. MCP connects it to its own tools and data, where a call gives one answer. AG-UI and A2UI connect it to its user's screen. A2A connects it to another agent, which is handed a task that may take time and may ask back. And four more protocols cover buying, which are the Agentic Commerce Protocol and UCP for the checkout, AP2 for the user's consent and x402 for the payment itself. The first two directions came in earlier chapters. The last two are what this chapter is about."
+  },
+  "a40-a2a-task": {
+    "steps": 5,
+    "tool": "none",
+    "kicker": "agent to agent",
+    "statement": "A task has a life. It can wait, and it can ask.",
+    "notes": "SAY: This is one task in A2A. The caller first reads the agent's card and learns what it can do. It sends a message, and the agent opens a task. The question named no city, so the agent sets the task to input required and asks back. The caller's answer goes into the same task, by its id. The task then ends as completed, with the forecast as an artifact. And because a task outlives the request, the caller can read it again later."
+  },
+  "a41-x402-payment": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "paying over http",
+    "statement": "The price comes back as a status code.",
+    "notes": "SAY: A client asks a server for a resource in the ordinary way. The server answers with status 402, Payment Required, and a header that lists the ways it accepts payment. The client picks one, signs a payment, and sends the same request again with the payment in a header. The server has it checked and settled, here by a facilitator, a service that deals with the payment network. Then it answers 200 with the resource and a header that confirms the settlement."
+  },
+  "a42-modalities": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "multimodal",
+    "statement": "What goes in, and what comes out.",
+    "notes": "SAY: A text model reads text and writes text. A multimodal model reads more. Nearly every large model now reads pictures and documents. Fewer read sound, and fewer still read video. Writing is a separate matter, and pictures and speech come from models of their own. And everything that goes in is counted in tokens, so a photo costs about a thousand, a page of a document up to three thousand, and video about a hundred for every second."
+  },
+  "a43-voice-paths": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "voice",
+    "statement": "Two ways to build an agent that talks.",
+    "notes": "SAY: The first way is a chain of three models. Speech recognition turns the caller's sound into words. The language model answers in words and can call tools. Text to speech says the answer. Each step adds its own delay, and the tone of voice is lost at the first one. The second way is one omni model that takes sound in and gives sound out. It is quicker and it hears how something was said. The chain is easier to inspect and to change one part of."
+  },
+  "a44-vision-tools": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "vision",
+    "statement": "One photograph, six kinds of answer.",
+    "notes": "SAY: One photo of two cats goes to six small models. The classifier gives one label for the whole picture. The detector gives a box for each object, so it can count. The segmenter takes a box and gives the exact outline, and the depth model says which cat is nearer. The feature extractor turns the picture into numbers that can be compared, and the tracer turns it into shapes. Each answer is a few lines of JSON, which the large model reads as a tool result like any other."
+  },
+  "a45-timeline": {
+    "steps": 5,
+    "tool": "none",
+    "kicker": "history",
+    "statement": "Nine years, six steps.",
+    "notes": "SAY: This is how agents came about, in six steps. First, by 2020, a model that does a new task from a few examples in its prompt. In 2022 a model that reasons, acts and reads the result, which is the loop, and ChatGPT. In 2023 tools become part of the API, and the first test on real software issues. In 2024 a model gets a screen to work on and a standard way to reach data. In 2025 agents for daily work arrive and the protocols move to a foundation. And in 2026 the work gets its names, agentic engineering among them."
   }
 }

@@ -1,0 +1,81 @@
+---
+import Base from "../../../layouts/Base.astro";
+import PostIndex from "../../../components/PostIndex.astro";
+import { loadBook, loadIndex } from "../../../lib/book-entries";
+import { groups, minutes } from "../../../lib/book.mjs";
+
+export async function getStaticPaths() {
+  const loaded = await loadBook();
+  const { book, chapters } = loaded;
+  // No visible chapter means no contents page, so a book of drafts stays out of a production build.
+  return chapters.length > 0 ? [{ params: { book: book.slug }, props: { book, chapters, index: await loadIndex(loaded) } }] : [];
+}
+
+const { book, chapters, index } = Astro.props;
+const home = `/books/${book.slug}/`;
+const parts = groups(book, chapters);
+const numbered = chapters.filter((c) => c.n !== null).length;
+const hours = Math.max(1, Math.round(chapters.reduce((sum, c) => sum + minutes(c.entry.body), 0) / 60));
+---
+
+<Base title={`${book.title} · Usman Shahid`} description={book.description} path={home}>
+  {/* the same index as on every chapter page, down to the sections */}
+  <PostIndex book={index} />
+  <section class="max-w-[720px] mx-auto px-6 sm:px-8 py-16 sm:py-20 rise">
+    <header class="mb-12">
+      <p class="font-mono text-[12.5px] tracking-[0.08em] uppercase text-[var(--color-accent)]">Book</p>
+      <h1
+        class="mt-3 text-[30px] sm:text-[38px] leading-[1.12] font-semibold tracking-[-0.02em] text-[var(--color-text)]"
+      >
+        {book.title}
+      </h1>
+      <p class="mt-3 text-[18px] leading-snug text-[var(--color-text-muted)]">{book.subtitle}</p>
+      <p class="mt-4 text-[15px] leading-relaxed text-[var(--color-text-muted)]">{book.description}</p>
+      <p class="mt-4 font-mono text-[12.5px] text-[var(--color-text-dim)]">
+        {numbered} chapters · about {hours} {hours === 1 ? "hour" : "hours"} of reading
+      </p>
+    </header>
+
+    {
+      parts.map((part) => (
+        <section class="mt-10 first:mt-0">
+          {part.title && (
+            <>
+              <h2 class="text-[20px] font-semibold tracking-[-0.01em] text-[var(--color-text)]">
+                <span class="font-mono text-[12.5px] font-normal uppercase tracking-[0.08em] text-[var(--color-text-dim)]">
+                  Part {part.numeral}
+                </span>
+                <span class="block mt-1">{part.title}</span>
+              </h2>
+              <p class="mt-2 text-[14.5px] leading-relaxed text-[var(--color-text-muted)]">{part.blurb}</p>
+            </>
+          )}
+          <ul class="mt-4 flex flex-col divide-y divide-[var(--color-hairline)]">
+            {part.chapters.map((chapter) => (
+              <li class="group py-4">
+                <a href={`${home}${chapter.slug}/`} class="flex gap-4">
+                  <span class="w-6 shrink-0 pt-[3px] font-mono text-[12.5px] text-[var(--color-text-dim)]">
+                    {chapter.n ?? ""}
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="flex items-baseline justify-between gap-4">
+                      <span class="text-[17px] font-medium tracking-[-0.01em] text-[var(--color-text)] group-hover:text-[var(--color-accent)] transition-colors">
+                        {chapter.entry.data.title}
+                      </span>
+                      <span class="shrink-0 font-mono text-[12px] text-[var(--color-text-dim)]">
+                        {minutes(chapter.entry.body)} min
+                      </span>
+                    </span>
+                    <span class="mt-1 block text-[14.5px] leading-relaxed text-[var(--color-text-muted)]">
+                      {chapter.entry.data.description}
+                    </span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </section>
+</Base>

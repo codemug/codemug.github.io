@@ -1,0 +1,180 @@
+---
+title: "Web access"
+description: "How an agent searches and reads the web, why a plain search engine won't serve it, and what the web brings back."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+A model only knows what was in its training data, and that data stops on a date. Every Anthropic model has a [training data cutoff](https://platform.claude.com/docs/en/about-claude/models/overview), and for the current ones that is June 2026. Whatever happened after the cutoff, the model has never seen. The same goes for anything too small or too private to have been in the data at all.
+
+The easiest fix is the one we use ourselves. When we don't know something, we search the web for it. An agent can do the same with two tools:
+
+- **Web search** takes a phrase or a few keywords and returns a list of results, each with a title, a link and a short extract.
+- **Web fetch** takes a link and returns the content of that page.
+
+The two work as a pair. The model searches, reads the titles, picks the links that look right and fetches them. Then it answers from what the pages say, usually with the links attached.
+
+This pairing is what made Perplexity. Its answer engine [launched](https://en.wikipedia.org/wiki/Perplexity_AI) on December 7, 2022, and it searched the web for every question and cited its sources, when the idea of an agent was still very new. ChatGPT got there later. Its browsing only [came out of beta](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) in October 2023.
+
+Web access is a very powerful ability, because it lets an agent grow past what it was built with. It can look for new capabilities it could use, new APIs it could call and new knowledge it could act on. Combine that with memory and, in my opinion, you get an agent that learns and evolves over time.
+
+<DeckFig name="ag-web-access" />
+
+## The web tools you may already have
+
+If you use a hosted model, look at its API first, because the big vendors run these two tools for you. Anthropic has a [web search tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool) where the searching is done on Anthropic's side and the model is handed the results, priced at $10 for 1,000 searches, and a [web fetch tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool) that works the same way. OpenAI has a [`web_search`](https://developers.openai.com/api/docs/guides/tools-web-search) tool. Gemini has [`google_search`](https://aistudio.google.com/docs/google-search) for searching and [`url_context`](https://aistudio.google.com/docs/url-context) for reading the links you give it. These are server tools in the sense of [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/). They run on the vendor's side, and your agent only sees what comes back.
+
+Coding agents lean on them. Claude Code's `WebSearch` goes to Anthropic's backend, and that backend [can't be changed](https://code.claude.com/docs/en/tools-reference). Gemini CLI's `google_web_search` goes through the Gemini API. An agent that works with any model can't depend on one vendor, so it lets you choose. [opencode](https://opencode.ai/docs/websearch/) comes with five search providers, Exa, Firecrawl, Parallel, Tavily and TinyFish, and most of them want an API key of their own.
+
+If your vendor's tool is good enough for you, you are done. The rest of this chapter is for when you run your own model, or want a say in where the results come from.
+
+## Why you can't just call Google
+
+The obvious move is to send the query to Google, Bing or DuckDuckGo and read the result page. The obstacle is that these companies don't want you to, and the reason is how they earn their money.
+
+Search engines live on advertising. Google [says](https://policies.google.com/technologies/ads) that advertising is what pays for its services, and for many other websites, so that their users are not charged. Google uses what you search for to choose the ads you see. [DuckDuckGo](https://duckduckgo.com/duckduckgo-help-pages/company/how-duckduckgo-makes-money) says it keeps no profile at all and picks its ads from the results page you are looking at. Either way the money is made when a person looks at a page that has ads on it. An agent looks at no ads. If agents did the searching, that income would go away.
+
+So the search engines treat automated queries as abuse. Google has a name for automated queries, [machine-generated traffic](https://developers.google.com/search/docs/essentials/spam-policies), and it breaks both Google's spam policies and its Terms of Service. Microsoft used to sell an official way in, and closed it. Its [notice](https://learn.microsoft.com/en-us/lifecycle/announcements/bing-search-api-retirement) set August 11, 2025 as the day the Bing Search APIs would be switched off.
+
+Ordinary websites push back as well, and many do it through Cloudflare. It gives a site owner a [setting](https://developers.cloudflare.com/bots/additional-configurations/block-ai-bots/) to block AI crawlers, and a trap called [AI Labyrinth](https://developers.cloudflare.com/bots/additional-configurations/ai-labyrinth/) that leaves a crawler stuck in a maze of links with no end. Its [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/) hands requests that match the pattern of a bot a challenge that costs a lot of computing to solve, and [Turnstile](https://developers.cloudflare.com/turnstile/) is its replacement for the CAPTCHA. These are choices the site owner makes. For a new site the AI crawler setting starts at allow.
+
+The methods are the ones you would guess. A request that looks automated is refused outright, or it is handed a challenge that a simple script can't pass.
+
+A [crawler](https://developer.mozilla.org/en-US/docs/Glossary/Crawler) is a program that visits pages by itself, following links from one to the next and collecting what it finds. Search engines send crawlers out to build their indexes, and companies that train or serve AI models send them too. When a site blocks AI crawlers, it is refusing that second group.
+
+A CAPTCHA is a test that tries to tell a person from a program, the classic one being to [type the letters in a warped picture](https://www.w3.org/TR/turingtest/). It is meant to be easy for people and hard for software, though it is not always either, and it can shut out people with disabilities.
+
+### How a site spots a bot
+
+Cloudflare can do all this because it works as a [reverse proxy](https://developers.cloudflare.com/fundamentals/concepts/how-cloudflare-works/). Its servers sit in front of the websites that use it, so a request reaches Cloudflare before it reaches the site, and Cloudflare can look at it first.
+
+What it looks at starts with the request. Each request can carry a [User-Agent header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/User-Agent) that names the software sending it, though a client can put anything there. Cloudflare also [runs several detectors](https://developers.cloudflare.com/bots/concepts/bot-detection-engines/), and which of them a site gets depends on its plan. One compares requests with known signs of malicious traffic. One slips an invisible script into pages to spot headless browsers. A machine learning model gives each request a score from 1 to 99, which is its guess at how likely it is that a person sent it.
+
+A challenge is a test that runs in the visitor's browser before the page is handed over. [Turnstile](https://developers.cloudflare.com/turnstile/) runs small JavaScript checks that need no clicking, such as puzzles that cost computing time or memory, probes of what the browser can do and checks for odd behaviour, and makes them harder or easier depending on the request. A plain script that fetches a page runs no JavaScript at all, so it never gets as far as solving them.
+
+A site can also ask politely. The `robots.txt` file lists the paths that crawlers are asked to keep out of, and the standard behind it says plainly that this is [no form of access control](https://www.rfc-editor.org/rfc/rfc9309.html). It works on programs that choose to honour it.
+
+None of this is certain. Determined visitors still get through with full browsers, many addresses and software that solves puzzles, which is what some of the services below sell.
+
+### Search engine or search API
+
+A search engine is built for a person. Google, for one, works [in three stages](https://developers.google.com/search/docs/fundamentals/how-search-works). Programs crawl the web to find and download pages. Google then analyses what they found and stores it in an index, a giant lookup of which pages say what. When somebody searches, it picks the matching pages from that index and ranks them. The answer comes back as a web page made to be looked at, with advertising around the results.
+
+A search API is built for a program. An [API](https://developer.mozilla.org/en-US/docs/Glossary/API) defines how one piece of software asks another for something. A search API takes a query and returns the results as data, typically a title, a link and a short extract for each, with no page to read and nothing to click. There is nobody to show advertising to, so the caller usually pays per search, with a key to say which account to bill. Anthropic's search tool, at $10 for 1,000 searches, charges this way.
+
+So the two differ in who they serve, how the money is made, what comes back and whether automation is welcome. The data behind an API also differs between sellers. Some have crawled and indexed the web themselves. Others fetch the result pages of a search engine and turn them into data, which runs into every block described above.
+
+## Search built for agents
+
+That gap has become a business. A group of companies sell search and fetch to agents as a paid API, usually with an MCP server next to it. MCP, the protocol of [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/), is how an agent connects to such a server. The names you will meet most are [Tavily](https://github.com/tavily-ai/tavily-python), [Exa](https://github.com/exa-labs/exa-py), [Firecrawl](https://github.com/firecrawl/firecrawl) and [Brave](https://brave.com/search/api/). Tavily offers search, extraction, crawling, site mapping and research. Exa is a web search API made for AI. Firecrawl lets agents search the web, scrape pages and interact with them, and has an open source core.
+
+They are not the same thing underneath, and it helps to know which kind you are paying for.
+
+**Some run their own index.** Brave says it crawls, ranks and serves its index itself from end to end, with a search API that was built from scratch and does not rely on Google or Bing. In that case nobody else's result page is read to answer your query.
+
+**Some read other people's results.** [SerpApi](https://serpapi.com/) is open about it. It sells the scraping of Google, and of other search engines, as a service, and it lists what that takes, which is addresses all over the world, a cluster of full browsers and technology that solves CAPTCHAs. That one list is the whole stack, so here is what each part is for:
+
+1. **Many source addresses.** Too many requests from one address get that address blocked, so the requests leave from many machines in many regions, often through home internet connections, which are called residential addresses. An [IP address](https://developer.mozilla.org/en-US/docs/Glossary/IP_Address) is the number that identifies each device on a network. [Browserbase](https://github.com/browserbase/stagehand#run-it-on-browserbase), which rents out browsers, lists residential proxies among the things that come with them.
+2. **Real browsers.** A plain HTTP request gives itself away, and many pages are empty until their JavaScript has run. So each request is made by a full browser with no window, a headless browser. SerpApi runs each request it handles in a full browser.
+3. **Challenge solving.** When a CAPTCHA appears anyway, it is solved by software. Browserbase's [SDK](https://github.com/browserbase/sdk-node/blob/main/src/resources/sessions/sessions.ts) has a session setting that switches the solving of CAPTCHAs on or off, and it starts switched on.
+4. **A cache.** A page that was fetched a minute ago doesn't need fetching again. [Jina Reader](https://github.com/jina-ai/reader), which turns any link into clean text, keeps a page for an hour by default, and SerpApi doesn't charge for a search it can answer from its cache.
+5. **Cleaning.** The last step turns the page into text a model can use, which the next part comes back to.
+
+The first three parts exist to get past the blocks described above, which is why it matters which kind of provider you choose. One that owns its index doesn't need them. There is a third way to behave too. Cloudflare's hosted browser, [Browser Run](https://developers.cloudflare.com/browser-run/), goes the other direction and labels every request it makes. It attaches headers to each request so that the server on the other end can easily tell the request came from Cloudflare.
+
+<DeckFig name="ag-search-stack" />
+
+Scraping, crawling and mapping, which the services above offer, are different jobs. Extraction, or scraping, pulls the content or particular fields out of one page. Crawling starts at one page and follows its links to many others. Site mapping returns only the list of addresses on a site, so you can choose which to fetch. Research bundles several searches and reads into one answer.
+
+## The free route
+
+You can also put this together yourself from open source parts.
+
+- **[SearXNG](https://docs.searxng.org/) for search.** It is free, and it is a metasearch engine, which means it sends your query to other search services, up to 261 of them, and merges what comes back. You host it yourself and ask it for JSON with `/search?q=your+query&format=json`, after allowing that format in its settings. The catch is that it passes your queries on to the real engines, so the engines come to treat it as a bot too, and answer with a CAPTCHA or a block. It suits one person better than a busy agent.
+- **A headless browser for pages that need one.** [Headless mode](https://developer.chrome.com/docs/chromium/headless) means running Chrome with no window at all. [Playwright](https://github.com/microsoft/playwright) controls the three browser engines, Chromium, Firefox and WebKit, from the same code, and its [MCP server](https://github.com/microsoft/playwright-mcp) lets a model read a page as a structured snapshot of its accessibility tree and not as a screenshot. [Chapter 11](/books/building-ai-agents-2027/browser-automation/) explains what the accessibility tree is and how an agent uses it. If you would sooner not run browsers, Browserbase and Cloudflare's Browser Run rent them out.
+- **[Crawl4AI](https://github.com/unclecode/crawl4ai) for fetching and scraping.** It is an Apache-2.0 crawler that runs a browser inside your own Python process and returns Markdown. It now has a hosted version with a free allowance too, so the line between free and paid is getting thin.
+- **A plain fetch with [trafilatura](https://github.com/adbar/trafilatura).** If you can live with being blocked now and then, an ordinary HTTP request is enough. What you can't skip is the cleaning.
+
+The cleaning matters because a web page is mostly not text. It is markup, scripts and styling, and all of it would be paid for in tokens and read by the model. trafilatura is built to pull the meaningful content out of raw HTML and give it back in a structured form. Wikipedia's article on sandboxes is 134,080 characters of HTML, and what trafilatura keeps of it is 14,967 characters of Markdown, nine times less.
+
+A web fetch tool built this way is short:
+
+```python
+import ipaddress
+import socket
+from urllib.parse import urlparse
+
+import httpx
+import trafilatura
+
+
+def is_public(url: str) -> bool:
+    """True only for an http(s) URL whose host resolves to public addresses."""
+    parts = urlparse(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return False
+    try:
+        found = socket.getaddrinfo(parts.hostname, None)
+    except socket.gaierror:
+        return False
+    return bool(found) and all(ipaddress.ip_address(info[4][0]).is_global for info in found)
+
+def web_fetch(url: str, max_chars: int = 20_000) -> str:
+    """Fetch a page and return its readable text as Markdown."""
+    for _ in range(5):  # follow at most five redirects, and check every hop
+        if not is_public(url):
+            return "Error: only pages on the public web can be fetched."
+        try:
+            response = httpx.get(url, timeout=20, headers={"User-Agent": "example-agent/1.0"})
+        except httpx.HTTPError as err:
+            return f"Error: could not fetch {url} ({err})."
+        if not response.is_redirect:
+            break
+        url = str(response.next_request.url)
+    else:
+        return "Error: too many redirects."
+    if response.is_error:
+        return f"Error: {url} answered with status {response.status_code}."
+    text = trafilatura.extract(response.text, output_format="markdown", include_links=True)
+    if not text:
+        return "Error: the page has no readable text. It may need a browser to render it."
+    return text[:max_chars]
+```
+
+It has the same limit as the plain kind everywhere. A page that only appears after its JavaScript runs comes back empty. Anthropic's own tool has it too. It [can't yet read](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool) pages that are built in the browser by JavaScript.
+
+A few words in that code are worth spelling out. [DNS](https://developer.mozilla.org/en-US/docs/Glossary/DNS) turns a host name such as `example.com` into the addresses that `is_public` tests. A [redirect](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Redirections) is a reply that says to look at a different address, and the loop checks each new one before following it. A status code is the number in a reply that says how the request went, and the User-Agent names the program asking.
+
+### How a page becomes text
+
+A web page arrives as [HTML](https://developer.mozilla.org/en-US/docs/Web/HTML), a language that marks up text with tags to say what each part is. A heading is wrapped in one kind of tag, a link in another, and around the article sit menus, adverts, cookie notices and footers, plus blocks of scripts and styling. A person sees only the finished page. The model would receive every character.
+
+Turning that into text means two jobs. The first is to find the part a reader came for. The parts that repeat across a site, such as menus and footers, are called boilerplate, and an extractor throws them away. trafilatura does this with [its own set of rules](https://github.com/adbar/trafilatura), and falls back on two other extractors, readability and jusText, when its rules come up short. Every rule trades one risk for the other. Cut too little and the noise stays. Cut too much and real text goes with it.
+
+The second job is to keep the shape. Plain text loses which line was a heading and where a link pointed. [Markdown](https://commonmark.org/) keeps both with a few marks, such as `#` for a heading and `[text](address)` for a link, which is why it is a common output for this step.
+
+A page that builds itself with JavaScript has no article in its HTML to find. It needs a browser to run the scripts first, and then the same extraction, or the accessibility tree mentioned above.
+
+Whatever the route, check what you lost. An extractor can drop something that mattered, such as a price kept in a side panel, and a limit on length cuts off the last part of a long page. When an answer looks thin, compare the text with the page.
+
+## What the web brings back
+
+Everything a web tool returns is text that somebody else wrote, and it goes straight into the prompt. That makes web access the main way in for the prompt injection of [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/), and it adds the last piece of the lethal trifecta, a way to send data out. A fetched page can tell the model to put your secrets into a link and fetch that link.
+
+The hosted tools carry guards against this that are worth copying. Web fetch next to sensitive data [carries a risk](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool) of that data being sent out, and Anthropic's tool will only fetch a link that already appeared in the conversation, so the model can't make one up. It also refuses private addresses. That is what `is_public` does in the sample above. Without it, anyone who can get text in front of your agent can point it at your internal network. Gemini CLI's [fetch tool](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/web-fetch.md) does the same. It checks each address first and refuses the ones on private, reserved, loopback or internal networks. It goes one step further than the short sample here and connects only to the exact address it checked, so the name can't be pointed somewhere else in between. A private address is used only inside a network, such as one beginning `10.` or `192.168.`, and a [loopback address](https://www.rfc-editor.org/rfc/rfc5735.html) such as `127.0.0.1` points back at the machine itself.
+
+Beyond that, treat what comes back as you would any stranger's input. Keep the agent that reads the web away from the tools that can do damage, or put the sandbox of [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) and the approvals of [chapter 7](/books/building-ai-agents-2027/approvals/) between them.
+
+### Why a fetched page is a special risk
+
+Injection through a web page differs from the general case of [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) in who can write it and in what the tool itself can do. Anyone who can publish a page, or leave a comment on one, can put words in front of your model. The words [need not be visible to a person](https://genai.owasp.org/llmrisk/llm01-prompt-injection/). What matters is that the model reads them, so a page that looks harmless to you can carry instructions.
+
+The fetch tool is also a way out. Asking for an address sends that address to whoever runs the server, and an address can carry data. Suppose a hidden line gets the agent to add a secret to a link and open it. The secret is then gone. No tool call that looks like sending mail is needed.
+
+The same tool can be aimed inward. If it will fetch any address, an attacker can point it at a machine inside your network that the outside cannot reach, and pull what it answers into the conversation. This is called [server-side request forgery](https://owasp.org/www-community/attacks/Server_Side_Request_Forgery), or SSRF.
+
+Anthropic's rule, to fetch only addresses that already appear in the conversation, stops the model from building a new link with your data in it. It has a gap to remember. Results of earlier fetches count as part of the conversation, so a link carried by a hostile page counts too. If that matters, Anthropic suggests [naming the only domains allowed](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool). The safest web-reading agent holds no secrets at all.

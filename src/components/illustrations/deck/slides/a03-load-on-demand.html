@@ -1,0 +1,130 @@
+<section class="slide" id="a03-load-on-demand" data-steps="3">
+  <p class="kicker reveal">load on demand</p>
+  <p class="statement reveal">The tool list can change between calls.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a03-load-on-demand-t a03-load-on-demand-d">
+      <title id="a03-load-on-demand-t">Loading tools on demand: the first call carries only a loader tool, the model asks for a set, and the next call carries that set's tools so the model can call them directly</title>
+      <desc id="a03-load-on-demand-d">Three parts in a row. On the left the agent's catalogue, outside the prompt, holding three tool sets named weather, calendar and github. In the middle the tool list sent with the call, which starts with one tool, load_toolset. On the right the LLM. The model asks for load_toolset with the name weather. The agent copies the weather set into the tool list, so the second call carries load_toolset, get_weather and get_forecast. The model then calls get_weather directly by its own name.</desc>
+      <defs>
+        <marker id="a03-load-on-demand-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a03-load-on-demand-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- connectors -->
+      <line id="a03-load-on-demand-ld" class="cn" x1="334" y1="164" x2="404" y2="164"/>
+      <text class="t20 acc" x="370" y="148" text-anchor="middle" data-from="2" data-until="3">load</text>
+      <line id="a03-load-on-demand-rq" class="cn" x1="764" y1="150" x2="844" y2="150"/>
+      <line id="a03-load-on-demand-rp" class="cn" x1="846" y1="190" x2="766" y2="190"/>
+
+      <!-- the catalogue: full definitions, outside the prompt -->
+      <rect class="cd dash" x="20" y="30" width="310" height="268" rx="14"/>
+      <text class="t20 dim" x="38" y="62">agent's catalogue</text>
+      <text class="t20 dim" x="38" y="88">not in the prompt</text>
+      <g id="a03-load-on-demand-s1" class="row">
+        <rect x="38" y="106" width="274" height="44" rx="8"/>
+        <text class="t20" x="52" y="135">weather</text>
+        <text class="t20 tag" x="298" y="135" text-anchor="end">2 tools</text>
+      </g>
+      <g class="row">
+        <rect x="38" y="162" width="274" height="44" rx="8"/>
+        <text class="t20" x="52" y="191">calendar</text>
+        <text class="t20 tag" x="298" y="191" text-anchor="end">5 tools</text>
+      </g>
+      <g class="row">
+        <rect x="38" y="218" width="274" height="44" rx="8"/>
+        <text class="t20" x="52" y="247">github</text>
+        <text class="t20 tag" x="298" y="247" text-anchor="end">12 tools</text>
+      </g>
+
+      <!-- the tool list of the request -->
+      <rect class="cd" x="410" y="30" width="350" height="268" rx="14"/>
+      <text class="t20 dim" x="428" y="62">tools sent</text>
+      <text class="t20 dim" x="742" y="62" text-anchor="end" data-from="0" data-until="2">call 1</text>
+      <text class="t20 acc" x="742" y="62" text-anchor="end" data-from="2">call 2</text>
+      <g id="a03-load-on-demand-t1" class="row">
+        <rect x="428" y="106" width="314" height="44" rx="8"/>
+        <text class="t20" x="442" y="135">load_toolset</text>
+      </g>
+      <g id="a03-load-on-demand-t2" class="row new" data-from="2">
+        <rect x="428" y="162" width="314" height="44" rx="8"/>
+        <text class="t20" x="442" y="191">get_weather</text>
+      </g>
+      <g class="row new" data-from="2">
+        <rect x="428" y="218" width="314" height="44" rx="8"/>
+        <text class="t20" x="442" y="247">get_forecast</text>
+      </g>
+
+      <!-- the model -->
+      <g id="a03-load-on-demand-llm" class="stn">
+        <rect class="st" x="850" y="104" width="250" height="132" rx="16"/>
+        <text class="t22 ttl" x="975" y="162" text-anchor="middle">LLM</text>
+        <text class="t20 dim" x="975" y="196" text-anchor="middle" data-from="0" data-until="2">sees 1 tool</text>
+        <text class="t20 dim" x="975" y="196" text-anchor="middle" data-from="2">sees 3 tools</text>
+      </g>
+
+      <!-- what the model asked for -->
+      <text class="t20 dim" x="38" y="346">the model asks for</text>
+      <g class="chip" data-from="1">
+        <rect x="38" y="360" width="420" height="40" rx="8"/>
+        <text class="t20" x="50" y="387">load_toolset({"name": "weather"})</text>
+      </g>
+      <g class="chip" data-from="3">
+        <rect x="470" y="360" width="396" height="40" rx="8"/>
+        <text class="t20" x="482" y="387">get_weather({"city": "Lahore"})</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="462" data-from="0" data-until="1">call 1 carries one tool, and the system prompt names the sets that exist</text>
+      <text class="cap" x="560" y="462" data-from="1" data-until="2">the model cannot answer yet, so it asks to load the weather set</text>
+      <text class="cap" x="560" y="462" data-from="2" data-until="3">the agent adds that set's definitions to the tool list of the next call</text>
+      <text class="cap" x="560" y="462" data-from="3">now get_weather is a normal tool, and the model calls it by its own name</text>
+    </svg>
+  </div>
+
+  <style>
+    #a03-load-on-demand svg.diagram{width:100%;height:100%;max-width:none;}
+    #a03-load-on-demand text{font-family:var(--font-mono);}
+    #a03-load-on-demand .t20{font-size:20px;}
+    #a03-load-on-demand .t22{font-size:22px;font-weight:600;}
+    #a03-load-on-demand .dim{fill:var(--color-text-dim);}
+    #a03-load-on-demand .acc{fill:var(--color-accent);}
+    #a03-load-on-demand .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a03-load-on-demand .cd.dash{stroke-dasharray:8 7;}
+    #a03-load-on-demand .row rect{fill:var(--color-bg);stroke:var(--color-text-faint);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a03-load-on-demand .row text{fill:var(--color-text-soft);transition:fill .5s;}
+    #a03-load-on-demand .row .tag{fill:var(--color-text-dim);}
+    #a03-load-on-demand .row.lit rect{stroke:var(--color-accent);fill:color-mix(in oklab,var(--color-accent) 12%,var(--color-surface-deep));}
+    #a03-load-on-demand .row.lit text{fill:var(--color-accent);}
+    #a03-load-on-demand .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a03-load-on-demand .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a03-load-on-demand .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a03-load-on-demand .stn.now .ttl{fill:var(--color-accent);}
+    #a03-load-on-demand .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a03-load-on-demand-mn);transition:stroke .5s;}
+    #a03-load-on-demand .cn.act{stroke:var(--color-accent);marker-end:url(#a03-load-on-demand-ma);}
+    #a03-load-on-demand .chip rect{fill:color-mix(in oklab,var(--color-accent) 9%,var(--color-surface-deep));stroke:var(--color-accent);stroke-width:2;}
+    #a03-load-on-demand .chip text{fill:var(--color-accent);}
+    #a03-load-on-demand .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a03-load-on-demand [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a03-load-on-demand [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a03-load-on-demand';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // per state: lit rows, active connectors, and whether the model is the one acting
+      var LIT = { s1: [2, 3], t1: [1], t2: [3] };
+      var ACT = { rq: [0, 2], rp: [1, 3], ld: [2] };
+      function paint(n) {
+        Object.keys(LIT).forEach(function (k) { $(k).classList.toggle('lit', LIT[k].indexOf(n) > -1); });
+        Object.keys(ACT).forEach(function (k) { $(k).classList.toggle('act', ACT[k].indexOf(n) > -1); });
+        $('llm').classList.toggle('now', n === 1 || n === 3);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

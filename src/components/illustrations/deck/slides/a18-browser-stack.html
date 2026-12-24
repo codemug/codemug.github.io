@@ -1,0 +1,91 @@
+<section class="slide" id="a18-browser-stack" data-steps="5">
+  <p class="kicker reveal">under a browser tool</p>
+  <p class="statement reveal">One click, passed down through five layers.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a18-browser-stack-t a18-browser-stack-d">
+      <title id="a18-browser-stack-t">The layers between an agent and a web page, from the agent at the top to a headless browser at the bottom</title>
+      <desc id="a18-browser-stack-d">Five layers are stacked from top to bottom. The agent, which is the model and its loop. The browser tool, such as Playwright MCP, Chrome DevTools MCP or agent-browser. The library, such as Playwright, Puppeteer or Selenium. The protocol, which is CDP or WebDriver and carries JSON messages. The browser, a headless Chrome with no window. An arrow on the left runs down and is labelled action. An arrow on the right runs up and is labelled page. The model asks its browser tool to click an element. The tool hands the request to a library, the library finds the element and waits until it can be clicked, the click goes to the browser as a JSON message, and the browser performs it on the real page. The new state of the page then goes back up as a snapshot or a screenshot.</desc>
+      <defs>
+        <marker id="a18-browser-stack-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a18-browser-stack-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- the two directions -->
+      <text class="t20 dim" x="70" y="34" text-anchor="middle">action</text>
+      <line id="a18-browser-stack-dn" class="cn" x1="70" y1="52" x2="70" y2="384"/>
+      <text class="t20 dim" x="1050" y="34" text-anchor="middle">page</text>
+      <line id="a18-browser-stack-up" class="cn" x1="1050" y1="388" x2="1050" y2="56"/>
+
+      <!-- the five layers -->
+      <g id="a18-browser-stack-l0" class="stn">
+        <rect class="st" x="120" y="48" width="880" height="56" rx="12"/>
+        <text class="t22 ttl" x="148" y="84">agent</text>
+        <text class="t20 dim" x="350" y="83">the model and its loop</text>
+      </g>
+      <g id="a18-browser-stack-l1" class="stn">
+        <rect class="st" x="120" y="120" width="880" height="56" rx="12"/>
+        <text class="t22 ttl" x="148" y="156">browser tool</text>
+        <text class="t20 dim" x="350" y="155">Playwright MCP, Chrome DevTools MCP, agent-browser</text>
+      </g>
+      <g id="a18-browser-stack-l2" class="stn">
+        <rect class="st" x="120" y="192" width="880" height="56" rx="12"/>
+        <text class="t22 ttl" x="148" y="228">library</text>
+        <text class="t20 dim" x="350" y="227">Playwright, Puppeteer, Selenium</text>
+      </g>
+      <g id="a18-browser-stack-l3" class="stn">
+        <rect class="st" x="120" y="264" width="880" height="56" rx="12"/>
+        <text class="t22 ttl" x="148" y="300">protocol</text>
+        <text class="t20 dim" x="350" y="299">CDP or WebDriver, JSON messages</text>
+      </g>
+      <g id="a18-browser-stack-l4" class="stn">
+        <rect class="st" x="120" y="336" width="880" height="56" rx="12"/>
+        <text class="t22 ttl" x="148" y="372">browser</text>
+        <text class="t20 dim" x="350" y="371">headless Chrome, with no window</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the model asks its browser tool to click the element called e1</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">the tool hands the request to an automation library</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the library finds the element and waits until it can be clicked</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">the click goes to the browser as a JSON message over a WebSocket</text>
+      <text class="cap" x="560" y="452" data-from="4" data-until="5">the browser has no window, and performs the click on the real page</text>
+      <text class="cap" x="560" y="452" data-from="5">the new state of the page goes back up as a snapshot or a screenshot</text>
+    </svg>
+  </div>
+
+  <style>
+    #a18-browser-stack svg.diagram{width:100%;height:100%;max-width:none;}
+    #a18-browser-stack text{font-family:var(--font-mono);}
+    #a18-browser-stack .t20{font-size:20px;}
+    #a18-browser-stack .t22{font-size:22px;font-weight:600;}
+    #a18-browser-stack .dim{fill:var(--color-text-dim);}
+    #a18-browser-stack .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a18-browser-stack .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a18-browser-stack .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a18-browser-stack .stn.now .ttl{fill:var(--color-accent);}
+    #a18-browser-stack .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a18-browser-stack-mn);transition:stroke .5s;}
+    #a18-browser-stack .cn.act{stroke:var(--color-accent);marker-end:url(#a18-browser-stack-ma);}
+    #a18-browser-stack .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a18-browser-stack [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a18-browser-stack [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a18-browser-stack';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var LAYERS = ['l0', 'l1', 'l2', 'l3', 'l4'];
+      // states 0 to 4 light one layer on the way down, state 5 is the way back up
+      function paint(n) {
+        LAYERS.forEach(function (name, i) { $(name).classList.toggle('now', n < 5 ? i === n : i === 0); });
+        $('dn').classList.toggle('act', n < 5);
+        $('up').classList.toggle('act', n === 5);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

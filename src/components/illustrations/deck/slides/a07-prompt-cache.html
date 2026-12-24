@@ -1,0 +1,89 @@
+<section class="slide" id="a07-prompt-cache" data-steps="2">
+  <p class="kicker reveal">prompt cache</p>
+  <p class="statement reveal">One early change is paid for all the way down.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a07-prompt-cache-t a07-prompt-cache-d">
+      <title id="a07-prompt-cache-t">Where changing text sits in a prompt decides how much of the prompt cache can be reused</title>
+      <desc id="a07-prompt-cache-d">Two rows show the same request as the model reads it, from left to right: tools, system prompt, conversation so far, new message. In row A the text that changes, the time, is written near the top of the system prompt. Only the tools before it are reused from the cache, and the system prompt, the conversation and the new message are all read again at full price. In row B the time is written in the last message. The tools, the system prompt and the whole conversation are reused from the cache, and only the last message is read again.</desc>
+
+      <!-- row A: the changing text is near the top -->
+      <text class="t20 dim" x="40" y="62">A. the time is written near the top of the system prompt</text>
+      <g id="a07-prompt-cache-a1" class="blk"><rect x="42" y="78" width="136" height="56" rx="8"/><text class="t20" x="110" y="113" text-anchor="middle">tools</text></g>
+      <g id="a07-prompt-cache-a2" class="blk"><rect x="182" y="78" width="236" height="56" rx="8"/><text class="t20" x="306" y="113" text-anchor="middle">system prompt</text></g>
+      <g id="a07-prompt-cache-a3" class="blk"><rect x="422" y="78" width="396" height="56" rx="8"/><text class="t20" x="620" y="113" text-anchor="middle">conversation so far</text></g>
+      <g id="a07-prompt-cache-a4" class="blk"><rect x="822" y="78" width="256" height="56" rx="8"/><text class="t20" x="950" y="113" text-anchor="middle">new message</text></g>
+      <rect class="chg" x="194" y="84" width="8" height="44" rx="3"/>
+      <g data-from="1">
+        <text class="t20 hitl" x="110" y="166" text-anchor="middle">reused</text>
+        <text class="t20 missl" x="630" y="166" text-anchor="middle">read again at full price</text>
+      </g>
+
+      <!-- row B: the changing text is in the last message -->
+      <text class="t20 dim" x="40" y="236">B. the time is written in the last message</text>
+      <g id="a07-prompt-cache-b1" class="blk"><rect x="42" y="252" width="136" height="56" rx="8"/><text class="t20" x="110" y="287" text-anchor="middle">tools</text></g>
+      <g id="a07-prompt-cache-b2" class="blk"><rect x="182" y="252" width="236" height="56" rx="8"/><text class="t20" x="300" y="287" text-anchor="middle">system prompt</text></g>
+      <g id="a07-prompt-cache-b3" class="blk"><rect x="422" y="252" width="396" height="56" rx="8"/><text class="t20" x="620" y="287" text-anchor="middle">conversation so far</text></g>
+      <g id="a07-prompt-cache-b4" class="blk"><rect x="822" y="252" width="256" height="56" rx="8"/><text class="t20" x="956" y="287" text-anchor="middle">new message</text></g>
+      <rect class="chg" x="834" y="258" width="8" height="44" rx="3"/>
+      <g data-from="2">
+        <text class="t20 hitl" x="430" y="340" text-anchor="middle">reused from the cache</text>
+        <text class="t20 missl" x="950" y="340" text-anchor="middle">read again</text>
+      </g>
+
+      <!-- legend -->
+      <rect class="chg" x="42" y="388" width="8" height="26" rx="3"/>
+      <text class="t20 dim" x="62" y="408">text that changes</text>
+      <rect class="sw hit" x="300" y="388" width="26" height="26" rx="5"/>
+      <text class="t20 dim" x="338" y="408">reused from the cache</text>
+      <rect class="sw miss" x="640" y="388" width="26" height="26" rx="5"/>
+      <text class="t20 dim" x="678" y="408">read again at full price</text>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="474" data-from="0" data-until="1">the same request twice, laid out as the model reads it, first token on the left</text>
+      <text class="cap" x="560" y="474" data-from="1" data-until="2">the time changes near the top, so everything after it is read again</text>
+      <text class="cap" x="560" y="474" data-from="2">move what changes into the last message, and everything before it is reused</text>
+    </svg>
+  </div>
+
+  <style>
+    #a07-prompt-cache svg.diagram{width:100%;height:100%;max-width:none;}
+    #a07-prompt-cache text{font-family:var(--font-mono);}
+    #a07-prompt-cache{--amb:color-mix(in oklab,#f59e0b 80%,var(--color-text));}
+    #a07-prompt-cache .t20{font-size:20px;}
+    #a07-prompt-cache .dim{fill:var(--color-text-dim);}
+    #a07-prompt-cache .blk rect{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a07-prompt-cache .blk text{fill:var(--color-text-soft);transition:fill .5s;}
+    #a07-prompt-cache .blk.hit rect{stroke:var(--color-accent);fill:color-mix(in oklab,var(--color-accent) 14%,var(--color-surface-deep));}
+    #a07-prompt-cache .blk.hit text{fill:var(--color-accent);}
+    #a07-prompt-cache .blk.miss rect{stroke:var(--amb);fill:color-mix(in oklab,#f59e0b 14%,var(--color-surface-deep));}
+    #a07-prompt-cache .blk.miss text{fill:var(--amb);}
+    #a07-prompt-cache .chg{fill:var(--color-text);}
+    #a07-prompt-cache .hitl{fill:var(--color-accent);}
+    #a07-prompt-cache .missl{fill:var(--amb);}
+    #a07-prompt-cache .sw{stroke-width:2.5;}
+    #a07-prompt-cache .sw.hit{stroke:var(--color-accent);fill:color-mix(in oklab,var(--color-accent) 14%,var(--color-surface-deep));}
+    #a07-prompt-cache .sw.miss{stroke:var(--amb);fill:color-mix(in oklab,#f59e0b 14%,var(--color-surface-deep));}
+    #a07-prompt-cache .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a07-prompt-cache [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a07-prompt-cache [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a07-prompt-cache';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // from which state each block is reused (hit) or read again (miss)
+      var HIT = { a1: 1, b1: 2, b2: 2, b3: 2 };
+      var MISS = { a2: 1, a3: 1, a4: 1, b4: 2 };
+      function paint(n) {
+        Object.keys(HIT).forEach(function (k) { $(k).classList.toggle('hit', n >= HIT[k]); });
+        Object.keys(MISS).forEach(function (k) { $(k).classList.toggle('miss', n >= MISS[k]); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

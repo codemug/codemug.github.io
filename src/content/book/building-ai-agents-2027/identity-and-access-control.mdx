@@ -1,0 +1,271 @@
+---
+title: "Identity and access control"
+description: "An agent acts with two identities, its own and its user's, and a policy engine decides what the pair may do."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+An agent is an autonomous system. Somebody triggers it, and from then on it decides for itself which actions to take. So before any action runs, something has to settle whether that action is allowed at all, and you can't settle that without knowing who is asking.
+
+Two words are easy to mix up here. Authentication is checking who someone is, for example by asking for a username and password. Authorisation is deciding what that someone may then do. [Both are needed](https://openfga.dev/docs/authorization-concepts), and a system that does the first well can still get the second wrong. The chapter title names both.
+
+## Two identities, not one
+
+For an ordinary program, "who is asking" has one answer, the person who is signed in. For an agent it has two. There is the person who invoked the agent, and there is the agent itself.
+
+Both are needed, because the agent makes its own decisions on that person's behalf. Picture an administrator, who is allowed to delete databases, asking a support agent a question. If the agent simply inherited the administrator's rights, one misread instruction could end with a support agent deleting a database, and the access check would wave it through. Counting only the agent's own rights fails the other way. Then everyone who can talk to a deployment agent can deploy, whatever their job is.
+
+So the question to ask before every action has both in it. Is this agent allowed to do this on behalf of this user?
+
+There is one case with no person in it. An agent that runs on a schedule, or wakes up on an event as in [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/), has nobody behind it. Then the agent is the only identity there is, and its own rights are all that count.
+
+It still has to prove that it is that agent. In OAuth a program can ask for a token with [only its own credentials](https://www.rfc-editor.org/rfc/rfc6749#section-4.4), which is called the client credentials grant. The credential can be a password issued to the program, called a client secret, or an identity that the platform gives a running program. That second kind is a workload identity, and [chapter 9](/books/building-ai-agents-2027/secrets/) explains it.
+
+## OAuth already works this way
+
+This split is older than AI agents. [OAuth 2.0](https://www.rfc-editor.org/rfc/rfc6749.html), the standard underneath most "Sign in with" buttons, has kept the user and the application apart since 2012. In OAuth the user is the resource owner and the application is the client, an application that asks for protected resources in the resource owner's name and with that owner's permission. Read "agent" for "application" and that is our situation. In my opinion that makes OAuth the best way to manage identity for agents too, with the agent as the client.
+
+### How an OAuth sign-in works
+
+The problem OAuth solves is simple to state. Suppose an application needs to read your calendar. If you give it your password, it [has to store it, it can do everything you can do, and you can only cut it off](https://www.rfc-editor.org/rfc/rfc6749#section-1) by changing the password, which cuts off everything else too. OAuth gives the application a token instead.
+
+Besides the user and the client, there are two more parties. The authorisation server is the one that signs you in and issues tokens. The resource server holds the thing being protected and accepts tokens. In the usual web flow, called the [authorisation code grant](https://www.rfc-editor.org/rfc/rfc6749#section-4.1), these four steps happen:
+
+1. The client sends your browser to the authorisation server, saying who it is, what it wants and where to send you back.
+2. You sign in there and agree. Your password never reaches the client.
+3. The browser is sent back to the client with a one-time code.
+4. The client sends the code to the authorisation server, proves who it is, and receives the access token.
+
+What the client wants is written as a scope, a named slice of access such as `deploy`. The server can grant less than was asked. The first request is only a web address that the browser visits:
+
+```http
+GET /authorize?response_type=code&client_id=agent-platform&scope=deploy&state=xyz
+    &redirect_uri=https%3A%2F%2Fagents.example.com%2Fcallback HTTP/1.1
+Host: as.example.com
+```
+
+The reply to the last step carries the token, how many seconds it lasts, and often a [refresh token](https://www.rfc-editor.org/rfc/rfc6749#section-1.5):
+
+```json
+{
+  "access_token": "eyJ0eXAiOiJhdCtqd3Qi...",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "tGzv3JOkF0XG5Qx2TlKWIA"
+}
+```
+
+The `token_type` here is `Bearer`, and the token travels in the `Authorization` header of each request after that word. A [bearer token](https://www.rfc-editor.org/rfc/rfc6750#section-1.2) works for whoever holds it, and nobody is asked to prove that it was issued to them. A stolen one is as good as the original until it stops being accepted, so the advice is to [send it only over encrypted connections, give it a short life and narrow scopes](https://www.rfc-editor.org/rfc/rfc6750#section-5.3), and keep it out of web addresses.
+
+When the access token expires, the client trades the refresh token for a new one without bothering you. OAuth itself does not say what is inside a token, and leaves that to other standards.
+
+A sign-in button needs one more thing. OAuth grants access and does not say who signed in. [OpenID Connect](https://openid.net/specs/openid-connect-core-1_0.html), a layer added to OAuth 2.0, does that. The authorisation server also returns an ID token, a signed JWT that tells the application who the user is. It is for the application to read and not for calling an API, and a server that expects access tokens should refuse it.
+
+### The token the agent sends
+
+What an OAuth sign-in produces is an access token, a signed piece of data that the agent sends with each request. In the standard [JWT format](https://www.rfc-editor.org/rfc/rfc9068.html) the token is a small JSON object whose fields are called claims, and two of them name the two parties. The `sub` (subject) claim is the user, and the `client_id` claim is the application that asked for the token.
+
+That is enough when one registered client means one agent, and often it doesn't. A platform can register a single client and run many different agents under it, and then `client_id` tells you which platform is calling but not which agent. The standard for that case is [token exchange](https://www.rfc-editor.org/rfc/rfc8693.html), from 2020. The agent hands in the user's token together with proof of its own identity and gets back a new token that names both. The user stays in `sub`, and the agent goes into a claim called `act`, short for actor. In the standard's own description of this kind of delegation, A is, in effect, acting as B's agent. That was written years before anyone meant an AI by the word.
+
+Here is such a token, in the shape of the standard's own example with our values filled in:
+
+```json
+{
+  "aud": "https://tools.example.com",
+  "iss": "https://as.example.com",
+  "exp": 1800014400,
+  "scope": "deploy",
+  "sub": "sara@example.com",
+  "act": {
+    "sub": "https://agents.example.com/deploy-bot"
+  }
+}
+```
+
+It says three things. The token is meant for one server (`aud`), it was issued for the user Sara (`sub`), and the one using it is the deploy bot (`act`). A token like this is sometimes called a composite token, since it is put together from information about more than one subject. Products have their own names for the idea. GitLab calls it [composite identity](https://docs.gitlab.com/user/duo_agent_platform/composite_identity/) and gives the pair the user's role or the agent's role, whichever of the two allows less. The feature belongs to the [Duo Agent Platform](https://docs.gitlab.com/user/duo_agent_platform/), GitLab's product for handing work to AI agents throughout software development. Microsoft's [Entra Agent ID](https://learn.microsoft.com/en-us/entra/agent-id/agent-identities) tokens carry the same pair. The token's subject is the user, and the agent, its actor, is named [in `azp` or `appid`](https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims) instead of `act`. Microsoft Entra ID is the service that issues these tokens.
+
+<DeckFig name="ag-composite-identity" />
+
+### What is inside a token
+
+A [JWT](https://www.rfc-editor.org/rfc/rfc7519#section-3), short for JSON Web Token, is written as three parts joined by full stops. The first is a small header that names the signing method, the second is the claims, and the third is a signature over the first two:
+
+```text
+eyJ0eXAiOiJhdCtqd3QiLCJhbGciOiJSUzI1NiJ9 . eyJzdWIiOiJzYXJhQGV4YW1wbGUuY29tIiw... . <signature>
+```
+
+The first two parts are only encoded, so anyone holding the token can read them. What they cannot do is change them. The authorisation server signs with a private key and publishes the matching public key, and the resource server [checks the signature with that key](https://www.rfc-editor.org/rfc/rfc9068#section-4), then checks the issuer, the audience and the expiry time. It does not have to ask the issuer about each token.
+
+A claim is one statement about the token. Besides `sub` and `client_id`, the usual ones are [`iss`](https://www.rfc-editor.org/rfc/rfc7519#section-4.1), who issued it, `aud`, which server it is meant for, `exp`, the time after which it must be refused, written as seconds since 1970, and `scope`, what was granted.
+
+### Token exchange, step by step
+
+The exchange is a request to the same token address that issued the first token. The agent sends the user's token as the `subject_token`, the party it acts for, and its own token as the `actor_token`, the party that is acting. It also says which server the new token is for. No sign-in page is involved, since both proofs are tokens that the agent already holds.
+
+```http
+POST /token HTTP/1.1
+Host: as.example.com
+Authorization: Basic <the platform's client ID and secret>
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange
+&subject_token=<Sara's access token>
+&subject_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token
+&actor_token=<the deploy bot's own token>
+&actor_token_type=urn%3Aietf%3Aparams%3Aoauth%3Atoken-type%3Aaccess_token
+&resource=https%3A%2F%2Ftools.example.com
+&scope=deploy
+```
+
+The reply looks like any token reply, plus a field that says what kind of thing was issued:
+
+```json
+{
+  "access_token": "eyJ0eXAiOiJhdCtqd3Qi...",
+  "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
+  "token_type": "Bearer",
+  "expires_in": 60
+}
+```
+
+The difference between [delegation and impersonation](https://www.rfc-editor.org/rfc/rfc8693#section-1.1) is in what the result says. With impersonation the agent looks exactly like Sara, so nobody downstream can tell them apart. With delegation the agent keeps its own identity and the token names both, which is what an audit log needs. The authorisation server decides whether to issue such a token at all.
+
+### Where the standards stand
+
+A word on how settled this is. The three standards above are finished, but the documents that apply them to AI agents are still drafts, and they don't yet agree on whether the agent belongs in `client_id` or in `act`. The products lay out their tokens differently as well. What they share is the thing that matters, which is that every request carries both identities.
+
+A draft is a proposal that may change or be dropped. Most of these come from the IETF, the body that publishes internet standards. One camp, including a [working group draft](https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/) on workload identity, makes the agent the OAuth client and names it in `client_id`. The other puts it in `act`, because [one registered client can run many agents](https://datatracker.ietf.org/doc/draft-mcguinness-oauth-ai-agent-instance/) and `client_id` alone cannot tell them apart.
+
+### OAuth in MCP
+
+MCP uses OAuth too. MCP is the protocol from [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/) for plugging tools into an agent. In its [authorization spec](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) the MCP client is the OAuth client, and the MCP server is the party that checks the token. Three limits are worth knowing. Authorisation is optional in MCP, it only covers servers reached over HTTP, and the protocol has no agent identity of its own, only the client. It also has one [rule](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations) I would copy into any agent. A server must not pass the token it received on to another API. The token it uses there is a separate one, issued for that API. A token is made out to one audience, and it should stop there.
+
+Passing it on is risky in two ways. The next API may have [limits that depend on who the token was made for](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations), and it can no longer apply them. It may also trust the call as if the server in between had checked it, when that server only forwarded it. This is called the confused deputy problem.
+
+A client that meets a new server needs to find out where to sign in. The server answers a request with no token with status `401` and a header that [points at a small document about itself](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), its protected resource metadata, which names the authorisation servers it trusts:
+
+```http
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer resource_metadata="https://tools.example.com/.well-known/oauth-protected-resource"
+```
+
+The client reads it, goes through the OAuth sign-in and names the server the token is for. A server that runs as a local program on your own machine is left out of this, and takes its credentials from its environment.
+
+## Access control with a policy engine
+
+Knowing who is asking is half the job. The other half is deciding whether they may, and there are a few established ways to write such rules down:
+
+- **Role-based (RBAC).** Permissions are attached to roles, and people are given roles. For example, an `engineer` role may deploy and an `admin` role may delete databases. It [gets hard to manage](https://openfga.dev/docs/authorization-concepts) when roles sit inside one another, when people share things one by one, or when many customers each need their own rules. An engineer who may deploy only their own team's services is already more than a role can say.
+- **Attribute-based (ABAC).** The decision is worked out from attributes of a request, like the user's team, the owner of the resource and the time of day. One such rule reads like this. A person may publish a marketing post if their team is marketing and their title is manager. The team and the title are attributes of the user. The facts the rule needs often live in several places, and all of them have to be [fetched when the decision is made](https://openfga.dev/docs/authorization-concepts).
+- **Relationship-based (ReBAC).** Access follows relationships between people and things, like "owner of this document" or "member of the team that owns this folder". Google's [Zanzibar](https://research.google/pubs/zanzibar-googles-consistent-global-authorization-system/) made it well known, and [OpenFGA](https://openfga.dev/docs/fga) is an open source engine built on the same idea. Zanzibar is Google's [system for storing and checking permission lists](https://research.google/pubs/zanzibar-googles-consistent-global-authorization-system/) across services such as Drive and YouTube. Each relationship is stored as a small fact with [three parts](https://openfga.dev/docs/concepts), a user, a relation and an object, such as `user:anne`, `editor` and `document:new-roadmap`. A check asks whether a user has a relation to an object, and the engine answers yes or no, following chains such as a team that owns a folder that holds the document.
+- **Policy-based (PBAC).** The rules are written as code in a policy language and kept outside the application. A policy engine evaluates them for each request, and the rules themselves can use roles, attributes or both.
+
+The one I recommend for agents is the last. Everything an agent does is a tool call, and a tool call is a small piece of structured data, a name and some arguments. Taking structured data in and giving a decision out is what a policy engine is for. It also keeps the rules out of the agent's code, in one place where they can be read, reviewed and changed without shipping the agent again.
+
+### How a policy engine works
+
+A policy engine is a program whose only job is to answer questions about permission. It holds rules, written in a policy language, and whatever data those rules need. Somebody who wants to do something sends it the facts of the request, and it sends back a decision.
+
+The facts might be who is asking, which tool they want and what arguments they gave. For the weather tool the question could be whether this agent may call `get_weather` with the city Lahore for this user. The rules say what is allowed. The engine compares the two and answers yes or no.
+
+Nothing in the engine stops an action by itself. A check that the agent can skip protects nothing, so the program that asks has to ask every time. A good default is to refuse whatever no rule has allowed, so that a new tool stays closed until someone opens it.
+
+Rules like this also make it natural to give each agent only the rights its job needs, which is called least privilege. A support agent that can only read the weather cannot delete a database, however it is asked.
+
+The same engine can serve many agents. Each one sends its own identity with the question, and the rules decide what each may do. A new agent then means a new entry in the data, not new code in the agent.
+
+### Open Policy Agent
+
+The engine I would pick is [Open Policy Agent](https://www.openpolicyagent.org/docs) (OPA), a graduated project of the Cloud Native Computing Foundation, with its policy language Rego. Because a tool call is structured data, [checking it against a policy](https://www.openpolicyagent.org/docs/agent-tool-calling) comes naturally. The two sides have names. The agent program is the policy enforcement point, the place that asks and then obeys, and OPA is the policy decision point.
+
+OPA is an engine that does not care what it is deciding about. It takes JSON in and gives JSON out, so the same program can guard a web API, a deployment pipeline or an agent's tool calls. [Rego](https://www.openpolicyagent.org/docs), its policy language, is pronounced ray-go.
+
+OPA can run in several ways. The most common is as a small [server that the program calls over HTTP](https://www.openpolicyagent.org/docs/integration), often running beside the application on the same machine, which is called a sidecar. It can also run as a separate shared service. A program written in Go can include it as a library, and policies can be compiled to WebAssembly, a format that many programs can run.
+
+A query names the rule by its path. A rule called `allow` in the package `agent.authz` is asked at `/v1/data/agent/authz/allow`, with the facts in a field called `input`. The answer comes back in a field called `result`. If the rule has no value for that input, OPA replies with no `result` at all.
+
+OPA keeps its policies and data [in memory](https://www.openpolicyagent.org/docs/external-data). They can be loaded from files, written through its web API or downloaded from a server. Graduated is the [highest maturity level](https://contribute.cncf.io/projects/lifecycle/) that the Cloud Native Computing Foundation, the home of many open source projects for cloud systems, gives a project.
+
+Take two agents. A deploy bot may deploy services and delete databases, and a support bot may only look up the weather. This policy says who gets to do what:
+
+```rego
+package agent.authz
+
+# Nothing is allowed unless a rule below says so.
+default allow := false
+
+# What each agent is cleared to do at all, whoever is using it.
+agent_tools := {
+	"deploy-bot": {"deploy_service", "delete_database"},
+	"support-bot": {"get_weather"},
+}
+
+agent_cleared if input.tool.name in agent_tools[input.agent.id]
+
+# What the user behind the agent may do.
+user_cleared if {
+	input.tool.name == "get_weather"
+}
+
+user_cleared if {
+	input.tool.name == "deploy_service"
+	"engineer" in input.user.roles
+}
+
+user_cleared if {
+	input.tool.name == "delete_database"
+	"admin" in input.user.roles
+}
+
+# The call goes ahead only when both the agent and the user are cleared for it.
+allow if {
+	agent_cleared
+	user_cleared
+}
+```
+
+Each `if` block is a rule, and it holds when every line in it is true. Two rules that share a name are alternatives, so `user_cleared` holds if any one of its three blocks does. The last rule is the composite identity at work. A call is allowed only when the agent is cleared for the tool and the user is too.
+
+The first line, `default allow := false`, [gives the answer when no rule matches](https://www.openpolicyagent.org/docs/policy-language). The curly braces after `agent_tools` make sets, and `in` tests whether something is in one. A rule that has no default and does not match has no value at all, and no value is a different thing from false, so it pays to always set one for the question you care about.
+
+`input` is the JSON document that the agent sends with its question. Before it runs a tool call, the agent posts the two identities and the call to OPA:
+
+```bash
+curl -s localhost:8181/v1/data/agent/authz/allow -d '{
+  "input": {
+    "user": {"id": "sara", "roles": ["engineer"]},
+    "agent": {"id": "deploy-bot"},
+    "tool": {"name": "deploy_service", "arguments": {"service": "checkout", "version": "2.4.1"}}
+  }
+}'
+```
+
+```json
+{"result":true}
+```
+
+Sara is an engineer and the deploy bot is cleared to deploy, so the call goes ahead. Send the same request with `support-bot` as the agent and the answer is `{"result":false}`, although Sara's own rights have not changed. Ask the deploy bot to delete a database for her and the answer is false again, because the agent is cleared for that and she is not.
+
+<DeckFig name="ag-policy-check" />
+
+There are two rules for the agent's side of this. The `user` and `agent` fields must come from the token that the agent verified, and never from anything the model wrote. Only the tool name and the arguments come from the model. And the agent has to treat anything other than a clear `true` as a no. If the path in the URL is mistyped, or the policy never loaded, OPA still answers with HTTP 200 and an empty `{}` that has no `result` in it.
+
+## What a policy engine can't do
+
+OPA is fast because it decides from what it already holds. A decision [comes from three things](https://www.openpolicyagent.org/docs), the input sent with the query, the policies and the data, and the data it has loaded [sits in its memory](https://www.openpolicyagent.org/docs/external-data). That design has limits you should plan around.
+
+- **Its data is a copy.** Policies and data can be replaced while OPA runs, through bundles it downloads on a schedule or through its API, so nothing is frozen. But OPA only [holds copies](https://www.openpolicyagent.org/docs/external-data) of both and is not where the truth about either lives, and a copy lags behind its source. With data copied over every 5 minutes and a new bundle pulled every 2, OPA can be as much as 7 minutes behind. A [bundle](https://www.openpolicyagent.org/docs/management-bundles) is a compressed archive of policy and data files that sits on a web server and that OPA fetches on a schedule. The data API is the other way, where a program writes data into the running engine over HTTP. By default OPA will not let the API change what came from a bundle.
+- **Whatever must be exact goes in the input.** Slow-moving reference data, like which agent may use which tool, can live inside OPA. Anything that has to be right at the moment of the call, such as the user, their roles, the tool and its arguments, is sent with the question.
+- **It remembers nothing between decisions.** A decision is worked out from the policy, the data and the input, and nothing else. A rule like "no more than three deployments an hour" needs a count, so the agent has to keep that count and pass it in.
+
+Rego is not the only choice either. Among the products that put a policy engine in front of agent tool calls, [Amazon Bedrock AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html) and Docker's [MCP gateway](https://docs.docker.com/ai/governance/organization/policies/mcp/) use the Cedar language, and [agentgateway](https://agentgateway.dev/docs/standalone/latest/mcp/mcp-authz/) uses CEL expressions. And when the question is about single objects, such as which documents this user's agent may read, a relationship-based engine suits it better. OpenFGA has [guides for agents](https://openfga.dev/docs/modeling/agents/overview) that cover it.
+
+[Cedar](https://docs.cedarpolicy.com/) is a policy language in which each statement permits or forbids, and [chapter 7](/books/building-ai-agents-2027/approvals/) shows one.
+
+Amazon Bedrock AgentCore is AWS's service for agents, and [policy is applied](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html) where tool calls pass through its gateway. In all three of these products a gateway is a server that sits between the agent and its tools and can check each call there.
+
+CEL, the [Common Expression Language](https://openfga.dev/docs/concepts) from Google, is a small language for writing conditions.

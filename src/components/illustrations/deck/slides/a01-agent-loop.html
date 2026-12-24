@@ -1,0 +1,119 @@
+<section class="slide" id="a01-agent-loop" data-steps="4">
+  <p class="kicker reveal">the agent loop</p>
+  <p class="statement reveal">An agent is a loop around a model call.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a01-agent-loop-t a01-agent-loop-d">
+      <title id="a01-agent-loop-t">The agent loop: an agent program sits between a model and the systems it can reach, and repeats model calls until the reply is a plain answer</title>
+      <desc id="a01-agent-loop-d">Three boxes in a row. On the left the LLM, reached through an API. In the middle the agent program, which runs the loop. On the right a downstream system such as a shell, a database or a web API. The agent sends the prompt and the list of tools to the model. The model replies with a request to call get_weather. The agent runs get_weather on the downstream system and gets a result. The agent sends the result to the model, and the model replies with the answer. Below, a card shows what the agent sends on every model call: the tool list and a conversation that grows by one message each step.</desc>
+      <defs>
+        <marker id="a01-agent-loop-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a01-agent-loop-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- lanes: a = out of the agent, b = back to the agent -->
+      <line id="a01-agent-loop-a1" class="cn" x1="436" y1="86" x2="206" y2="86"/>
+      <line id="a01-agent-loop-b1" class="cn" x1="204" y1="126" x2="434" y2="126"/>
+      <line id="a01-agent-loop-a2" class="cn" x1="654" y1="86" x2="834" y2="86"/>
+      <line id="a01-agent-loop-b2" class="cn" x1="836" y1="126" x2="656" y2="126"/>
+
+      <text class="t20 acc" x="320" y="70" text-anchor="middle" data-from="1" data-until="2">prompt + tools</text>
+      <text class="t20 acc" x="320" y="156" text-anchor="middle" data-from="2" data-until="3">tool call</text>
+      <text class="t20 acc" x="745" y="70" text-anchor="middle" data-from="3" data-until="4">get_weather</text>
+      <text class="t20 acc" x="745" y="156" text-anchor="middle" data-from="3" data-until="4">result</text>
+      <text class="t20 acc" x="320" y="70" text-anchor="middle" data-from="4">+ tool result</text>
+      <text class="t20 acc" x="320" y="156" text-anchor="middle" data-from="4">answer</text>
+
+      <!-- the three systems -->
+      <g id="a01-agent-loop-llm" class="stn">
+        <rect class="st" x="30" y="40" width="170" height="132" rx="16"/>
+        <text class="t22 ttl" x="115" y="100" text-anchor="middle">LLM</text>
+        <text class="t20 dim" x="115" y="132" text-anchor="middle">via an API</text>
+      </g>
+      <g id="a01-agent-loop-agt" class="stn">
+        <rect class="st" x="440" y="40" width="210" height="132" rx="16"/>
+        <text class="t22 ttl" x="545" y="100" text-anchor="middle">agent program</text>
+        <text class="t20 dim" x="545" y="132" text-anchor="middle">runs the loop</text>
+      </g>
+      <g id="a01-agent-loop-sys" class="stn">
+        <rect class="st" x="840" y="40" width="250" height="132" rx="16"/>
+        <text class="t22 ttl" x="965" y="100" text-anchor="middle">downstream system</text>
+        <text class="t20 dim" x="965" y="132" text-anchor="middle">shell, DB, web API</text>
+      </g>
+
+      <!-- what travels to the model on every call -->
+      <rect class="cd" x="20" y="208" width="1080" height="184" rx="14"/>
+      <text class="t20 dim" x="38" y="240">sent to the model on every call</text>
+      <g class="chip tl">
+        <rect x="38" y="256" width="360" height="40" rx="8"/>
+        <text class="t20" x="50" y="283">tool list: get_weather(city)</text>
+      </g>
+      <g class="chip">
+        <rect x="38" y="312" width="312" height="40" rx="8"/>
+        <text class="t20" x="50" y="339">user: weather in Lahore?</text>
+      </g>
+      <g class="chip" data-from="2">
+        <rect x="360" y="312" width="300" height="40" rx="8"/>
+        <text class="t20" x="372" y="339">model: call get_weather</text>
+      </g>
+      <g class="chip" data-from="3">
+        <rect x="670" y="312" width="216" height="40" rx="8"/>
+        <text class="t20" x="682" y="339">tool: 18 C, haze</text>
+      </g>
+      <g class="chip" data-from="4">
+        <rect x="896" y="312" width="180" height="40" rx="8"/>
+        <text class="t20" x="908" y="339">model: answer</text>
+      </g>
+      <text class="t20 dim" x="1082" y="240" text-anchor="end" data-from="2">the conversation grows</text>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">you ask a question, and the agent program starts its loop</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">it calls the model with the conversation and the tools the model may ask for</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the model runs nothing itself, its reply is a request to call get_weather</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">the agent runs the function on the system that owns it and gets a result</text>
+      <text class="cap" x="560" y="452" data-from="4">the result goes back to the model, and a plain answer ends the loop</text>
+    </svg>
+  </div>
+
+  <style>
+    #a01-agent-loop svg.diagram{width:100%;height:100%;max-width:none;}
+    #a01-agent-loop text{font-family:var(--font-mono);}
+    #a01-agent-loop .t20{font-size:20px;}
+    #a01-agent-loop .t22{font-size:22px;font-weight:600;}
+    #a01-agent-loop .dim{fill:var(--color-text-dim);}
+    #a01-agent-loop .acc{fill:var(--color-accent);}
+    #a01-agent-loop .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a01-agent-loop .stn{transition:opacity .5s;}
+    #a01-agent-loop .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a01-agent-loop .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a01-agent-loop .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a01-agent-loop .stn.now .ttl{fill:var(--color-accent);}
+    #a01-agent-loop .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a01-agent-loop-mn);transition:stroke .5s;}
+    #a01-agent-loop .cn.act{stroke:var(--color-accent);marker-end:url(#a01-agent-loop-ma);}
+    #a01-agent-loop .chip rect{fill:color-mix(in oklab,var(--color-accent) 9%,var(--color-surface-deep));stroke:var(--color-accent);stroke-width:2;}
+    #a01-agent-loop .chip text{fill:var(--color-accent);}
+    #a01-agent-loop .chip.tl rect{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-dasharray:8 7;}
+    #a01-agent-loop .chip.tl text{fill:var(--color-text-soft);}
+    #a01-agent-loop .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a01-agent-loop [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a01-agent-loop [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a01-agent-loop';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // the box doing the work in each state, and the lanes in use
+      var NOW = ['agt', 'llm', 'agt', 'sys', 'llm'];
+      var ACT = { a1: [1, 4], b1: [2, 4], a2: [3], b2: [3] };
+      function paint(n) {
+        ['llm', 'agt', 'sys'].forEach(function (k) { $(k).classList.toggle('now', NOW[n] === k); });
+        Object.keys(ACT).forEach(function (k) { $(k).classList.toggle('act', ACT[k].indexOf(n) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

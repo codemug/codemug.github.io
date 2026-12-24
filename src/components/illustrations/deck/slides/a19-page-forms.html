@@ -1,0 +1,85 @@
+<section class="slide" id="a19-page-forms" data-steps="3">
+  <p class="kicker reveal">what the model is shown</p>
+  <p class="statement reveal">One page, four forms, very different sizes.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a19-page-forms-t a19-page-forms-d">
+      <title id="a19-page-forms-t">The size of one web page as HTML, as an accessibility snapshot, as visible text and as a screenshot</title>
+      <desc id="a19-page-forms-d">Three bars drawn to the same scale show one Wikipedia article in characters. The HTML is 206,751 characters and includes markup, scripts and styling. The accessibility snapshot is 29,915 characters and holds a role and a name for each element. The visible text is 8,960 characters and holds the words only. Below the bars, set apart because it is measured in bytes and not in characters, is a screenshot of 273,878 bytes, which is a picture of the part of the page in view. The whole document is by far the largest and most of it is markup. The snapshot keeps the role and the name of each element. The visible text is the smallest but no longer says what is a link or a button. A screenshot shows everything that is drawn, to a model that can see.</desc>
+
+      <text class="t20 dim" x="230" y="40">characters, for one Wikipedia article</text>
+
+      <g id="a19-page-forms-r0" class="row">
+        <text class="t22 ttl" x="40" y="96">HTML</text>
+        <rect class="bar" x="230" y="66" width="700" height="46" rx="8"/>
+        <text class="t20 in" x="246" y="96">markup, scripts and styling included</text>
+        <text class="t20 num" x="946" y="96">206,751</text>
+      </g>
+      <g id="a19-page-forms-r1" class="row">
+        <text class="t22 ttl" x="40" y="176">snapshot</text>
+        <rect class="bar" x="230" y="146" width="101" height="46" rx="8"/>
+        <text class="t20 num" x="347" y="176">29,915</text>
+        <text class="t20 dim" x="470" y="176">a role and a name for each element</text>
+      </g>
+      <g id="a19-page-forms-r2" class="row">
+        <text class="t22 ttl" x="40" y="256">visible text</text>
+        <rect class="bar" x="230" y="226" width="30" height="46" rx="8"/>
+        <text class="t20 num" x="276" y="256">8,960</text>
+        <text class="t20 dim" x="470" y="256">the words only</text>
+      </g>
+
+      <line class="sep" x1="40" y1="306" x2="1080" y2="306"/>
+
+      <g id="a19-page-forms-r3" class="row">
+        <text class="t22 ttl" x="40" y="366">screenshot</text>
+        <!-- a small picture -->
+        <rect class="bar" x="230" y="332" width="76" height="54" rx="8"/>
+        <path class="pic" d="M240,376 L260,352 L274,366 L284,356 L296,376 z"/>
+        <circle class="pic" cx="288" cy="346" r="5"/>
+        <text class="t20 num" x="322" y="366">273,878 bytes</text>
+        <text class="t20 dim" x="520" y="366">a picture of the part in view</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the whole document is by far the largest, and most of it is markup</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">the accessibility snapshot keeps the role and the name of each element</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the visible text is smallest, but no longer says what is a link or a button</text>
+      <text class="cap" x="560" y="452" data-from="3">a screenshot shows everything that is drawn, to a model that can see</text>
+    </svg>
+  </div>
+
+  <style>
+    #a19-page-forms svg.diagram{width:100%;height:100%;max-width:none;}
+    #a19-page-forms text{font-family:var(--font-mono);}
+    #a19-page-forms .t20{font-size:20px;}
+    #a19-page-forms .t22{font-size:22px;font-weight:600;}
+    #a19-page-forms .dim{fill:var(--color-text-dim);}
+    #a19-page-forms .in{fill:var(--color-text-soft);}
+    #a19-page-forms .num{fill:var(--color-text-soft);transition:fill .5s;}
+    #a19-page-forms .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a19-page-forms .bar{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a19-page-forms .pic{fill:var(--color-text-muted);transition:fill .5s;}
+    #a19-page-forms .sep{stroke:var(--color-border-strong);stroke-width:2;stroke-dasharray:6 8;}
+    #a19-page-forms .row.now .bar{stroke:var(--color-accent);stroke-width:3;fill:color-mix(in oklab,var(--color-accent) 14%,var(--color-surface-deep));}
+    #a19-page-forms .row.now .ttl,#a19-page-forms .row.now .num{fill:var(--color-accent);}
+    #a19-page-forms .row.now .pic{fill:var(--color-accent);}
+    #a19-page-forms .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a19-page-forms [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a19-page-forms [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a19-page-forms';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var ROWS = ['r0', 'r1', 'r2', 'r3'];
+      function paint(n) {
+        ROWS.forEach(function (name, i) { $(name).classList.toggle('now', i === n); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

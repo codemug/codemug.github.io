@@ -29,4 +29,20 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { blog };
+// A book is a folder of chapters, src/content/book/<book>/<chapter>.mdx, served at
+// /books/<book>/<chapter>/. The order of the chapters and the parts they sit in live
+// in the book.json beside them, so a chapter file carries only its own text.
+const book = defineCollection({
+  loader: glob({ pattern: "**/*.mdx", base: "./src/content/book" }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    // Hidden in production builds; visible in `astro dev`. A book whose chapters
+    // are all drafts has no contents page in production either.
+    draft: z.boolean().default(false),
+    comments: z.boolean().default(true),
+    // No `toc` switch here: every page of a book carries the index of the whole book.
+  }),
+});
+
+export const collections = { blog, book };

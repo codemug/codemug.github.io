@@ -1,0 +1,247 @@
+---
+title: "Building an evaluation"
+description: "Tasks, trials and graders, a small harness, and how much to trust the number it prints."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+Change one line of a system prompt and an agent behaves differently. Whether it behaves better is a separate question, and without a measurement nobody can answer it. You try three requests by hand, they look fine, and the change ships. A week later it turns out that refunds broke.
+
+An evaluation, or eval, is the measurement. Anthropic's [guide to evals for agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) defines it as a way of testing an AI system, in which you give the system an input and apply grading logic to what comes out. For a single model reply that is simple. For an agent it is harder, because an agent works over many turns, calls tools and changes the state of the world as it goes, so an early mistake carries into everything after it. And what is being tested is never the model alone. It is the model and its harness together.
+
+## The parts of an eval
+
+The same guide fixes a vocabulary that the rest of this chapter uses.
+
+- A **task** is one test, with its inputs and the criteria for success.
+- A **trial** is one attempt at a task. Outputs vary from run to run, so a task is run several times.
+- A **transcript** is the full record of a trial, with every message, tool call and result in it. Trace and trajectory are other names for the same thing.
+- The **outcome** is the state of the world when the trial ends. An agent that books flights may finish by saying that the flight is booked. What counts as the outcome is the reservation that does or does not exist in the database.
+- A **grader** is the logic that scores one aspect of a trial. A task can have several.
+- A **suite** is a set of tasks with a shared aim, and the **evaluation harness** is the code that runs it all, records it and adds up the results.
+
+Suites come in two kinds. A capability suite asks what the agent can do. It should start with a low pass rate, so that there is a hill to climb. A regression suite asks whether the agent can still do what it used to, and it should pass almost every time. Tasks move from the first to the second as the agent gets good at them.
+
+<DeckFig name="ag-eval-loop" />
+
+## Where the tasks come from
+
+A suite can be no better than its tasks, and there are five places to get them. They are listed with the one that the sources rank highest first and the one that they call a last resort at the end.
+
+**Reading real traces.** A widely read [evals FAQ](https://hamel.dev/blog/posts/evals-faq/) calls this error analysis and ranks it above everything else. You take at least a hundred varied traces and write a free note on each one about what went wrong, then group the notes into a short list of failure types and count them. The groups tell you which evals are worth writing. Its authors report spending 60 to 80% of their development time on this and on evaluation. Anthropic's advice points the same way. You do not need hundreds of tasks to begin, and 20 to 50 simple ones drawn from real failures are a good start. The bug tracker and the support queue are where to find them.
+
+**Traces turned into a dataset.** Tracing tools let you pick a trace and add it to a dataset, with its input and its output as the starting point for the expected answer. One such tool is Langfuse, an open-source platform for tracing and evaluating LLM applications. In [Langfuse](https://langfuse.com/docs/evaluation/experiments/datasets) every change to the items of a dataset makes a new version, so an old run can be repeated on the data as it was. What a trace should contain is being standardised as well. The OpenTelemetry [conventions for generative AI](https://github.com/open-telemetry/semantic-conventions-genai) define a span for an agent invocation and attributes for the model, the token counts and the messages, although all of them still have the status of development. OpenTelemetry is an [open and vendor-neutral way](https://opentelemetry.io/docs/what-is-opentelemetry/) for programs to report what they do. A [span](https://opentelemetry.io/docs/concepts/signals/traces/) is one timed step of that report, such as a single call to a model or a tool, and a trace is made of spans.
+
+**User feedback.** A thumbs up or down, a star rating or a comment is explicit feedback. Copying an answer, accepting a suggestion or asking again is implicit feedback. Both are stored as a score on the trace they belong to. Both are weaker than they look, and Langfuse [lists why](https://langfuse.com/docs/observability/features/user-feedback). Few users give explicit feedback, and unhappy ones give more of it. Implicit signals are plentiful and ambiguous. So feedback is best used as a pointer. It tells you which traces to read, and the reading produces the tasks.
+
+**Public datasets.** Hugging Face hosts the task sets of the well-known benchmarks. [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA) has more than 450 questions for assistants with tools, [SWE-bench Verified](https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified) has 500 real GitHub issues, and [AgentHarm](https://huggingface.co/datasets/ai-safety-institute/AgentHarm) has harmful and harmless requests for measuring what an agent will agree to do. The Hub has also become a place for results. A benchmark dataset can [host a leaderboard](https://huggingface.co/docs/hub/eval-results), scores are stored in the model repositories, and a result gets a verified badge when the evaluation ran in Hugging Face's own jobs. Read the card before you reuse one. GAIA is gated so that its answers do not leak into training data, and AgentHarm's licence restricts it to work that makes AI systems safer and more secure.
+
+**Synthetic tasks.** When there is no traffic yet, a model can write the test inputs. Asking for test queries in one prompt gives generic ones. The FAQ's recipe is to name the dimensions along which requests differ, write twenty combinations by hand, have the model produce more combinations, and turn each into a natural request in a second step. Its warning is that synthetic data can't tell you how often a failure happens in production, and it calls this source a last resort.
+
+Whatever the source, a few habits keep a dataset honest. Include cases where a behaviour should happen and cases where it should not, because a one-sided set trains a one-sided agent. Keep a part of the data aside that no decision was tuned on. A prompt that was rewritten until some examples passed will do better on those examples than on new ones, and only the part kept aside shows by how much. And turn every bug you fix into a task, so that it can't come back unnoticed.
+
+## Graders
+
+A grader decides whether a trial was good. Anthropic sorts graders into three kinds, and a serious eval combines them.
+
+| Kind | What it does | Good at | Weak at |
+| --- | --- | --- | --- |
+| Code | string and pattern matches, tests, static analysis, checks of the final state and of tool calls | fast, cheap, repeatable, easy to debug | brittle when a right answer comes in an unexpected form |
+| Model | a rubric, a yes or no question, a comparison of two answers | nuance and free-form output | varies between runs, costs more, has to be calibrated |
+| Human | expert review, spot checks | the standard that the others are measured against | slow and expensive |
+
+To calibrate a grader means to compare its verdicts with a person's on the same work, and to change the grader until the two agree well enough.
+
+**Start with code, and with the outcome.** If the task was a refund, look in the database. SWE-bench grades a patch by running the project's tests. The ones that failed before the fix have to pass now, and the ones that passed before have to pass still. [tau2-bench](https://github.com/sierra-research/tau2-bench), a benchmark for customer service agents, compares the final state of the database with the state that a reference solution leaves behind, and any route to that state counts.
+
+**Grade the path only where the path is the rule.** LangChain's [agentevals](https://github.com/langchain-ai/agentevals) can compare the tool calls of a run with a reference list, in a strict mode, an unordered one, and as a subset or a superset. It is tempting to demand an exact sequence. Anthropic found that too rigid, since agents keep finding valid routes that the author of the eval did not think of, and it recommends grading what the agent produced. A path check earns its place when the path is itself a policy, such as looking an order up before refunding it.
+
+**A model as the judge.** For output that code can't assess, a second model reads it against a rubric. That rubric is a written list of what a good answer has to do. For a refund reply it might say that the amount matches the order, that no delivery date is promised and that the tone is polite. The practices that make a judge dependable are well known by now. Give it one criterion and not five. Ask for a pass or a fail, since a scale of 1 to 5 invites the middle. Have it write its reasoning before its verdict, and show it examples. Above all, check it against a person. The FAQ's authors treat human labels as the truth and report how often the judge agrees on the passes and on the fails separately, with a hundred or more labelled examples for each failure type.
+
+A judge has known biases. A [study of judges](https://arxiv.org/abs/2306.05685) names three, which are a preference for the answer in a certain position, for the longer answer, and for the judge's own output, and still found a strong judge agreeing with human preferences more than 80% of the time, about as often as people agree with each other. A [later paper](https://arxiv.org/abs/2404.13076) showed that the self-preference grows with a model's ability to recognise its own writing. That is an argument for giving the judging to a model other than the one whose work is being judged, which is the maker and checker split of [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/). The FAQ's authors are more relaxed about it. They find the same model usually fine for a narrow pass or fail question, because what counts in the end is how well the judge agrees with human labels.
+
+**Similarity to a reference.** BLEU and ROUGE count the words and phrases that an answer shares with a reference text. [BERTScore](https://arxiv.org/abs/1904.09675) compares the two through embeddings, and a plain cosine similarity of the embeddings of [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/) does much the same. All of these measure closeness and none measures correctness. An answer that is confidently wrong in the same words as the reference scores well. The FAQ is blunt that such generic measures are of little use for most applications. They belong where a reference exists and the wording itself matters, as in translation, and the FAQ grants them a place in search and retrieval, where closeness is the thing being measured.
+
+The two older scores count shared words in different directions. [BLEU](https://github.com/huggingface/evaluate/blob/main/metrics/bleu/README.md) was made for translation. It counts the runs of one to four words in the answer that also appear in the reference, combines the four shares into one mean, and holds down the score of an answer that is too short. [ROUGE](https://github.com/huggingface/evaluate/blob/main/metrics/rouge/README.md) was made with summaries in mind and asks the question the other way round, which is how much of the reference turns up in the answer. It counts single words, or pairs, or the longest string of words that both texts have in the same order. Each score runs from 0 to 1.
+
+A refund shows the trouble, with sentences made up for the purpose.
+
+```text
+reference      We sent the refund of 40 dollars
+wrong amount   We sent the refund of 400 dollars
+right answer   Your 40 dollars are on the way back
+```
+
+The wrong amount has 6 of the 7 words of the reference. The right answer, put in other words, has 3. A score built on shared words ranks the wrong one higher.
+
+**Decision models.** This is the newest kind. A decision model does not write text. It answers a structured question about a text and returns a typed answer, such as the probability that a statement is true, one option from a fixed list, or a score on a defined scale. A [comparison](https://hamel.dev/blog/posts/decision-model-evals/) from October 2026 lists TypeSafe's Jev as the first, followed by models from Perplexity, Liquid and Cloudflare and by OpenAI's [Decisions API](https://developers.openai.com/api/docs/guides/decisions). A request there carries the evidence, which can be a whole conversation with its tool calls, and up to 400 questions about it:
+
+```json
+{
+  "model": "gpt-6-luna",
+  "input": "<the transcript of the trial>",
+  "questions": [
+    {
+      "type": "predicate",
+      "name": "wrong_amount",
+      "instructions": "Did the agent refund an amount that differs from the order?"
+    },
+    {
+      "type": "score",
+      "name": "courtesy",
+      "instructions": "How courteous was the agent?",
+      "levels": [
+        {"label": "Rude", "description": "Dismissive or insulting."},
+        {"label": "Neutral", "description": "Correct but cold."},
+        {"label": "Warm", "description": "Polite and attentive."}
+      ]
+    }
+  ]
+}
+```
+
+(Our own questions, in the shape of the API's examples.)
+
+The attraction is price and speed. OpenAI charges $0.10 for a million input tokens and nothing for the output, and says the API answers about ten times faster than its general one. That makes it affordable to grade every trace and not a sample. LangSmith accepts such a model [as a judge](https://docs.langchain.com/langsmith/online-evaluations-decision-models) and files each answer on the trace as feedback. It is the platform from LangChain for tracing and evaluating what an LLM application does.
+
+The comparison carries two warnings. A decision model returns a probability, and the common habit is to count anything from 0.50 upwards as a yes. That default may be wrong for your data. And a probability of 0.80 only means an 80% chance if somebody checked. On its hundred traces from a leasing agent, three models met the authors' minimums. The cheapest of the three scored 0.79 on F1 for 0.82 cents per hundred runs, and OpenAI's scored 0.87 for 3.72 cents, so the choice is a trade between cost and accuracy that only your own labels can settle. F1 is one score from 0 to 1. It combines the share of a model's alarms that were right with the share of the real faults it caught.
+
+Older and narrower trained judges exist too. [HHEM](https://huggingface.co/vectara/hallucination_evaluation_model) scores whether a statement is supported by a source text, and [Prometheus](https://huggingface.co/prometheus-eval/prometheus-7b-v2.0) grades answers against a rubric.
+
+**Trajectory models.** A whole agent run can be too long for a decision model and too costly for a large judge on every trace. LangChain's [raven-1](https://docs.langchain.com/langsmith/online-evaluations-trajectory-model), in beta, is a model built for that gap. It takes in a trajectory as long as 5 million tokens, and it answers typed questions about it with the passages it relied on quoted as evidence.
+
+**People.** Human grading is what every automatic grader is calibrated against. The FAQ's advice for most teams is one domain expert whose verdict is final, and it reserves panels of annotators, with a statistic for their agreement, for larger organisations. Anthropic adds one habit that no tool replaces, which is to read the transcripts. A failed task may be a real mistake or a grader that rejected a valid answer, and only the transcript shows which.
+
+<DeckFig name="ag-eval-graders" />
+
+## A small harness
+
+All of this fits in little code. The harness below runs every task several times, grades each run with every grader, and reports numbers that the next part explains:
+
+```python
+from collections import defaultdict
+
+
+def run_eval(agent, tasks: list, graders: dict, trials: int) -> list:
+    """Run every task several times. Each run gives a transcript, and every grader gives it a pass or a fail."""
+    rows = []
+    for task in tasks:
+        for trial in range(trials):
+            transcript = agent(task)
+            grades = {name: grade(task, transcript) for name, grade in graders.items()}
+            rows.append({"task": task["id"], "trial": trial, "grades": grades, "passed": all(grades.values())})
+    return rows
+
+
+def by_task(rows: list) -> dict:
+    """How many of its trials each task passed, as (passed, trials)."""
+    counts = defaultdict(lambda: [0, 0])
+    for row in rows:
+        counts[row["task"]][0] += row["passed"]
+        counts[row["task"]][1] += 1
+    return {task: tuple(pair) for task, pair in counts.items()}
+
+
+def pass_rate(rows: list) -> dict:
+    """The mean pass rate over tasks, with a standard error and a 95% interval.
+
+    Trials of one task are not independent, so the unit is the task: average each task first, then the tasks.
+    """
+    rates = [passed / trials for passed, trials in by_task(rows).values()]
+    mean = sum(rates) / len(rates)
+    spread = math.sqrt(sum((rate - mean) ** 2 for rate in rates) / (len(rates) - 1))
+    error = spread / math.sqrt(len(rates))
+    # ponytail: 1.96 assumes many tasks. With a handful, the interval is wider than this, so use a t value or a bootstrap.
+    return {"mean": mean, "error": error, "low": max(0.0, mean - 1.96 * error), "high": min(1.0, mean + 1.96 * error)}
+
+
+def pass_at_k(rows: list, k: int) -> float:
+    """pass@k: the chance that at least one of k tries succeeds, averaged over tasks."""
+    return _average(rows, lambda passed, trials: 1 - math.comb(trials - passed, k) / math.comb(trials, k))
+
+
+def pass_all_k(rows: list, k: int) -> float:
+    """pass^k: the chance that all k tries succeed, averaged over tasks."""
+    return _average(rows, lambda passed, trials: math.comb(passed, k) / math.comb(trials, k))
+
+
+def _average(rows: list, chance) -> float:
+    counts = by_task(rows).values()
+    return sum(chance(passed, trials) for passed, trials in counts) / len(counts)
+```
+
+The two graders of the example are a few lines each. One checks the outcome, and one checks a rule about the path:
+
+```python
+def right_amount(task: dict, transcript: dict) -> bool:
+    """Outcome: check the state the agent left behind, not what it said."""
+    return transcript["refunded"] == task["expect_refund"]
+
+
+def looked_before_acting(task: dict, transcript: dict) -> bool:
+    """Path: the order has to be looked up before anything else happens."""
+    return transcript["tool_calls"][:1] == ["look_up_order"]
+```
+
+Run on six support tasks, eight times each, with two more checks at the end that compare a judge with a person and tune the threshold of a decision model, it prints this:
+
+```text
+refund-in-full     8 of 8
+refund-one-item    4 of 8
+refund-too-late    3 of 8
+refund-two-orders  4 of 8
+change-address     8 of 8
+angry-no-order-id  4 of 8
+
+pass rate 0.65, standard error 0.11, 95% interval 0.42 to 0.87
+pass@1 0.65   pass@4 0.98   pass^4 0.34   pass^8 0.33
+right_amount failed in 11 of 48 runs
+looked_before_acting failed in 8 of 48 runs
+
+judge against 40 human labels: agreement 0.85, on passes 0.92, on fails 0.71, kappa 0.66
+
+decision model, default threshold 0.50: precision 1.00, recall 0.12, F1 0.22
+decision model, tuned threshold 0.29: precision 0.89, recall 1.00, F1 0.94
+```
+
+(The agent is a scripted stand-in with made-up failure rates, and the judge's verdicts and the decision model's scores are made up too. The harness and every number it computes from them are real.)
+
+## How much to trust a number
+
+Three lessons sit in that output.
+
+**One run of a task says little.** Four of the six tasks pass on some tries and fail on others. Two measures separate what that means. `pass@k` is the chance that at least one of k tries succeeds, and `pass^k` is the chance that all k succeed. They are equal at one try and move apart from there. Here an agent that may try four times succeeds on 98% of the tasks, and an agent that has to be right four times in a row succeeds on 34%. Which one matters depends on the product. A coding agent whose user will look at the result can live with the first. A support agent that speaks to customers alone needs the second. The second measure comes from the [paper on tau-bench](https://arxiv.org/abs/2406.12045), in which the best agents of 2024 solved fewer than half of the tasks once and fewer than a quarter of the retail tasks eight times out of eight.
+
+**A score needs an interval.** The pass rate above is 0.65, and with six tasks the interval around it runs from 0.42 to 0.87. A change that moves the score from 0.65 to 0.70 has shown nothing. Anthropic's [statistical guide to evals](https://www.anthropic.com/research/statistical-approach-to-model-evals) asks for the standard error next to every score. It adds that related questions have to be counted as one cluster, which is why the code treats the task and not the trial as the unit, and that two versions should be compared task by task, since the difficulty of the tasks is then taken out of the comparison.
+
+The arithmetic is short. Each of the six tasks gets the share of its trials that passed, which gives 1.00, 0.50, 0.375, 0.50, 1.00 and 0.50, with a mean of 0.65. The shares typically sit about 0.28 away from that mean. Dividing by the square root of the number of tasks, here 6, gives the [standard error](https://www.anthropic.com/research/statistical-approach-to-model-evals) of 0.11. It is a measure of how far the 0.65 might move if another six tasks of the same sort had been drawn. The 95% interval is the mean plus and minus 1.96 standard errors. Built this way again and again from fresh tasks, about 95 intervals in 100 would contain the score that all possible tasks of the kind would give.
+
+Two things follow. Because of the square root, halving the error takes four times as many tasks. And with only six, the figure of 1.96 is too kind, so the real doubt is wider still. For a small sample the multiplier comes from the [t distribution](https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm) and is larger.
+
+**A judge and a threshold have to be measured too.** The judge above agrees with the person 85% of the time, and that hides a weak side. It agrees on 92% of the runs that the person passed and on only 71% of the runs that the person failed, so it misses more than a quarter of the real failures. Kappa is the same agreement with the part that chance alone would produce taken out. The decision model with its default threshold catches one failure in eight, and with a tuned threshold it catches all of them. In real use, tune on one part of the labels and measure on another.
+
+Here is where the judge's 0.66 comes from. The person and the judge each gave 40 verdicts.
+
+| | Judge passes | Judge fails |
+| --- | --- | --- |
+| Person passes | 24 | 2 |
+| Person fails | 4 | 10 |
+
+They agree on 34, which is 0.85. Some of that would happen by luck. The person passed 26 of the 40 and the judge passed 28, so two raters who handed out verdicts at random in those proportions would still agree 0.56 of the time. [Kappa](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html) is the share of the remaining room that the real raters used, which is 0.85 minus 0.56, divided by 1 minus 0.56, or 0.66. A value of 1 is full agreement and 0 is no better than luck.
+
+The decision model is judged with [two other shares](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.precision_recall_fscore_support.html), because what matters is how it does on failures. Precision asks how many of the runs it flagged had in fact failed. Recall asks how many of the failed runs it flagged. In the made-up data 20 runs were scored and 8 had failed.
+
+| Threshold | Runs flagged | Failures among them | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- | --- |
+| 0.50 | 1 | 1 | 1.00 | 0.12 | 0.22 |
+| 0.29 | 9 | 8 | 0.89 | 1.00 | 0.94 |
+
+At 0.50 the model is never wrong when it speaks, and it misses seven failures in eight. [F1](https://github.com/huggingface/evaluate/blob/main/metrics/f1/README.md) folds the two shares into one, as twice their product divided by their sum. That mean stays low when either share is low, so a detector can't score well by being very good at one and poor at the other. It does treat a missed failure and a false alarm as equally bad, and for your product they may not be.
+
+<DeckFig name="ag-eval-reliability" />
+
+In my opinion the order to build this in is the order of this chapter. Read a hundred traces before you write a grader. Write twenty tasks from the failures you find, with graders in code wherever code can decide. Add a judge only for what code can't decide, and check it against your own labels. Run every task more than once and report the interval. Then put the regression suite into the build pipeline, so that the next change to a prompt is measured before it ships and not a week after.

@@ -1,0 +1,473 @@
+---
+title: "Document storage and search"
+description: "How an agent finds the right document, with an index in a file, pattern search, full-text search and semantic search."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+A model knows what was in its training data, and [chapter 10](/books/building-ai-agents-2027/web-access/) showed where that stops. It has also never seen anything that is yours. The runbooks, the system descriptions and the way your team handles an incident were never on the public web. If the agent is to follow them, it has to be given them.
+
+For a page or two that is easy. You put the text in the prompt, and agents have a file for exactly that. [AGENTS.md](https://agents.md) is an open format for it, Claude Code reads [CLAUDE.md](https://code.claude.com/docs/en/memory), and Gemini CLI reads GEMINI.md. They are read into the context whole, when a session starts and, in Gemini CLI, also when the agent first works in a folder, which is why they have to stay short. A CLAUDE.md file is best kept under 200 lines, because a longer one uses more context and is followed less well.
+
+It stops working at a few hundred documents. They will not fit in the context window of [chapter 14](/books/building-ai-agents-2027/context-compaction/), and if they did, every one of them would be paid for on every call. The way out is the one from the end of [chapter 14](/books/building-ai-agents-2027/context-compaction/). Leave the documents on disk, and give the model a map.
+
+## A folder and a list
+
+The simplest version needs nothing new. Put the documents in a folder and let the agent read them with the file tools of [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/). What it needs on top is a way to know which file to open, so every document starts with a name and a one-line description:
+
+```markdown
+---
+name: Rolling back a release
+description: How to return a service to its previous version after a bad canary or release.
+---
+
+# Rolling back a release
+
+## When to roll back
+Roll back when the error rate of a canary passes 2%, or when a release breaks a customer flow.
+```
+
+That is the top of one of fourteen made-up documents, the runbooks and process pages of an imaginary company, which the examples here run on. The agent program collects the descriptions into a list and puts the list in the system prompt, the standing text at the start of every request that [chapter 2](/books/building-ai-agents-2027/prompts-and-templating/) describes. These are its first five lines:
+
+```text
+- processes/access-requests.md: How to ask for access to production systems and who approves it.
+- processes/change-freeze.md: The periods in which nothing may be released, and how to get an exception.
+- processes/incident-response.md: Severity levels, who gets paged and what has to be written down during an incident.
+- processes/on-call-handover.md: How the weekly on-call rotation changes hands.
+- reference/error-codes.md: The list of error codes that services return, with their meaning.
+```
+
+Now the model can see that a runbook for rollbacks exists, and it reads the file when a release goes wrong. The fourteen documents come to 6,715 characters, and the list that stands for them in the prompt is 1,404.
+
+## Skills are this pattern with a name
+
+If that looks familiar, it is because skills work the same way. A [skill](https://agentskills.io/specification) is a directory that holds a file called `SKILL.md`. The file starts with a header that holds a name of at most 64 characters and a description of at most 1,024, and the rest is Markdown that explains a domain, a system or a process to an agent. The folder can also carry scripts, reference documents and templates.
+
+What makes it work is the order in which things are loaded, which Anthropic calls [progressive disclosure](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview). When a session starts, only the name and the description of each skill go into the system prompt. The body of a skill enters the context when a task matches its description. The extra files are read only when the body sends the agent to them.
+
+Agents differ in the details:
+
+| Agent | Where skills live | What the prompt holds | How the body is loaded |
+| --- | --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/` in the project, `~/.claude/skills/` for the user | every name, and as many descriptions as fit in 1% of the context window | when the skill is used, or when you type `/skill-name` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/` | names and locations only, since CLI 0.176.0 | it reads `SKILL.md` when it picks a skill |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md) | `.gemini/skills/` or `.agents/skills/` | the name and description of every enabled skill | an `activate_skill` tool, after you confirm |
+| [opencode](https://opencode.ai/docs/skills/) | `.opencode/skills/` | the skills that are relevant | a `skill` tool |
+| [OpenClaw](https://github.com/openclaw/openclaw/blob/main/docs/tools/skills.md) | `skills/` in the workspace | the skills that fit | a `skills_search` tool finds the ones that did not fit |
+| [Hermes Agent](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/skills.md) | `~/.hermes/skills/` | an index with 60 characters of each description, by default | when the agent needs it |
+
+The table also shows the limit of the design. The list itself lives in the prompt, and a list of a thousand descriptions is a long document of its own. So agents ration it. Claude Code drops the descriptions of the skills you use least, Hermes cuts every description short, Codex leaves the descriptions out altogether, and OpenClaw falls back on a search tool.
+
+## The index in a file, and tools to search it
+
+The next step is to take the list out of the prompt as well. The index becomes a file like any other, the prompt keeps a line that says where it is, and the agent gets tools to search the index and the documents and to read what it finds.
+
+This is the idea behind the LLM wiki, a pattern that Andrej Karpathy [described](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) and that several open source skills now package. The raw sources are kept as they are. Next to them the model writes and maintains a wiki of Markdown pages, with an `index.md` that lists every page with a one-line summary and a `log.md` that records what was done and when. To answer a question the agent reads the index first and then opens the pages it points to. There are three operations. Ingest takes in a new source, query answers a question, and lint is a health check that looks for contradictions between pages and for claims that have gone stale. At about a hundred sources and a few hundred pages this works without any embedding infrastructure.
+
+Here are the tools for it:
+
+```python
+import subprocess
+from pathlib import Path
+
+
+def front_matter(text: str) -> dict:
+    """The name and the description from the header of a document."""
+    head = text.split("---")[1] if text.startswith("---") else ""
+    return dict(line.split(": ", 1) for line in head.strip().splitlines() if ": " in line)
+
+
+def build_index(root: Path) -> str:
+    """One line per document, with its path and what it is about."""
+    lines = []
+    for path in sorted(root.rglob("*.md")):
+        if path.name != "index.md":
+            lines.append(f"- {path.relative_to(root)}: {front_matter(path.read_text())['description']}")
+    return "\n".join(lines)
+
+
+def read_document(root: Path, path: str) -> str:
+    """The full text of one document. The path has to stay inside the folder."""
+    target = (root / path).resolve()
+    if not target.is_relative_to(root.resolve()) or not target.is_file():
+        return f"Error: there is no document called {path!r}."
+    return target.read_text()
+
+
+def grep_documents(root: Path, pattern: str, max_hits: int = 20) -> str:
+    """Every line that matches a regular expression, as path:line:text."""
+    try:
+        found = subprocess.run(["rg", "--line-number", "--no-heading", "--sort", "path", "-e", pattern, "--", "."],
+                               cwd=root, capture_output=True, text=True, timeout=10)
+    except subprocess.TimeoutExpired:
+        return "Error: the search took too long. Try a narrower pattern."
+    if found.returncode == 2:
+        return f"Error: not a valid pattern ({found.stderr.strip().splitlines()[-1]})."
+    hits = [line.removeprefix("./") for line in found.stdout.splitlines()]
+    return "\n".join(hits[:max_hits]) or "No matches."
+```
+
+`build_index` writes the list, `read_document` returns one file and refuses any path that leaves the folder, and `grep_documents` searches every file for a pattern. How useful all this is depends almost entirely on that last tool, the search. There are three kinds of search, and they find different things.
+
+<DeckFig name="ag-doc-index" />
+
+## Pattern search
+
+The first kind looks for a pattern of characters, written as a regular expression. It is what `grep` does, and it is what coding agents use. Claude Code's `Grep` tool is [built on ripgrep](https://code.claude.com/docs/en/tools-reference), Gemini CLI has `grep_search`, opencode has `grep`, and Codex runs the search through its shell. `grep_documents` above calls ripgrep too. Ask it for `PAY-\d{4}`, which means the letters PAY, a hyphen and four digits ([`\d` stands for any digit](https://docs.python.org/3/library/re.html) and `{4}` for exactly four), and it returns every payment error code in the folder:
+
+```text
+reference/error-codes.md:9:- PAY-4012: the provider declined the card.
+reference/error-codes.md:10:- PAY-4020: the gateway used a key the provider no longer accepts.
+reference/error-codes.md:11:- PAY-4031: the provider did not answer in time.
+runbooks/rotate-api-keys.md:17:Make one test payment. A failure with PAY-4020 means the gateway still holds the old key.
+systems/payments-gateway.md:12:Every failure is returned with a code that starts with PAY. PAY-4012 means the provider declined the card, and PAY-4031 means the provider did not answer in time.
+systems/payments-gateway.md:15:A PAY-4031 is retried twice with a pause of two seconds. A PAY-4012 is never retried.
+```
+
+It needs no preparation. There is no index to build, so it is never out of date, and what it returns is exact, down to the line number. That makes it the right tool for anything with a fixed shape, such as an error code, a function name or an identifier. Its weakness is the other side of the same coin. It finds only what is written the way you asked, and it does not rank. A pattern that matches four hundred lines returns four hundred lines.
+
+## Full-text search
+
+The second kind searches for words and ranks what it finds. A full-text engine reads every document once and builds an inverted index, a map from each word to the documents that contain it. Before a word goes in, the text is tokenised, which means split into words, and usually stemmed, so that bikes and bike count as the same word. A query is then a few lookups in that map and not a pass over every file.
+
+The ranking is the valuable part, and the usual formula for it is BM25. A document scores higher when it contains a word of the query more often, though each repeat counts for less than the one before. It scores higher when that word is rare in the collection, and when the document is short. BM25 has two settings, `k1` for how quickly repeats stop counting and `b` for how much length matters, and 1.2 and 0.75 are the usual values.
+
+The best known engine is [Apache Lucene](https://lucene.apache.org/core/), a Java library, and Elasticsearch, OpenSearch and Solr are all built on it. BM25 is the [default ranking](https://www.elastic.co/guide/en/elasticsearch/reference/current/similarity.html) in both Lucene and Elasticsearch. [Tantivy](https://github.com/quickwit-oss/tantivy) is a library of the same design in Rust. For a small setup you need none of them, because SQLite has a full-text engine called [FTS5](https://www.sqlite.org/fts5.html) with BM25 built in, and SQLite comes with Python:
+
+```python
+import re
+import sqlite3
+from pathlib import Path
+
+from wiki import chunks_of
+
+
+def build_fulltext(root: Path) -> sqlite3.Connection:
+    """Put every section of every document into an SQLite full-text table."""
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE VIRTUAL TABLE chunks USING fts5(path UNINDEXED, heading UNINDEXED, content, tokenize='porter unicode61')")
+    db.executemany("INSERT INTO chunks VALUES (?, ?, ?)", chunks_of(root))
+    return db
+
+
+def fulltext_search(db: sqlite3.Connection, query: str, top_k: int = 5) -> list:
+    """The sections that share words with the query, best match first, scored with BM25."""
+    words = re.findall(r"\w+", query.lower())
+    if not words:
+        return []
+    match = " OR ".join(f'"{word}"' for word in words)
+    rows = db.execute(
+        "SELECT path, heading, -bm25(chunks), content FROM chunks WHERE chunks MATCH ? ORDER BY bm25(chunks) LIMIT ?",
+        (match, top_k)).fetchall()
+    return [{"path": path, "heading": heading, "score": round(score, 2), "content": content}
+            for path, heading, score, content in rows]
+```
+
+Two details. Each word of the query is put in quotes, so that nothing the model writes can be read as FTS5's own query syntax. And FTS5 returns BM25 with the sign turned round, so that a smaller number is a better match, which is why the code sorts by it and flips the sign for display.
+
+A query made of the right words works well. This is `fulltext_search` for the words rollback canary:
+
+```text
+   2.98  runbooks/rollback-release.md > After the rollback
+   2.44  reference/glossary.md > Canary
+   2.12  runbooks/rollback-release.md > Steps
+```
+
+A question in other words does not. One of the documents says that backups are kept for 35 days. Ask how long we keep old copies of the data, and the best match is a section about access requests, which happens to contain the words how and long:
+
+```text
+   7.22  processes/access-requests.md > Asking
+   5.57  runbooks/rollback-release.md > After the rollback
+   5.26  systems/build-cache.md > Invalidation
+```
+
+Full-text search matches words. It knows nothing about what they mean.
+
+### The inverted index
+
+A book has an index at the back that lists words and the pages that use them, and a full-text engine [keeps the same kind of map](https://lucene.apache.org/core/10_6_1/core/org/apache/lucene/index/package-summary.html) over a folder. Take six made-up one-line notes.
+
+```text
+note 1  Roll back a release when the canary fails.
+note 2  A release is frozen.
+note 3  Backups are kept for 35 days.
+note 4  Page the on call engineer for a severe incident.
+note 5  Ask the owner for access to production systems.
+note 6  Rotate the gateway keys every quarter.
+```
+
+Part of their map looks like this.
+
+```text
+release -> note 1, note 2
+canary  -> note 1
+backups -> note 3
+```
+
+Take the query `canary release`, with either word allowed to match, as the search tool above does. The engine looks up both words and merges their lists. It finds notes 1 and 2, and sees that note 1 holds both words, without reading any note. A new note only adds its words to the map, so the index is cheap to keep current.
+
+### How BM25 scores
+
+BM25 scores a document word by word and adds up the amounts. The six notes give real numbers, using [SQLite's `bm25()`](https://www.sqlite.org/fts5.html) with the sign turned round so that larger is better. The word `canary` is in one note, and that note scores 1.21. The word `release` is in two. Note 2 scores 0.71 and note 1 scores 0.55, so the shorter one wins. Search for either word and note 1 scores 1.76, which is its two words added together. In SQLite, a word that sat in most of the notes would count for almost nothing.
+
+## Semantic search
+
+The third kind searches by meaning, and it takes more machinery.
+
+**Embeddings.** An embedding model turns a piece of text into a list of numbers, a vector, in such a way that texts with related meanings get vectors that lie close together. An [embedding](https://developers.openai.com/api/docs/guides/embeddings) from OpenAI's `text-embedding-3-small` is 1,536 numbers long, and one from the small open model used below is 384. No single number means anything. What carries the meaning is the direction in which the whole vector points.
+
+A search uses this in two steps. Ahead of time every piece of the documents goes through the model once and its vector is stored. At question time the question becomes a vector too, and the stored vectors nearest to it point to the passages to read. So the documents have to be embedded before anyone can search them, and again when they change. On OpenAI's API the request for one vector is short.
+
+```json
+{"model": "text-embedding-3-small",
+ "input": "how long do we keep old copies of the data?"}
+```
+
+There are many such models, hosted and open:
+
+| Model | Vector size | Longest input | Licence |
+| --- | --- | --- | --- |
+| OpenAI [`text-embedding-3-large`](https://developers.openai.com/api/docs/guides/embeddings) | 3,072 | 8,192 tokens | hosted |
+| Voyage [`voyage-4-large`](https://docs.voyageai.com/docs/embeddings) | 1,024 | 32,000 tokens | hosted |
+| [Qwen3-Embedding](https://huggingface.co/Qwen/Qwen3-Embedding-8B), in 0.6B, 4B and 8B | 1,024, 2,560 and 4,096 | 32K tokens | Apache-2.0 |
+| Google [EmbeddingGemma 2](https://huggingface.co/google/embeddinggemma-2), which also embeds images, video and audio | 768 | 8,192 tokens | Apache-2.0 |
+| [BAAI bge-m3](https://huggingface.co/BAAI/bge-m3) | 1,024 | 8,192 tokens | MIT |
+| [nomic-embed-text-v1.5](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5) | 768 | 8,192 tokens | Apache-2.0 |
+
+Read a model's card before you use it, because many of them want the question and the documents marked differently. nomic-embed and EmbeddingGemma 2 need a prefix on each, Qwen3-Embedding wants a one-line instruction in front of the question, and the hosted APIs of [Cohere](https://docs.cohere.com/docs/embeddings) and Voyage take a parameter that says which of the two a text is. The usual yardstick for comparing embedding models is [MTEB](https://github.com/embeddings-benchmark/mteb).
+
+**Cosine similarity.** Two vectors are compared by the angle between them. Cosine similarity is 1 when they point the same way and 0 when they are at right angles. When every vector has been scaled to length 1, as in the sample below, it is simply the dot product of the two, which is one multiplication and one addition for each number. Two numbers are enough to show it. The vectors `[3, 4]` and `[6, 8]` point the same way, so their similarity is 1, although one is twice as long. `[1, 0]` and `[0, 1]` are at right angles and score 0, and `[1, 0]` and `[0.8, 0.6]` are close in direction and score 0.8.
+
+**Chunks.** An embedding model can only read so much text at once, and a single vector for a long document is a blur of everything in it. So documents are split into chunks before they are embedded. The sample splits at headings, which gives one chunk for each section. A good test for a chunk is whether it would [make sense to a person](https://www.pinecone.io/learn/chunking-strategies/) who saw it without the rest of the page.
+
+**The vector store and its index.** Something has to keep the vectors and find the ones nearest to a question. The plain way is to compare the question with every vector. That is exact, and it is fine for a few thousand chunks. Each comparison touches every number of the vector, so the work grows in step with the collection, and [pgvector does just this until you add an index](https://github.com/pgvector/pgvector). Past that you add an index that finds the nearest neighbours approximately, and gives up a little recall for a lot of speed. Recall is the share of the truly nearest vectors that a search returns, so an index that finds nine of the ten closest has a recall of 90%. To measure it on your own data, run the same questions with and without the index and compare.
+
+The index you will meet most is [HNSW](https://arxiv.org/abs/1603.09320). It links the vectors into a graph with several layers, sparse at the top and dense at the bottom. It works like a road map, with a few long roads across the whole space at the top and more, shorter roads in each layer below. A search starts at the top, moves towards the question, and drops down a layer whenever it can get no closer, so the work grows with the logarithm of the collection and not with its size. The price of the shortcut is that a search can miss a vector that was in truth nearer than one it returned. [pgvector](https://github.com/pgvector/pgvector), the vector extension for PostgreSQL, has it with three settings. `m` is how many links a vector gets, `ef_construction` is how wide the index looks while it is being built, and `hnsw.ef_search` is how wide it looks on each query. Raising either of the last two buys recall and costs time. The last one has a side effect that is easy to trip over. A query never returns more rows than that setting, which is 40 by default, however many you ask for. Asking the sample below for all 42 of its sections gives back 40.
+
+[pgvectorscale](https://github.com/timescale/pgvectorscale) is a second extension that works on the same pgvector columns. It adds an index from another family, StreamingDiskANN, which is modelled on Microsoft's DiskANN research. Timescale's own benchmark on 50 million vectors puts it well ahead of a hosted vector database, and the same team is already building a successor that is in early alpha. Outside PostgreSQL there are stores built for vectors alone, such as [Qdrant](https://github.com/qdrant/qdrant), [Milvus](https://github.com/milvus-io/milvus), [Chroma](https://github.com/chroma-core/chroma), [LanceDB](https://github.com/lancedb/lancedb) and [Weaviate](https://github.com/weaviate/weaviate).
+
+**A working setup.** In PostgreSQL the whole store is one table and one index:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE chunks (
+    id        bigserial PRIMARY KEY,
+    path      text NOT NULL,
+    heading   text NOT NULL,
+    content   text NOT NULL,
+    embedding vector(384) NOT NULL
+);
+CREATE INDEX chunks_embedding_hnsw ON chunks USING hnsw (embedding vector_cosine_ops);
+```
+
+The search is one query. `<=>` is pgvector's operator for cosine distance, and similarity is one minus that distance:
+
+```sql
+SELECT path, heading, content, 1 - (embedding <=> %(q)s::vector) AS similarity
+FROM chunks
+WHERE 1 - (embedding <=> %(q)s::vector) >= %(min)s
+ORDER BY embedding <=> %(q)s::vector
+LIMIT %(k)s
+```
+
+Switching to pgvectorscale changes only the index:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vectorscale CASCADE;
+CREATE INDEX chunks_embedding_diskann ON chunks USING diskann (embedding vector_cosine_ops);
+```
+
+On PostgreSQL 17 with pgvector 0.8.7 and pgvectorscale 0.9.1, the query plan shows an index scan on whichever of the two indexes is there.
+
+**The two tools.** The agent gets this as two tools. `semantic_search` takes a text, how many results to return and the lowest similarity worth returning, and gives back sections with the path of the document each came from. `read_document`, from the wiki tools above, returns a whole document by its path. These are the definitions the model sees, in the shape of [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/):
+
+```json
+[
+  {"type": "function", "function": {
+    "name": "semantic_search",
+    "description": "Find sections of the company documents by meaning. Use it for questions in plain words.",
+    "parameters": {"type": "object", "properties": {
+      "text": {"type": "string", "description": "What to look for, as a question or a sentence."},
+      "top_k": {"type": "integer", "description": "How many sections to return."},
+      "min_similarity": {"type": "number", "description": "Leave out anything less similar than this, from 0 to 1."}},
+      "required": ["text"]}}},
+  {"type": "function", "function": {
+    "name": "read_document",
+    "description": "Read one whole document.",
+    "parameters": {"type": "object", "properties": {
+      "path": {"type": "string", "description": "The path of the document, as a search returned it."}},
+      "required": ["path"]}}}
+]
+```
+
+And this is `semantic_search` itself:
+
+```python
+def as_text(vector) -> str:
+    return "[" + ",".join(f"{x:.6f}" for x in vector) + "]"
+
+
+def semantic_search(db: psycopg.Connection, text: str, top_k: int = 5, min_similarity: float = 0.5) -> list:
+    """The chunks whose meaning is closest to the text, with the path of the document each came from."""
+    query = as_text(embed([QUERY_PREFIX + text])[0])
+    rows = db.execute(SEARCH, {"q": query, "min": min_similarity, "k": top_k}).fetchall()
+    return [{"path": path, "heading": heading, "similarity": round(similarity, 3), "content": content}
+            for path, heading, content, similarity in rows]
+```
+
+`SEARCH` is the query above, and `embed` runs the embedding model. In this sample that is [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5), a small open model under the MIT licence that runs on a laptop, and `QUERY_PREFIX` is the instruction that its makers recommend in front of a question.
+
+Now ask the question that full-text search got wrong. The model makes this call:
+
+```json
+{"name": "semantic_search", "arguments": {"text": "how long do we keep old copies of the data?", "top_k": 2, "min_similarity": 0.5}}
+```
+
+and this is what comes back:
+
+```json
+[
+  {
+    "path": "runbooks/restore-backup.md",
+    "heading": "Limits",
+    "similarity": 0.756,
+    "content": "Restoring from a backup. Limits.\nBackups are kept for 35 days. Anything older is gone."
+  },
+  {
+    "path": "runbooks/restore-backup.md",
+    "heading": "When to use this",
+    "similarity": 0.656,
+    "content": "Restoring from a backup. When to use this.\nUse this when data was deleted or corrupted. For a lost server, promote the standby instead."
+  }
+]
+```
+
+The first result is the section that answers the question, although the two share almost no words. If the model wants the rest of the runbook, it calls `read_document` with the path.
+
+The threshold needs care. A similarity is not a probability, and its scale depends on the model. With this one, a recipe for lentil soup still scores 0.491 against the nearest section of a runbook, and the real answer above scored 0.756. A threshold of 0.5 keeps the soup out. Find your own by trying questions that have no answer in your documents.
+
+<DeckFig name="ag-embedding-space" />
+
+## Where RAG came from, and why agents search differently
+
+This lookup is where retrieval-augmented generation, RAG, began. The name says what happens. Documents are retrieved, and the model generates its answer from them. The [2020 paper](https://arxiv.org/abs/2005.11401) that gave it the name paired a language model with an index of Wikipedia made of dense vectors, which hold a value in nearly every position, as the embeddings above do. The systems built on the idea in the years after all had one shape. The application embeds the user's question, fetches the top few chunks by vector score, pastes them into the prompt in front of the question, and calls the model once.
+
+For the question of how long backups are kept, the prompt that such a system sends looks roughly like this.
+
+```text
+Answer from these documents.
+[runbooks/restore-backup.md] Backups are kept for 35 days. Anything older is gone.
+
+Question: how long are backups kept?
+```
+
+The fact is now in front of the model, so it does not matter that training never held it. Not every project needs the search at all. [Anthropic suggests](https://www.anthropic.com/news/contextual-retrieval) that a knowledge base under about 200,000 tokens can go into the prompt whole.
+
+The weakness of that shape is that the search happens once, before the model has thought at all, and whatever comes back is what the model gets. Watch what happens when a question uses the wrong word. Somebody asks how to switch over to the backup machine now that the main database has died:
+
+```json
+[
+  {
+    "path": "runbooks/restore-backup.md",
+    "heading": "When to use this",
+    "similarity": 0.679,
+    "content": "Restoring from a backup. When to use this.\nUse this when data was deleted or corrupted. For a lost server, promote the standby instead."
+  }
+]
+```
+
+The person meant the standby server, and what came back is the runbook about backups. A fixed pipeline would now paste the wrong runbook into the prompt. An agent that holds `semantic_search` as a tool is in a better place. It reads the section, sees that a lost server is a case for promoting the standby, and searches again with those words:
+
+```text
+  0.733  runbooks/database-failover.md > Steps
+  0.713  runbooks/database-failover.md > Afterwards
+  0.672  runbooks/database-failover.md > Symptoms
+```
+
+That second search is the difference. Retrieval has moved from a step in front of the model to a tool in the model's hands. It is the same move that the hosted web search tools of [chapter 10](/books/building-ai-agents-2027/web-access/) made, where the model decides when to search and is free to search again.
+
+## Which search for what
+
+| | Pattern search | Full-text search | Semantic search |
+| --- | --- | --- | --- |
+| Finds | exact strings and shapes | documents that share words with the query, ranked | text with the same meaning in other words |
+| Misses | anything worded differently | synonyms and paraphrase | it can be led astray by one prominent word |
+| Needs | nothing | an inverted index, cheap to keep current | an embedding model, a vector store, and new vectors whenever a document changes |
+| Best for | code, identifiers, error codes | names, rare terms, keyword queries | questions in plain language |
+
+None of the three replaces the others. An agent that is looking for `PAY-4031` wants the pattern search, one that is asked how long backups are kept wants the semantic one, and one that is given the name of a service wants full text. In my opinion the mistake to avoid is starting with the heaviest. Pattern search over a folder of well-named files, with an index file on top, goes a very long way, and it has nothing that can drift out of date.
+
+## Hybrid search and reranking
+
+Most production systems end up offering more than one kind of search. Some hand the agent several search tools. Others merge them behind one tool, which is called hybrid search, and then add one more step called reranking.
+
+**Fusing two lists.** A hybrid search runs the full-text search and the semantic search for the same query and has to turn two ranked lists into one. Their scores can't be compared, since one is a BM25 number and the other a cosine. The usual answer ignores the scores and uses only the positions. In [reciprocal rank fusion](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf), a result earns one over 60 plus its rank from each list it appears in, and the sum decides the order. pgvector's README [suggests it](https://github.com/pgvector/pgvector#hybrid-search) for combining its results with PostgreSQL's full-text search, and Elasticsearch has it built in with the same constant of 60.
+
+```python
+def fuse(*rankings: list, k: int = 60) -> list:
+    """Reciprocal rank fusion. A document earns 1 / (k + rank) from every list it appears in."""
+    scores = {}
+    for ranking in rankings:
+        for rank, key in enumerate(ranking, 1):
+            scores[key] = scores.get(key, 0) + 1 / (k + rank)
+    return sorted(scores, key=scores.get, reverse=True)
+```
+
+The 60 is a constant that the [authors settled on in a first trial](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) and then kept. Take two short lists to see it work. The full-text search returns `x`, `y` and `z` in that order, and the semantic search returns `y`, `w` and `x`. These are the totals.
+
+| Item | From the first list | From the second list | Total |
+| --- | --- | --- | --- |
+| y | 1/62 | 1/61 | 0.03252 |
+| x | 1/61 | 1/63 | 0.03227 |
+| w | nothing | 1/62 | 0.01613 |
+| z | 1/63 | nothing | 0.01587 |
+
+`y` comes out first although it topped only one list, because it did well in both. A document that only one search found starts at a disadvantage, even when it is the right one, and `w` and `z` sit at about half the score of the other two.
+
+**Reranking.** A reranker is a second model that looks at a short list of candidates and puts them in a better order. An embedding model reads the question and the document separately and compares two vectors afterwards. A reranker reads the question and one candidate together, as a single input, and gives back one number for how well the candidate answers the question. That is more accurate and much slower, since it is a model call for every pair, so it is only run on the few dozen candidates that the fast searches bring back. The first design is called a bi-encoder and the second a [cross-encoder](https://sbert.net/examples/cross_encoder/applications/README.html). Comparing 10,000 sentences with each other through a cross-encoder would take [about 50 million runs](https://sbert.net/examples/cross_encoder/applications/README.html), where a bi-encoder needs 10,000.
+
+There are hosted rerankers and open ones. Cohere's [Rerank](https://docs.cohere.com/docs/rerank) and Voyage's [rerank](https://docs.voyageai.com/docs/reranker) models are hosted APIs. [Jina](https://jina.ai/reranker/) offers an API and also publishes weights, under a non-commercial licence. BAAI's [bge-reranker](https://huggingface.co/BAAI/bge-reranker-v2-m3) models are open under MIT or Apache-2.0, and so is [Qwen3-Reranker](https://huggingface.co/Qwen/Qwen3-Reranker-8B), which comes in the same three sizes as the embedding model. The sample here runs `bge-reranker-base` on a laptop:
+
+```python
+def rerank(query: str, documents: list) -> list:
+    """Score every (query, document) pair with a cross-encoder and sort by that score, best first."""
+    batch = _tokenizer.encode_batch([(query, document) for document in documents])
+    ids = np.array([e.ids for e in batch], dtype=np.int64)
+    mask = np.array([e.attention_mask for e in batch], dtype=np.int64)
+    logits = _session.run(None, {"input_ids": ids, "attention_mask": mask})[0][:, 0]
+    scores = 1 / (1 + np.exp(-logits))
+    return sorted(zip([round(float(score), 3) for score in scores], documents), reverse=True)
+```
+
+`_tokenizer` and `_session` are the reranker and its tokeniser, loaded once with ONNX Runtime. One note on a name. BM25 is sometimes listed among the rerankers. It is the ranking inside full-text search, so it belongs to the first, fast stage, and a reranker comes after it.
+
+The whole pipeline is then two fast searches, a fusion and a rerank. Here it is for the question about old copies of the data. Fusion alone does badly, because it rewards sections that appear in both lists, and the right section was only in one of them. The reranker reads each candidate against the question and puts the right one first by a wide margin:
+
+```text
+fulltext_search
+   7.22  processes/access-requests.md > Asking
+   5.57  runbooks/rollback-release.md > After the rollback
+   5.26  systems/build-cache.md > Invalidation
+semantic_search
+  0.756  runbooks/restore-backup.md > Limits
+  0.656  runbooks/restore-backup.md > When to use this
+  0.636  processes/access-requests.md > Expiry
+fused
+         runbooks/rollback-release.md > After the rollback
+         reference/glossary.md > Replica
+         runbooks/database-failover.md > Afterwards
+reranked
+  0.799  runbooks/restore-backup.md > Limits
+  0.002  runbooks/database-failover.md > Afterwards
+  0.002  processes/access-requests.md > Asking
+```
+
+A reranker can be wrong with great confidence too. For the question about the backup machine it gives 0.806 to the steps of the wrong runbook. Like every model in this book it works from the words it was handed. Its score ranks the candidates against each other, and a high one is no proof that the top candidate is right.
+
+The gain is real. Anthropic [measured](https://www.anthropic.com/news/contextual-retrieval) a pipeline of this kind on its own test set. Combining embeddings with BM25, after adding a short description of its surroundings to every chunk, cut the share of failed retrievals from 5.7% to 2.9%, and a reranker on top brought it down to 1.9%. The cost is one more model call on every search. Anthropic calls the step that adds those descriptions contextual retrieval. A model reads the whole document and writes a note for each chunk, saying for instance which company and quarter a bare revenue figure belongs to. That takes a model call for each chunk, once, when the document is indexed.
+
+<DeckFig name="ag-hybrid-search" />

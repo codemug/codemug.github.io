@@ -1,0 +1,107 @@
+<section class="slide" id="a36-eval-loop" data-steps="5">
+  <p class="kicker reveal">evaluations</p>
+  <p class="statement reveal">An eval is a loop you keep running.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a36-eval-loop-t a36-eval-loop-d">
+      <title id="a36-eval-loop-t">The loop of evaluating an agent, from traces to tasks, trials, graders, a score and a change</title>
+      <desc id="a36-eval-loop-d">Four boxes stand in a row at the top. Traces, what the agent did. Tasks, from real failures. Trials, each task run many times. Graders, in code, by a model or by a person. Below them are a score with an interval, a change to the prompt, the tools or the model, and a regression suite. Arrows lead from traces to tasks to trials to graders, down to the score, across to the change, and back up to traces. Start from traces of what the agent really did. Turn the failures you find in them into tasks. Run each task several times, because no two runs are the same. Graders decide what passed, in code wherever code can decide. The score, with its interval, shows whether a change helped. Change the agent and go round again, and keep what passes as regression tests.</desc>
+      <defs>
+        <marker id="a36-eval-loop-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a36-eval-loop-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <line id="a36-eval-loop-l1" class="cn" x1="246" y1="118" x2="304" y2="118"/>
+      <line id="a36-eval-loop-l2" class="cn" x1="516" y1="118" x2="574" y2="118"/>
+      <line id="a36-eval-loop-l3" class="cn" x1="786" y1="118" x2="844" y2="118"/>
+      <line id="a36-eval-loop-l4" class="cn" x1="930" y1="172" x2="786" y2="296"/>
+      <line id="a36-eval-loop-l5" class="cn" x1="574" y1="328" x2="516" y2="328"/>
+      <line id="a36-eval-loop-l6" class="cn" x1="350" y1="274" x2="200" y2="172"/>
+
+      <g id="a36-eval-loop-tr" class="stn">
+        <rect class="st" x="40" y="70" width="200" height="96" rx="16"/>
+        <text class="t22 ttl" x="140" y="112" text-anchor="middle">traces</text>
+        <text class="t20 dim" x="140" y="144" text-anchor="middle">what it did</text>
+      </g>
+      <g id="a36-eval-loop-ta" class="stn">
+        <rect class="st" x="310" y="70" width="200" height="96" rx="16"/>
+        <text class="t22 ttl" x="410" y="112" text-anchor="middle">tasks</text>
+        <text class="t20 dim" x="410" y="144" text-anchor="middle">from failures</text>
+      </g>
+      <g id="a36-eval-loop-ti" class="stn">
+        <rect class="st" x="580" y="70" width="200" height="96" rx="16"/>
+        <text class="t22 ttl" x="680" y="112" text-anchor="middle">trials</text>
+        <text class="t20 dim" x="680" y="144" text-anchor="middle">many runs each</text>
+      </g>
+      <g id="a36-eval-loop-gr" class="stn">
+        <rect class="st" x="850" y="70" width="240" height="96" rx="16"/>
+        <text class="t22 ttl" x="970" y="112" text-anchor="middle">graders</text>
+        <text class="t20 dim" x="970" y="144" text-anchor="middle">code, model, person</text>
+      </g>
+      <g id="a36-eval-loop-sc" class="stn">
+        <rect class="st" x="580" y="280" width="200" height="96" rx="16"/>
+        <text class="t22 ttl" x="680" y="322" text-anchor="middle">score</text>
+        <text class="t20 dim" x="680" y="354" text-anchor="middle">and its range</text>
+      </g>
+      <g id="a36-eval-loop-ch" class="stn">
+        <rect class="st" x="310" y="280" width="200" height="96" rx="16"/>
+        <text class="t22 ttl" x="410" y="322" text-anchor="middle">change</text>
+        <text class="t20 dim" x="410" y="354" text-anchor="middle">prompt or tools</text>
+      </g>
+
+      <g data-from="5">
+        <line class="cn act" x1="786" y1="352" x2="844" y2="352"/>
+        <g class="chip">
+          <rect x="850" y="324" width="240" height="56" rx="8"/>
+          <text class="t20" x="970" y="359" text-anchor="middle">regression suite</text>
+        </g>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">start from traces of what the agent really did</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">turn the failures you find in them into tasks</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">run each task several times, because no two runs are the same</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">graders decide what passed, in code wherever code can decide</text>
+      <text class="cap" x="560" y="452" data-from="4" data-until="5">the score, with its interval, shows whether a change helped</text>
+      <text class="cap" x="560" y="452" data-from="5">change the agent and go round again, and keep what passes as regression tests</text>
+    </svg>
+  </div>
+
+  <style>
+    #a36-eval-loop svg.diagram{width:100%;height:100%;max-width:none;}
+    #a36-eval-loop text{font-family:var(--font-mono);}
+    #a36-eval-loop .t20{font-size:20px;}
+    #a36-eval-loop .t22{font-size:22px;font-weight:600;}
+    #a36-eval-loop .dim{fill:var(--color-text-dim);}
+    #a36-eval-loop .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a36-eval-loop .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a36-eval-loop .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a36-eval-loop .stn.now .ttl{fill:var(--color-accent);}
+    #a36-eval-loop .chip rect{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2;}
+    #a36-eval-loop .chip text{fill:var(--color-text-soft);}
+    #a36-eval-loop .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a36-eval-loop-mn);transition:stroke .5s;}
+    #a36-eval-loop .cn.act{stroke:var(--color-accent);marker-end:url(#a36-eval-loop-ma);}
+    #a36-eval-loop .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a36-eval-loop [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a36-eval-loop [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a36-eval-loop';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var NOW = [['tr'], ['ta'], ['ti'], ['gr'], ['sc'], ['ch', 'tr']];
+      var ACT = [[], ['l1'], ['l2'], ['l3'], ['l4'], ['l5', 'l6']];
+      var PARTS = ['tr', 'ta', 'ti', 'gr', 'sc', 'ch'];
+      var LANES = ['l1', 'l2', 'l3', 'l4', 'l5', 'l6'];
+      function paint(n) {
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+        LANES.forEach(function (name) { $(name).classList.toggle('act', ACT[n].indexOf(name) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

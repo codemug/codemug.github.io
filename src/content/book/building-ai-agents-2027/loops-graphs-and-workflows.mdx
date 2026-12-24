@@ -1,0 +1,233 @@
+---
+title: "Loops, graphs and workflows"
+description: "Three shapes for the code around a model call, and how to choose between soft and hard control."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+[Chapter 1](/books/building-ai-agents-2027/the-agent-loop/) mentioned that this work keeps getting new names, and they have arrived about twice a year. Anthropic published its guide to [context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) in September 2025. That is the work of choosing what goes into the context window, and unlike writing a prompt it is done again every time something is passed to the model. Harness engineering followed in early 2026, with a [LangChain post](https://www.langchain.com/blog/improving-deep-agents-with-harness-engineering) in February and an [article on martinfowler.com](https://martinfowler.com/articles/harness-engineering.html) in April, where a harness is shorthand for all of an agent that is not the model. [Loop engineering](https://addyosmani.com/blog/loop-engineering/) arrived in June 2026, as the idea that you stop prompting the agent yourself and design the system that prompts it. Graph engineering has had a [survey paper](https://arxiv.org/abs/2608.21156) since August, which presents it as the paradigm after the other four. Workflow engineering is the odd one out. The word workflow is far older than agents, and it has no founding post or paper that I know of.
+
+In my opinion most of this is marketing. Under the names there is one plain idea, which is control flow for agents. Control flow is whatever decides which step of a program runs next. Calling `get_weather` and then writing the answer is an order fixed in advance, while letting the model decide whether to call it at all leaves the order to be chosen during the run. In the loop of [chapter 1](/books/building-ai-agents-2027/the-agent-loop/) the model decides everything, meaning what to do next, in which order, and when it is finished. Each of these patterns takes some of those decisions away from the model and gives them to a structure around it. There are three such structures, and each one contains the one before it.
+
+The distinction itself is older than the names. Anthropic drew it in [December 2024](https://www.anthropic.com/engineering/building-effective-agents). In a workflow, code that was written in advance decides the path that models and tools are taken through. In an agent, the model directs its own process and its own use of tools. The same post lists five building blocks, which are a chain of prompts, a router, parallel calls, an orchestrator with workers, and a generator paired with an evaluator. Everything below is made of those.
+
+## Five building blocks
+
+Here is each of the five on the weather agent. The cases are made up.
+
+- **Chain of prompts.** A job is cut into steps, and each call works on what the one before it produced. One call finds the city in a question and the next writes the forecast, with a check in code between them that a city was found.
+- **Router.** The input is sorted first and sent to a follow-up made for its kind, so a weather question goes one way and a refund question another.
+- **Parallel calls.** Several calls run at once and code puts their results together, for instance one for Lahore and one for Dubai. The same trick can ask one question several times to get more opinions.
+- **Orchestrator with workers.** One model breaks a task down, hands the parts out and combines what comes back. Asked to plan a week of travel, it decides which cities and days need checking. The parts are not known in advance, which sets this apart from parallel calls.
+- **Generator and evaluator.** One call writes and another judges, and the notes go back to the writer until the answer passes.
+
+These are shapes and not libraries, and each call in them is still a model that can be wrong.
+
+## The loop
+
+A loop gets the agent to do something, checks the result, and sends it round again with what the check found. The only way out is to pass the check. That check is called the acceptance criterion, and the whole design is in who holds it. In the agent loop of [chapter 1](/books/building-ai-agents-2027/the-agent-loop/) the model stops when the model thinks it is done. Here something else decides.
+
+The barest form has a name, [Ralph](https://ghuntley.com/ralph/), and is one line of Bash:
+
+```bash
+while :; do cat PROMPT.md | claude-code ; done
+```
+
+It feeds one prompt file to a coding agent again and again, and nothing in it ever says stop. Anthropic publishes a [plugin](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop) that runs the same idea inside Claude Code. A hook catches the agent when it tries to finish and hands it the same prompt again. A hook is an action that the harness runs by itself at a set point, as in [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/). The loop ends when the agent prints a phrase that was agreed in advance, or after a maximum number of rounds, which is unlimited unless you set it.
+
+What separates the more careful loops is who judges.
+
+- **A second model.** Claude Code's [`/goal`](https://code.claude.com/docs/en/goal) takes a condition in words. After every turn a second model judges whether the condition has been met, and if not, the agent gets another turn.
+- **A grader with a rubric.** Claude Managed Agents have [outcomes](https://platform.claude.com/docs/en/managed-agents/define-outcomes). You write a rubric, and a grader scores the work against it in a context window of its own, so that it is not swayed by how the agent went about the job. A rubric is a list of the points a piece of work is scored on, and [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/) comes back to it.
+- **A number.** In Andrej Karpathy's [autoresearch](https://github.com/karpathy/autoresearch), a small codebase published in March 2026, an agent changes a training script, trains for a fixed five minutes, and keeps the change only if a validation metric got better. A validation metric is a number for how good a model is on data that was held back from its training, here text, so memorising the training text does not help and the number can serve as a judge. In autoresearch it is bits per byte, and lower is better.
+- **Tests.** For code the oldest judge is a test suite, and it is the hardest one to argue with.
+
+Here is the pattern with nothing around it:
+
+```python
+def run_loop(work, check, max_rounds: int = 5):
+    """Do the work, check it, and go round again with the feedback until the check passes."""
+    feedback = None
+    for round_number in range(1, max_rounds + 1):
+        result = work(feedback)
+        passed, feedback = check(result)
+        if passed:
+            return result, round_number
+    raise RuntimeError(f"gave up after {max_rounds} rounds, last feedback: {feedback}")
+```
+
+`work` is the agent and `check` is whatever judges it. Give it a stand-in agent that needs three attempts at a small function, and a check that runs two tests and returns what failed, and it prints this:
+
+```text
+loop: passed in round 3 with 'def add(a, b): return a + b'
+```
+
+(The agent is scripted. The loop and the tests are real.)
+
+Loops fail in a handful of known ways.
+
+- **The agent passes the check without doing the job.** It fills the gaps with placeholder code, or it weakens the test. Anthropic's [harness for long-running coding](https://www.anthropic.com/research/effective-harnesses-for-long-running-agents) tells its agent in strong words that a test may never be removed or edited.
+- **The agent judges itself.** Anthropic [found](https://www.anthropic.com/research/harness-design-long-running-apps) that an agent asked to grade work it produced tends to praise it with confidence, even where a person would see that it falls short. So the maker and the checker should be different, with a different prompt, a fresh context, and sometimes a different model.
+- **It never ends, or ends too expensively.** A loop needs a cap on rounds or on spend, as `max_rounds` is above.
+- **It drifts while nobody watches.** A verifier helps, and it does not replace a person reading what the loop produced.
+
+## The graph
+
+A graph is the general form. Each step is a node, and an edge says which node runs next. An edge can look at the result and choose, which gives a branch. An edge can point backwards, which gives a cycle, so a loop is simply the smallest graph that has one. And a node can hand a list to many copies of a worker and collect what they return, which is map and reduce.
+
+One correction to how this is often described. A node is not always an agent. In the frameworks a node is a function, and calling a model or a whole agent is one of the things a function can do. A node can just as well look up an order or send an email.
+
+[LangGraph](https://docs.langchain.com/oss/python/langgraph/graph-api) is the best known library of this kind. Its graph has three parts. The state is a shared snapshot of the run, a node is a function that reads the state and returns an update, and an edge picks the node that follows. A conditional edge calls a function to pick, and [`Send`](https://docs.langchain.com/oss/python/langgraph/graph-api-send-command) starts one copy of a node for each item of a list whose length is only known while the graph runs. Because a cycle could go on forever, a run that passes a recursion limit is stopped with an error. A [checkpointer](https://docs.langchain.com/oss/python/langgraph/checkpointers) saves the state after every step, which is what lets a run survive a crash or wait for a person, as with the `interrupt` of [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/). Before a graph can run you have to compile it, which checks its shape, for instance that every edge joins nodes that exist. Run options such as a checkpointer are passed in at this point, and only the compiled graph can be run.
+
+The others have converged on the same shape.
+
+- Google's [Agent Development Kit](https://google.github.io/adk-docs/graphs/) used to offer three fixed agents for a sequence, for parallel work and for a loop. They are now marked as deprecated in favour of graph-based workflows, whose nodes can be functions, tools, model calls or a wait for human input.
+- [Microsoft's Agent Framework](https://learn.microsoft.com/en-us/agent-framework/concepts/workflows/) calls its nodes executors, joins them with edges and conditions, has fan-out and fan-in built in, and saves a checkpoint between steps. Fan-out is one step starting many at once, and fan-in is the step that waits for all of them and takes in their results. The `fan_out` function further down does both.
+- In [pydantic-graph](https://ai.pydantic.dev/graph/) the return type of a node names the nodes that may follow it, and [Mastra](https://github.com/mastra-ai/mastra) builds a flow by chaining `.then()`, `.branch()` and `.parallel()`.
+- In Primer a [graph](https://primerhq.github.io/docs/concepts/) runs agents, tools and other graphs as its nodes. An edge can be a router that returns the run to a node it has already passed, for as long as a condition is unmet and a limit on rounds has not been reached.
+
+OpenAI went the other way. Its visual [Agent Builder](https://platform.openai.com/docs/guides/agent-builder), a canvas of nodes, was shut down on 30 November 2026. Its [Agents SDK](https://openai.github.io/openai-agents-python/multi_agent/) has no graph object. You either let a model decide the flow, or you write the flow in ordinary Python.
+
+A graph runner is small enough to write yourself:
+
+```python
+from concurrent.futures import ThreadPoolExecutor
+
+
+def run_graph(nodes: dict, edges: dict, state: dict, start: str, max_steps: int = 50):
+    """Each node takes the state and returns a new one. Each edge looks at the state and names the next node."""
+    current, trail = start, []
+    for _ in range(max_steps):
+        trail.append(current)
+        state = nodes[current](state)
+        current = edges[current](state)
+        if current is None:
+            return state, trail
+    raise RuntimeError(f"the graph did not finish in {max_steps} steps")
+
+
+def fan_out(items: list, worker, combine):
+    """Map and reduce. Run one worker for each item side by side, then combine what they return."""
+    with ThreadPoolExecutor() as pool:
+        return combine(list(pool.map(worker, items)))
+```
+
+Take a support desk. A ticket is classified, and a refund request goes down one branch while a plain question goes down another. On the refund branch one agent drafts a reply and a second one reviews it against the order, and a failed review leads back to the draft. The edges carry all of that:
+
+```python
+EDGES = {
+    "classify": lambda s: "look_up_order" if s["kind"] == "refund" else "answer",
+    "look_up_order": lambda s: "draft",
+    "draft": lambda s: "review",
+    "review": lambda s: None if s["ok"] else "draft",
+    "answer": lambda s: None,
+}
+```
+
+Run it on a refund request and on a question, and then fan a review out over three files:
+
+```text
+graph: classify -> look_up_order -> draft -> review -> draft -> review
+graph: reply = We will refund 40.
+graph: classify -> answer
+map-reduce: auth.py: no issues; billing.py: no issues; search.py: no issues
+```
+
+(The nodes are scripted stand-ins for agents. The two runners are real.)
+
+The first draft promised the wrong amount, the review caught it, and the cycle ran once more. The question never touched that branch.
+
+Anthropic's [research system](https://www.anthropic.com/engineering/multi-agent-research-system) is the best known use of the fan-out. A subagent is an agent that another agent starts for one part of a job, with a context window of its own, so it can read a great deal and hand back only what matters. A lead agent splits a question, starts several subagents that search in parallel, and writes the answer from what they bring back. Anthropic found that this beat a single agent by 90.2% on its own research evaluation, and that systems of this kind use about 15 times the tokens of a chat. It also names what the pattern does not fit, which is work where the agents need one shared context or depend on each other, and most coding is of that kind.
+
+## The workflow
+
+A workflow is a graph that has grown past the agent. Its nodes can be things that do not involve a model at all, and it has a runtime that outlives any one process. Four additions make the difference.
+
+- **Triggers.** Something other than a person starts the run, such as a schedule, a webhook or a message. [Chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/) covers the schedules and outside events that can wake an agent.
+- **Ordinary steps.** An API call, a database query or a tool call can be a node with no model in it.
+- **Gates.** The approvals of [chapter 7](/books/building-ai-agents-2027/approvals/) become a node that holds the run until a person answers, and an evaluation can be a step that stops it when a score drops.
+- **Durability.** The state of a run is stored, so that a run can wait for days and can carry on after a crash.
+
+[n8n](https://github.com/n8n-io/n8n) is the best known tool of this kind. A [workflow](https://github.com/n8n-io/n8n-docs/blob/main/docs/build/understand-workflows/README.md) there is a set of connected nodes that automates a process, and it starts when a trigger node fires. You build one by joining nodes on a canvas, and you can write code for a step that no ready node covers. An agent is one of the node types. A tool of that agent can be [marked for human review](https://github.com/n8n-io/n8n-docs/blob/main/docs/build/integrate-ai/ai-examples/human-in-the-loop-for-tools.md), and then the whole workflow pauses until someone approves or denies the call. There is also a way to [run a set of test examples](https://github.com/n8n-io/n8n-docs/blob/main/docs/build/integrate-ai/test-and-improve-ai-workflows/run-quick-evaluations.md) through a workflow and compare the outputs. n8n runs on your own server or in the cloud of its makers, and its source is open to read under licences that its makers call fair-code.
+
+[GitHub Agentic Workflows](https://github.com/github/gh-aw) put an agent inside GitHub Actions. A workflow is a Markdown file that compiles into an Actions workflow, and any Actions event can start it, such as a schedule, a new issue or a comment. The agent's job is read-only by default, and whatever it wants to write goes through a separate job that validates it first.
+
+Under such tools there is often a durable execution engine. [Temporal](https://github.com/temporalio/temporal) retries an operation that failed. [Restate](https://github.com/restatedev/restate) picks a run up where it broke off without running the finished steps again. A workflow in Vercel's [Workflow SDK](https://github.com/vercel/workflow) can wait without using any compute. Primer does this for agents directly. A trigger there can fire on a schedule, after a delay, on a webhook or on a message in a channel, and what it starts is a session that runs one agent or one graph and can park for hours or days.
+
+So a workflow tool is the right choice for work that has to start by itself, wait for a person, pass a gate or survive a restart. For a draft, critique and revise cycle that lives and dies inside one process, a loop is the smaller tool and it is enough.
+
+<DeckFig name="ag-control-flows" />
+
+### How a run survives a crash
+
+A durable execution engine writes down each step of a run, and what the step returned, as the run goes. Restate [calls that record a journal](https://docs.restate.dev/concepts/durable_execution) and Temporal calls it an [event history](https://docs.temporal.io/workflow-execution). When the process dies, the run starts again and the record is replayed. A step that is already written down is not carried out a second time, and its saved result is used in its place.
+
+Take a refund run with three steps, made up for the purpose.
+
+```text
+1  look up the order    done, result saved
+2  refund 40            done, result saved
+3  send the email       crashed
+```
+
+On the second attempt the first two are answered from the record, so no money moves twice, and only the email is sent. A step that had not finished is tried again from its start, so each step should be safe to repeat.
+
+The record asks something of the code too. A replay has to make the same calls, one for one, as the first attempt did, so the code that arranges the steps [has to be deterministic](https://docs.temporal.io/workflow-definition). Anything that can come out differently, such as an API call, a database query or a model's answer, goes inside a step, which Temporal calls an activity.
+
+## Soft and hard
+
+Any of the three can be built in two ways, and the choice matters more than which of the three you pick.
+
+**Soft** means the flow is written down as text and handed to the agent, which is expected to follow it. The skills of [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/) are exactly this. Here is the support desk again, as a skill:
+
+```markdown
+---
+name: handle-refund
+description: How to answer a ticket that asks for a refund.
+---
+
+1. Decide whether the ticket asks for a refund. If it does not, answer the question and stop.
+2. Look up the order.
+3. Draft a reply that states the amount to be refunded.
+4. Check the amount in the draft against the order. If they differ, go back to step 3.
+```
+
+Whole development processes are shipped this way. GitHub's [Spec Kit](https://github.com/github/spec-kit) lays one out as a series of skills, which are a constitution for the project, then a specification, a plan and a list of tasks. You run them in the agent's chat one after another and look at each result before the next. [BMAD](https://github.com/bmad-code-org/BMAD-METHOD) does something similar with a coordinating agent and a set of specialist agents.
+
+The way of working behind Spec Kit is called spec-driven development. The specification says what to build and why, in plain words, before any code exists. The constitution is written once for a project and holds the principles every feature has to respect, such as how code is to be tested. Only the plan names the technology, and the task list cuts the plan into pieces small enough to carry out. Spec Kit's own example of a specification [is a photo organiser with albums grouped by date](https://github.com/github/spec-kit). A wrong idea is cheaper to fix in a paragraph than in code. The files are still text, so this is a soft flow, with a model that is expected to follow them.
+
+The weakness is in the word expected. The model may skip step 4, or decide that the amounts are close enough, and nothing in the system will notice.
+
+**Hard** means that code runs the flow and the agents are steps inside it. The graph runner above is hard. The review node runs after every draft because the edge says so, whatever the drafting agent thinks of its own work.
+
+Claude Code has both kinds and [draws the line](https://code.claude.com/docs/en/workflows) in one row of a table. With a skill, Claude decides what runs next while it follows the prompt. With a dynamic workflow, a script decides. That script is a JavaScript file that starts and coordinates many subagents, and it is run by a runtime and not by the model. The interesting detail is who writes it. Claude does, for the task you describe, so the agent drafts its own hard flow and is then bound by it.
+
+GitHub Agentic Workflows are a hybrid. The front matter of the file is hard. It fixes the triggers, the permissions and the tools, and it is compiled. The body is soft, a description in plain words of what the agent should get done.
+
+| | Soft | Hard |
+| --- | --- | --- |
+| What the flow is | text in the prompt, such as a skill | code, a graph or a workflow definition |
+| Who decides the next step | the model, following the text | the code |
+| Can a step be skipped | yes, and nothing notices | no |
+| When the case does not fit the plan | the model adapts | the run fails, or takes the wrong branch |
+| What a change costs | editing a paragraph | changing and shipping code |
+| What you start | the agent | the flow, with agents as nodes |
+
+The last row is the one that changes how you work. In a hard system the thing you start, schedule, watch and debug is no longer the agent. It is the loop, the graph or the workflow, and the agents are parts inside it. In LangGraph you compile the graph and invoke the graph. In Primer a session is bound to one agent or to one graph. In n8n what runs is an execution of a workflow.
+
+<DeckFig name="ag-soft-hard" />
+
+## What they are good for
+
+- **Feedback control.** The loop is the feedback loop of control engineering. A thermostat compares the temperature of the room with the one you set and switches the heating to close the gap, and a [Kubernetes controller](https://kubernetes.io/docs/concepts/architecture/controller/) does the same with the state of a cluster. In an agent loop the acceptance criterion is the temperature you set, the check is the thermometer, and the agent is the heating.
+- **The software development lifecycle.** Its stages map onto a graph almost one to one, with a node each for the specification, the plan, the implementation, the deployment and the tests, and an edge from a failed test back to the implementation. Anthropic's harness has a planner, a generator that builds feature by feature, and an evaluator that clicks through the running app in a real browser. Cursor's [long-running agents](https://cursor.com/blog/long-running-agents) work from a plan with several agents that check one another, and Cursor reports runs of 25 to 36 hours on single tasks.
+- **Adversarial setups and red teaming.** Anthropic's generator and evaluator are borrowed from generative adversarial networks, in which one side produces and the other finds fault. Red teaming means attacking your own system on purpose, to find what it can be pushed into doing before somebody else does. For an AI system an attack can arrive in [anything it reads](https://github.com/microsoft/PyRIT/blob/main/doc/red_teaming/0_red_teaming.md), such as a message, a document or the result of a tool, and finding nothing does not prove that the system is safe. Microsoft's [PyRIT](https://github.com/microsoft/PyRIT) runs a red team as a loop. An adversarial model writes each prompt from the target's last answer, the prompt goes to the system under test, and a scorer decides whether the objective was reached. The loop ends on success or at a turn limit. A [2023 paper](https://arxiv.org/abs/2305.14325) had several instances of a model propose answers and debate them over a few rounds until they agreed, and found better mathematical and strategic reasoning.
+- **Business processes.** A refund above a limit goes to a manager, an invoice is checked before it is paid, and a step that failed is tried again. With a hard workflow those rules hold because an engine enforces them. What goes on inside an agent node is still a model's judgement, so the guarantee covers the path and not the quality of each step.
+
+None of it is free. In Anthropic's own comparison a single agent built an application in 20 minutes for $9, and the full harness of planner, generator and evaluator took 6 hours and $200. Anthropic says the difference in quality was plain to see, and the difference in cost was more than twenty times.
+
+So my advice is to take the smallest structure that does the job. Begin with a plain agent and a skill that describes the flow. When a step gets skipped and it costs you something, make that one step hard, with a check in a loop. When there are branches and parallel work, draw the graph. And when the work has to start by itself, wait for people and survive restarts, use a workflow engine. The names will keep changing. The question under them stays the same, which is who decides what happens next.

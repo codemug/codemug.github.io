@@ -1,0 +1,311 @@
+---
+title: "How a model knows its tools"
+description: "Where tool definitions go in a request, what the model really reads, and why you can't register every tool."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+A tool is a function the model asks for and the agent runs. So how does the model learn which functions it may ask for? The agent tells it, on every call.
+
+## Tools are a field in the request
+
+Every request to a model carries the list of tools it may ask for, as a field in the request body. The big APIs each shape that field a little differently. Here is the same `get_weather` tool in three of them. (The shapes are the vendors' own. The weather tool is my example.)
+
+OpenAI's [Chat Completions API](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) wraps each definition under a `function` key:
+
+```json
+{
+  "model": "gpt-5.6-terra",
+  "reasoning_effort": "none",
+  "messages": [
+    { "role": "user", "content": "What is the weather in Lahore?" }
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_weather",
+        "description": "Get the current weather for a city",
+        "parameters": {
+          "type": "object",
+          "properties": { "city": { "type": "string" } },
+          "required": ["city"]
+        }
+      }
+    }
+  ]
+}
+```
+
+Chat Completions is the older of OpenAI's two APIs. Its newest models only accept tools through the [Responses API](https://developers.openai.com/api/docs/guides/function-calling), and the examples OpenAI gives for Chat Completions switch reasoning off and run on `gpt-5.6-terra`, which is why the sample does too. Reasoning is the thinking that some models [write out](/blog/sre-guide-deploying-llms-part-2/) before they answer. It takes room and costs money, and `reasoning_effort` controls how much of it there is. In the Responses API the same definition is flat, with `name`, `description` and `parameters` sitting next to `type`:
+
+```json
+{
+  "model": "gpt-6.3-astra",
+  "input": "What is the weather in Lahore?",
+  "tools": [
+    {
+      "type": "function",
+      "name": "get_weather",
+      "description": "Get the current weather for a city",
+      "parameters": {
+        "type": "object",
+        "properties": { "city": { "type": "string" } },
+        "required": ["city"],
+        "additionalProperties": false
+      },
+      "strict": true
+    }
+  ]
+}
+```
+
+[Strict mode](https://developers.openai.com/api/docs/guides/function-calling) asks the API to hold each call to the schema instead of only trying to. Every object must set `additionalProperties` to `false` and every field must be listed in `required`, with `null` added to the type of an optional one. The Responses sample above does this. It checks shape only, so a city that does not exist still passes.
+
+Anthropic's [Messages API](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools) drops both the wrapper and the `type`, and calls the schema `input_schema`:
+
+```json
+{
+  "model": "claude-opus-5-5",
+  "max_tokens": 1024,
+  "messages": [
+    { "role": "user", "content": "What is the weather in Lahore?" }
+  ],
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Get the current weather for a city",
+      "input_schema": {
+        "type": "object",
+        "properties": { "city": { "type": "string" } },
+        "required": ["city"]
+      }
+    }
+  ]
+}
+```
+
+All three say the same three things about a tool, which are its name, a description in plain words and a JSON Schema for its arguments. The description matters more than it looks, because it is what tells the model when the tool is the right one to ask for. A JSON Schema is a [description of what a piece of JSON must look like](https://json-schema.org/understanding-json-schema/about), itself written in JSON.
+
+When the model wants the tool, its reply says so in a structured form. In Anthropic's API the reply carries a `tool_use` block and stops with the reason `tool_use`:
+
+```json
+{
+  "role": "assistant",
+  "stop_reason": "tool_use",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_01A09q90qw90lq917835lq9",
+      "name": "get_weather",
+      "input": { "city": "Lahore" }
+    }
+  ]
+}
+```
+
+The agent runs the function and sends the result back in the next request as a `tool_result` block that points at the call through its `tool_use_id`. The OpenAI APIs carry the same news in their own shapes, a `tool_calls` entry in Chat Completions and a `function_call` item in Responses.
+
+### The same call in three shapes
+
+The three APIs agree on the idea and differ in the names.
+
+Chat Completions puts the request in a `tool_calls` list on the assistant message and ends the reply with `finish_reason` set to `tool_calls`. The arguments arrive as a string of JSON, so the program has to parse them. The result is a message of its own, with the role `tool`.
+
+```json
+{"role": "assistant", "content": null,
+ "tool_calls": [{"id": "call_abc123", "type": "function",
+   "function": {"name": "get_weather", "arguments": "{\"city\": \"Lahore\"}"}}]}
+{"role": "tool", "tool_call_id": "call_abc123", "content": "31 degrees Celsius, clear"}
+```
+
+In Responses the request is a `function_call` item, and the result is a `function_call_output` item with the same `call_id`.
+
+```json
+{"type": "function_call", "call_id": "call_12345xyz", "name": "get_weather",
+ "arguments": "{\"city\": \"Lahore\"}"}
+{"type": "function_call_output", "call_id": "call_12345xyz", "output": "31 degrees Celsius, clear"}
+```
+
+The Messages API keeps both inside ordinary turns. The arguments come as a JSON object, and the result goes back inside a `user` message.
+
+```json
+{"role": "user", "content": [{"type": "tool_result",
+  "tool_use_id": "toolu_01A09q90qw90lq917835lq9", "content": "31 degrees Celsius, clear"}]}
+```
+
+OpenAI's newer API can also [keep the conversation on the server](https://developers.openai.com/api/docs/guides/migrate-to-responses), a job that the older one leaves to the program. Chat Completions is the shape that other servers often copy, vLLM among them, which is why the first sample works against a model you run yourself.
+
+### Reading a JSON Schema
+
+JSON is the text format of braces and square brackets that programs use to swap data. A schema for it says which fields exist, what type each one has and which of them must be there. In the `get_weather` definition, `"type": "object"` says the arguments form a set of named fields. `properties` lists the fields, here only `city`, which holds a string. `required` names the fields that cannot be left out.
+
+```json
+{"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}
+```
+
+Against that schema, `{"city": "Lahore"}` passes. `{}` fails because the city is missing, and `{"city": 5}` fails because 5 is a number.
+
+A schema can say much more. A field can be [limited to a fixed list of values](https://developers.openai.com/api/docs/guides/function-calling), such as Celsius or Fahrenheit, and can carry a description of its own. Objects can sit inside objects.
+
+Its limit is that it [describes shape only](https://json-schema.org/understanding-json-schema/about). It cannot tell whether a city exists or whether two fields agree with each other, so the function still has to check what it is given. The model reads the schema as part of its prompt, and a program can use the same schema to turn away a bad call before anything runs.
+
+## Where the definitions really go
+
+The `tools` field is a convenience. A model reads tokens and nothing else, so somewhere between the request and the model the tool list has to become text. (Tokens are the pieces of words that [chapter 1](/books/building-ai-agents-2027/the-agent-loop/) introduced.) A hosted API hides that step. With OpenAI the functions [end up inside the system message](https://developers.openai.com/api/docs/guides/function-calling), in a format the model learned during training, and that is all you get to know. With an open-weight model we can open the box and look. An [open-weight model](https://huggingface.co/Qwen/Qwen3.8-27B) publishes its weights, the very large set of numbers that make it up, so anyone can download it and run it on machines of their own. That does not mean its training data or training code is public.
+
+Take [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B), the model we deployed in [parts 4](/blog/sre-guide-deploying-llms-part-4/) and [5](/blog/sre-guide-deploying-llms-part-5/) of the SRE guide, served by [vLLM](https://docs.vllm.ai/en/latest/features/tool_calling/). This is the command from vLLM's [recipe](https://recipes.vllm.ai/Qwen/Qwen3.8-27B) for it:
+
+```bash
+export VLLM_USE_RUST_FRONTEND=1
+vllm serve Qwen/Qwen3.8-27B \
+  --tensor-parallel-size 1 \
+  --enable-auto-tool-choice \
+  --tool-call-parser qwen3_coder \
+  --reasoning-parser qwen3 \
+  --mm-encoder-tp-mode data
+```
+
+vLLM is a library that loads a model and serves it over an HTTP API. Hugging Face is the site where many open models, this one included, [publish their files](https://huggingface.co/Qwen/Qwen3.8-27B).
+
+Two flags matter here. `--enable-auto-tool-choice` lets the model decide for itself when to call a tool, and `--tool-call-parser` names the parser that reads the model's tool calls, which we come back to in a moment.
+
+A request can also set [`tool_choice`](https://developers.openai.com/api/docs/guides/function-calling). The value `auto` leaves the decision to the model, `none` forbids tool calls, and naming a tool forces it. Forcing some tool, whichever it is, is spelled `required` by OpenAI and vLLM and [`any` by Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools). On a vLLM server, `auto` works only when the first of those flags is set.
+
+vLLM speaks the Chat Completions format, so the first request above works once the model name is changed. We also take out `reasoning_effort`, because on vLLM the value `none` [switches the model's thinking off](https://docs.vllm.ai/en/latest/features/reasoning_outputs/), and this time we give it a system message:
+
+```jsonc
+{
+  "model": "Qwen/Qwen3.8-27B",
+  "messages": [
+    { "role": "system", "content": "You are a helpful assistant." },
+    { "role": "user", "content": "What is the weather in Lahore?" }
+  ],
+  "tools": [
+    // ...the same get_weather definition as in the Chat Completions sample
+  ]
+}
+```
+
+Before the model sees any of this, vLLM runs the request through the model's chat template. That is a [Jinja file](https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/chat_template.jinja) in the model's repository that turns roles and messages into the one long string the model was built to read. Jinja is the template engine that [chapter 2](/books/building-ai-agents-2027/prompts-and-templating/) used for system prompts. By default, vLLM [writes the definitions](https://docs.vllm.ai/en/latest/features/tool_calling/) of any tools in the request into the prompt. Here is the part of the template that does it, with one long instruction string cut short:
+
+```jinja
+{%- if tools and tools is iterable and tools is not mapping %}
+    {{- '<|im_start|>system\n' }}
+    {%- if reasoning_instructions %}
+        {{- reasoning_instructions + '\n\n' }}
+    {%- endif %}
+    {{- "# Tools\n\nYou have access to the following functions:\n\n<tools>" }}
+    {%- for tool in tools %}
+        {{- "\n" }}
+        {{- tool | tojson }}
+    {%- endfor %}
+    {{- "\n</tools>" }}
+    {#- ...one long string that explains how to write a tool call #}
+    {%- if messages[0].role == 'system' %}
+        {%- set content = render_content(messages[0].content, false, true)|trim %}
+        {%- if content %}
+            {{- '\n\n' + content }}
+        {%- endif %}
+    {%- endif %}
+    {{- '<|im_end|>\n' }}
+{%- else %}
+    {#- ...the same system turn without the tools part #}
+{%- endif %}
+```
+
+It opens a system turn, writes every tool as one line of JSON between `<tools>` tags, explains how to call one, and only then adds our own system message. Rendered for our request, this is everything the model receives:
+
+```text
+<|im_start|>system
+Reasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.
+
+# Tools
+
+You have access to the following functions:
+
+<tools>
+{"type": "function", "function": {"name": "get_weather", "description": "Get the current weather for a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}
+</tools>
+
+If you choose to call a function ONLY reply in the following format with NO suffix:
+
+<tool_call>
+<function=example_function_name>
+<parameter=example_parameter_1>
+value_1
+</parameter>
+<parameter=example_parameter_2>
+This is the value for the second parameter
+that can span
+multiple lines
+</parameter>
+</function>
+</tool_call>
+
+<IMPORTANT>
+Reminder:
+- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags
+- Required parameters MUST be specified
+- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after
+- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls
+</IMPORTANT>
+
+You are a helpful assistant.<|im_end|>
+<|im_start|>user
+What is the weather in Lahore?<|im_end|>
+<|im_start|>assistant
+<think>
+```
+
+(I rendered this from the template file with Jinja, not from a running server. To see it on your own server, vLLM has a request field called `return_prompt_text` that returns the prompt it built.)
+
+<DeckFig name="ag-tools-in-prompt" />
+
+So our tool definition is now one line of JSON in the system prompt, sitting next to instructions for how to ask for it. When the model chooses to call the tool, it writes text in exactly that format:
+
+```text
+<tool_call>
+<function=get_weather>
+<parameter=city>
+Lahore
+</parameter>
+</function>
+</tool_call>
+```
+
+This is where `--tool-call-parser qwen3_coder` does its work. The parser spots that block in the model's output and turns it back into the JSON `tool_calls` entry the client expects. The whole round trip is JSON to text on the way in and text to JSON on the way out. A parser is needed because the model only writes text. Model families write calls differently, so each needs a [parser that matches](https://docs.vllm.ai/en/latest/features/tool_calling/). The newer [Qwen4](https://huggingface.co/Qwen/Qwen4-35B-A3B) builds its prompt in Python code instead of a Jinja file, with the same `<tools>` idea.
+
+You could skip the `tools` field and describe your tools in the system prompt in your own words. Function calling is, underneath, [done with prompt engineering](https://qwen.readthedocs.io/en/latest/framework/function_call.html). [Chapter 2](/books/building-ai-agents-2027/prompts-and-templating/) covers that craft. But the template's layout is the one the model met in training. OpenAI's functions are written in a format its models learned in training too, and with Qwen's newest model, building the prompt another way [can hand the model](https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/main/README-tokenizer.md) sequences of tokens it never met in training. A model becomes an assistant through fine-tuning on examples laid out in one fixed format ([Part 2](/blog/sre-guide-deploying-llms-part-2/) covers that stage), and the tool block is part of that format. Text in that shape is what the model learned to read as its list of tools. Anything else is a guess that the model will work it out. Fine-tuning is a second round of training. The first teaches a model to continue text, and the [second shows it many examples](/blog/sre-guide-deploying-llms-part-2/) in one chat layout, tool calls included, until it follows instructions written that way.
+
+### Inside a chat template
+
+A model takes one thing, [a string of tokens](https://huggingface.co/docs/transformers/main/en/chat_templating). It has no list of messages and no `tools` field. The template builds that string from the request, and for each turn it writes an opening marker, the role, the text and a closing marker.
+
+```text
+<|im_start|>user
+What is the weather in Lahore?<|im_end|>
+<|im_start|>assistant
+```
+
+The markers are [control tokens](/blog/sre-guide-deploying-llms-part-2/). Ordinary words never turn into them, so the model can tell where a turn starts, where it stops and when its own reply is over. The string ends with an assistant turn that has been opened and not closed, so the model carries on as the assistant.
+
+Each model family lays turns out in its own way, and a model [does much worse with the wrong layout](https://huggingface.co/docs/transformers/main/en/chat_templating). That is why the template ships with the model, as a file in its repository, and a server applies it to every request. With a hosted API the same step happens out of sight.
+
+## Why you can't just register every tool
+
+If a definition is prompt text, then every tool you register costs something on every call. Two limits follow from that.
+
+**The context window.** A model accepts a fixed number of tokens per request, and tool definitions are spent out of that budget before the conversation even starts. The limit covers the reply too, as [chapter 1](/books/building-ai-agents-2027/the-agent-loop/) explains. The numbers add up quickly. Anthropic [counted](https://www.anthropic.com/engineering/advanced-tool-use) 58 tools taking about 55K tokens in one setup, and has seen tool definitions use 134K tokens. As a [rule of thumb](https://code.claude.com/docs/en/agent-sdk/tool-search), 50 tools can use 10 to 20K tokens. Those tokens are billed as input on every call, which is the bill we worked through in [Part 6](/blog/sre-guide-deploying-llms-part-6/).
+
+**The quality of the choice.** Even when everything fits, a long list makes the model worse at picking. The three big vendors each put a number on it. [OpenAI](https://developers.openai.com/api/docs/guides/function-calling) suggests starting a turn with fewer than 20 functions. [Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) sees the model get worse at picking the right tool once you go past 30 to 50 tools. [Google](https://aistudio.google.com/docs/function-calling) recommends an active set of 10 to 20. A 2025 paper, [RAG-MCP](https://arxiv.org/abs/2505.03275), measured it. Handing the model only the relevant definitions took tool selection accuracy on its benchmark from 13.62% to 43.13%. RAG means fetching the relevant text before the model answers, the subject of [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/), and MCP is the protocol of [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/). The numbers come from one paper and its own benchmark.
+
+Attention is the step in which every token [looks at the others and takes something from them](/blog/sre-guide-deploying-llms-part-1/). More definitions mean more text competing for that share, though what one unrelated tool costs is hard to measure.
+
+The way I picture the second limit is that every definition in the prompt pulls a little of the model's attention towards itself. One unrelated tool pulls very little. Two hundred of them pull the model in all sorts of unrelated directions at once, and the few tools that matter for this request get blurred. I wrote about that dilution in the [Primer post](/blog/gaming-pc-agent-platform/). Primer is a platform for running many small agents with narrow jobs in place of one large one.
+
+This is why early agents shipped with a small, fixed set of tools. It is also a limit you can get around.

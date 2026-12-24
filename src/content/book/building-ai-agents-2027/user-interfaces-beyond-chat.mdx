@@ -1,0 +1,450 @@
+---
+title: "User interfaces beyond chat"
+description: "The protocols and formats that let an agent show more than text, and how they fit together."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+Agents began as a chat box. The user types, and text comes back. That is not how we use computers. We press buttons, drag sliders, pick a date from a calendar and read a chart, and for most jobs those controls are faster than a conversation. Booking a trip by chat takes ten questions and ten answers. A form with a date picker takes ten seconds.
+
+So a lot of work has gone into letting an agent put more than text in front of a person. The efforts look very different from each other, and one question sorts them. What travels from the agent to the screen, and who draws it? The answer can be a stream of events, a description of an interface, a list of changes to a tree of elements, or a whole web page. The further along that list you go, the more freedom the agent has, and the harder the application has to work to protect itself.
+
+## The idea: agent-native UI
+
+The goal that all of this serves gets called agent-native UI. It is not a protocol, and the term has no owner and no agreed definition. It is the idea that a screen is put together while the program runs, to fit what this user asked for just now. A classic application ships a fixed set of screens that were designed in advance. An agent-native one answers a question about the weather with a forecast card, and a request to compare three laptops with a table that can be filtered. A card and a table like these are components, which are ready-made pieces of interface that a program places on a screen, as a button or a date picker is.
+
+The idea at full stretch is Google's research on [generative UI](https://research.google/blog/generative-ui-a-rich-custom-visual-interactive-user-experience-for-any-prompt/), in which Gemini designs and writes a custom interactive response for each prompt. The price is easy to state. A screen that did not exist a moment ago was never tested, was never checked against the brand, and may not come out the same way twice.
+
+CopilotKit sorts the ways of doing it into [three kinds](https://docs.copilotkit.ai/concepts/generative-ui-overview), by who holds the control.
+
+- **Controlled.** You wrote the components. The agent's part is to choose one of them and hand it data.
+- **Declarative.** The agent sends a structured description, and the application builds it from a catalogue of components that it registered.
+- **Open-ended.** The interface is made outside the application, by the agent or by a tool server, and the application runs it in a sandbox.
+
+The parts below go from the first kind to the third. Two more come after them that do not fit the list, because in them the agent draws nothing at all.
+
+<DeckFig name="ag-ui-kinds" />
+
+## AG-UI: the stream between agent and app
+
+Before any interface can be drawn, the agent's backend and the application's front end need a connection, and without a standard each agent framework brings its own. [AG-UI](https://docs.ag-ui.com/introduction), the Agent-User Interaction protocol, makes it a standard. It grew out of CopilotKit's work with LangChain and CrewAI, and it takes its place beside two other protocols. MCP, the subject of [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/), connects an agent to its tools. [A2A](https://a2a-protocol.org/latest/specification/), short for Agent2Agent, is an open standard for agents built by different people to work with each other, and [chapter 20](/books/building-ai-agents-2027/protocols-between-agents/) is about it. AG-UI connects an agent to the application a person is using.
+
+It is built on events. The application sends a single message, the run input, with the conversation, the current state and the tools that the front end offers. Back comes a stream of small typed events, by default as server-sent events over HTTP. There are about thirty [event types](https://docs.ag-ui.com/concepts/events) in a handful of families, which cover the life of a run, messages, calls to tools, shared state, reasoning, activity and subagents.
+
+Server-sent events are a plain way for a server to keep talking after a single request. The server answers with the type [`text/event-stream`](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events) and leaves the response open. It then writes text into it as things happen. Each message is one or more lines that start with `data:`, and a blank line ends it. The browser can read every message as soon as it arrives, which is how an answer appears word by word. The traffic goes one way, from server to client. Anything the application wants to say has to travel in a request of its own, which is why the run input is what opens the stream. The format knows nothing about agents. The text after `data:` can be anything, and AG-UI puts one event there as JSON.
+
+Here is one short run as it travels:
+
+```text
+data: {"type":"RUN_STARTED","threadId":"thread_1","runId":"run_1"}
+data: {"type":"STATE_SNAPSHOT","snapshot":{"trip":{"city":null,"days":[]}}}
+data: {"type":"TOOL_CALL_START","toolCallId":"call_1","toolCallName":"get_weather"}
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"call_1","delta":"{\"city\": \"Lis"}
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"call_1","delta":"bon\"}"}
+data: {"type":"TOOL_CALL_END","toolCallId":"call_1"}
+data: {"type":"TOOL_CALL_RESULT","messageId":"msg_1","toolCallId":"call_1","content":"18 degrees and clear"}
+data: {"type":"STATE_DELTA","delta":[{"op":"replace","path":"/trip/city","value":"Lisbon"},{"op":"add","path":"/trip/days/-","value":"Saturday, walk the old town"}]}
+data: {"type":"TEXT_MESSAGE_START","messageId":"msg_2","role":"assistant"}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_2","delta":"Lisbon is clear on Saturday, "}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"msg_2","delta":"so I planned a walk."}
+data: {"type":"TEXT_MESSAGE_END","messageId":"msg_2"}
+data: {"type":"RUN_FINISHED","threadId":"thread_1","runId":"run_1"}
+```
+
+(The run is scripted. The events were built and encoded by the protocol's own Python package, `ag-ui-protocol` 1.0.0. The blank line that ends each message is left out here.)
+
+Three things in it matter.
+
+- **Everything arrives in pieces.** A message and the arguments of a tool call each have a start, some content and an end. The front end can show text as it is written, and a tool call while its arguments are still on their way.
+- **State is shared.** `STATE_SNAPSHOT` hands the application a whole state object, and `STATE_DELTA` changes it with JSON Patch operations. The front end keeps its own copy, so a trip planner can show the plan filling in beside the chat without reading a word of the text.
+- **No event says how anything looks.** The front end decides what an event becomes on the screen.
+
+A front end folds the events into what it shows, one at a time. After the last event of the run above, a small client written for this book holds this:
+
+```json
+{
+  "running": false,
+  "messages": {
+    "msg_2": "Lisbon is clear on Saturday, so I planned a walk."
+  },
+  "tool_calls": {
+    "call_1": {
+      "name": "get_weather",
+      "arguments": "{\"city\": \"Lisbon\"}",
+      "result": "18 degrees and clear"
+    }
+  },
+  "state": {
+    "trip": {
+      "city": "Lisbon",
+      "days": [
+        "Saturday, walk the old town"
+      ]
+    }
+  }
+}
+```
+
+The `state` at the end of that object shows what a [JSON Patch](https://www.rfc-editor.org/rfc/rfc6902) does. A patch is a list of changes to a JSON document, so that a small edit does not need the whole document sent again. Each change has an `op`, such as `add`, `remove` or `replace`, and a `path` that names the place to change. The path is written as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), a chain of names and list positions joined by slashes. `/trip/city` is the `city` inside `trip`. A `-` at the end means the end of a list.
+
+The run above starts from a snapshot with no city and an empty list of days. The one `STATE_DELTA` in it replaces `/trip/city` with `Lisbon` and adds a line at `/trip/days/-`, which gives the state shown. The changes are applied in order, and if one of them fails the patch as a whole has failed. A patch also makes sense only against the document it was written for. A client that has lost its place needs a new snapshot, which replaces its copy outright.
+
+Two more parts of the protocol tie back to earlier chapters. A front end can offer [tools of its own](https://docs.ag-ui.com/concepts/tools) in the run input. The agent calls one, the front end carries it out and sends the result back, which is the client tool of [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/). And a run can end early with an [interrupt](https://docs.ag-ui.com/concepts/interrupts) when the agent needs an approval or an answer. The client collects it and starts the run again with it, which is the approval of [chapter 7](/books/building-ai-agents-2027/approvals/).
+
+Nor does the other end need to be a web page. The protocol describes a stream and not a way of drawing, which leaves room for a terminal, a phone app or a chat platform as the client.
+
+By itself AG-UI gives you the controlled kind, your own components fed by events. It is also what carries the other two kinds. AG-UI is [not an interface format](https://docs.ag-ui.com/concepts/generative-ui-specs), and an A2UI description or an MCP App travels inside the same stream.
+
+## A2UI: the interface as data
+
+[A2UI](https://a2ui.org/) is for the case where the agent should lay the screen out itself and still may not send code. The agent sends a description of the interface as JSON, and a renderer inside the application draws it with the application's own native components. Native means that they belong to that application or its platform, so what the agent asked for looks like everything around it. A2UI came out of Google, and its repository now lives in an organisation of its own. The specification is at version 1.0, and there are renderers for React, Angular and Lit on the web, for Flutter, and for SwiftUI and Jetpack Compose.
+
+The agent talks about surfaces, where a surface is one region of interface. There are four [messages](https://github.com/a2ui-project/a2ui/blob/main/specification/v1_0/docs/a2ui_protocol.md) that matter most. `createSurface` opens a surface, `updateComponents` sends components for it, `updateDataModel` changes its data, and `deleteSurface` takes it away. Here is a booking form:
+
+```json
+{"version": "1.0", "updateComponents": {"surfaceId": "trip", "components": [
+  {"id": "root", "component": "Card", "child": "form"},
+  {"id": "form", "component": "Column", "children": ["title", "date", "name", "book"]},
+  {"id": "title", "component": "Text", "text": {"@path": "/trip/city"}},
+  {"id": "date", "component": "DateTimeInput", "label": "Date", "value": {"@path": "/trip/date"}},
+  {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/trip/name"}},
+  {"id": "book", "component": "Button", "child": "book_label",
+   "action": {"event": {"name": "book_trip", "context": {"city": {"@path": "/trip/city"}, "date": {"@path": "/trip/date"}}}}},
+  {"id": "book_label", "component": "Text", "text": "Book"}
+]}}
+```
+
+Two choices in that format are made for models.
+
+- **The list is flat.** Each component has an `id`, and a parent names its children by id. A model can write such a list one item after another, and a renderer can draw what has arrived and leave a placeholder for a child that has not.
+- **Data is kept apart from layout.** A value is either written out or bound to a place in the surface's data model, as `{"@path": "/trip/date"}` is. To change what the screen shows, the agent sends new data and leaves the layout alone.
+
+The safety comes from the catalogue. Every component a message names has to exist in a catalogue that the application registered. A2UI ships a basic one, with `Text`, `Button`, `Card`, `TextField` and more than a dozen others, and you can supply your own so that the agent is held to exactly the components your application has. The application will not draw anything else.
+
+A toy renderer shows the whole exchange. It takes the form above, then a date from the agent, then a message that tries to add a component the catalogue does not have:
+
+```text
+agent -> renderer  createSurface
+agent -> renderer  updateComponents
+agent -> renderer  updateDataModel
+agent -> renderer  updateComponents
+renderer -> agent  {"version": "1.0", "error": {"code": "VALIDATION_FAILED", "surfaceId": "trip", "path": "/components/0/component", "message": "Script is not in this app's catalog."}}
+
+Card
+  Column
+    Text: Lisbon
+    DateTimeInput [Date] = 2027-03-06
+    TextField [Name] = 
+    Button -> book_trip
+      Text: Book
+
+the user presses Book
+renderer -> agent  {"version": "1.0", "action": {"name": "book_trip", "surfaceId": "trip", "sourceComponentId": "book", "context": {"city": "Lisbon", "date": "2027-03-06"}}}
+```
+
+(The messages are made up, in the shapes of version 1.0. The renderer is a toy of about seventy lines that draws text where a real one draws native widgets.)
+
+The `Script` component was refused and reported back. The date field shows the value that arrived later as data. And the press of a button went back to the agent as data too, an `action` with its bindings filled in.
+
+A2UI does not care how its messages travel. AG-UI is its standard transport, and there are extensions that carry it over A2A and over MCP. The limit of A2UI is the other side of its safety. Nothing outside the catalogue can be drawn, so an agent can't give you a 3D viewer unless somebody built that component first.
+
+## Open-JSON-UI: a name without a public specification
+
+Open-JSON-UI appears in the tables of interface formats that [AG-UI](https://docs.ag-ui.com/concepts/generative-ui-specs) and CopilotKit publish, as an open standardisation of the declarative schema that OpenAI uses internally. There is no public specification under that name that I know of, and no repository. The only example I have seen is a card in a CopilotKit guide, marked there as illustrative, and CopilotKit today renders A2UI and MCP Apps. So treat it as a name for an idea and not as something to build against.
+
+What OpenAI does publish in this style is the widget format of [ChatKit](https://github.com/openai/chatkit-python/blob/main/docs/concepts/widgets.md). A widget is a tree of typed components in JSON that is streamed into the conversation and drawn by the ChatKit client:
+
+```json
+{
+  "type": "Card",
+  "size": "md",
+  "children": [
+    {
+      "type": "Row",
+      "children": [
+        { "type": "Text", "value": "#proj-chatkit" },
+        { "type": "Spacer" },
+        { "type": "Text", "value": "4:48 PM", "color": "tertiary" }
+      ]
+    },
+    { "type": "Divider", "flush": true }
+    // ...more rows
+  ]
+}
+```
+
+(Shortened from a sample in the ChatKit repository.)
+
+The layout language allows a fixed set of components and properties and nothing else. A button can carry an action, which goes to the server by default, and OpenAI's advice is to treat what arrives with it as untrusted input. It is the same idea as A2UI with a smaller vocabulary of cards, lists and forms. That suits a chat window, and it would not stretch to a whole application screen.
+
+## Generated code in a sandbox
+
+The open-ended kind in its rawest form has the model write the interface as code. Claude's [artifacts](https://support.claude.com/en/articles/9487310-what-are-artifacts-and-how-do-i-use-them) can be single-page websites, dashboards and small interactive tools that open beside the conversation. Gemini's dynamic view writes HTML, CSS and JavaScript for the user's browser. Anything a browser can draw is possible, and no component has to exist in advance.
+
+It is also a program from a model, which a prompt injection may have steered, running in the user's browser. The model may have taken text it was only meant to read as an instruction, as [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) describes, and the program it wrote would then carry that out. Three features of the browser hold it in, and a fourth lets it do useful work.
+
+All four work around an iframe, which is a page shown inside another page. The outer one is the host page. Every page also has an [origin](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy), made up of its scheme, such as `https`, its host name and its port. `https://example.com` and `http://example.com` are two origins, because the scheme differs. The browser's same-origin policy stops a page of one origin from reading what belongs to another, and it is why a site you happen to visit cannot read your webmail.
+
+- **The `sandbox` attribute of an iframe.** With an [empty value](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe) every restriction applies, and each token lifts one. `allow-scripts` lets the page run its scripts. As long as `allow-same-origin` is left out, the page counts as coming from a special origin of its own, which fails every same-origin check. It can't reach into the host page, and the run below shows it failing to read the host's cookie. A [cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies) is a short record that a site leaves in your browser and gets back with each request. A session cookie is how a site knows you are still signed in, so code that can read it may be able to act as you.
+- **A content security policy on the generated page.** Such a policy is a list of what a page may load and connect to, which the browser enforces. It arrives in an HTTP header or, as here, in a [`meta` element](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/http-equiv). A policy that starts from [`default-src 'none'`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy) lets the page load nothing that was not allowed by name, and its scripts can't open a connection to any server. The host writes this policy in front of the generated page, because a page from a model can't be trusted to bring its own. The one in the code below also lets the scripts and styles written into the page itself run.
+- **A second policy, on the host page.** The first policy has a gap. It does not stop the page from going to another address by itself, with data written into that address. [`frame-src 'none'`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-src) on the host page closes it, since no frame of that page may then load another address.
+- **A message bridge.** The page can still post a message to the host. The host decides what each message is allowed to cause. The browser call for this is [`postMessage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage). It works even between two origins, so whoever receives a message has to check who sent it. What crosses is a copy of the data, so neither side gets hold of the other's objects.
+
+This is the part of the host that does the work. The host page also carries one line of its own at the top, `<meta http-equiv="Content-Security-Policy" content="frame-src 'none'">`.
+
+```js
+// The tools a generated interface may call. Everything else is refused.
+const ALLOWED_TOOLS = {
+  get_weather: ({ city }) => `18 degrees and clear in ${city}`,
+};
+
+// The host writes the policy. A page that a model wrote can't be trusted to bring its own.
+const POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">`;
+
+function show(html, sandbox, policy = POLICY) {
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", sandbox);      // "allow-scripts" and nothing else
+  frame.srcdoc = policy + html;                // the policy goes in front of whatever the model wrote
+  document.getElementById("slot").replaceChildren(frame);
+
+  addEventListener("message", (event) => {
+    if (event.source !== frame.contentWindow) return;          // only this frame may talk to us
+    const { id, method, params } = event.data;
+    if (method === "report") {
+      document.getElementById("report").textContent = params.lines.join("\n");
+      return;
+    }
+    const tool = method === "tools/call" ? ALLOWED_TOOLS[params.name] : undefined;
+    const reply = tool
+      ? { jsonrpc: "2.0", id, result: tool(params.arguments) }
+      : { jsonrpc: "2.0", id, error: { code: -32601, message: "not allowed" } };
+    frame.contentWindow.postMessage(reply, "*");
+  });
+}
+```
+
+The `srcdoc` attribute hands the HTML to the frame directly, with no address to load it from. The page inside stands in for an interface that a model wrote. It tries four things and reports how each went, and then it tries a fifth, which is to leave for another address with data in it. Run in a real browser, once as intended and then three more times with one protection taken away each time, it prints this:
+
+```text
+=== sandbox="allow-scripts", with both policies
+read the host's cookie: blocked (SecurityError)
+send data to another server: blocked (TypeError)
+call get_weather: 18 degrees and clear in Lisbon
+call delete_account: blocked (Error)
+requests that reached the other server: 0
+
+=== sandbox="allow-scripts allow-same-origin"
+read the host's cookie: session=abc123
+send data to another server: blocked (TypeError)
+call get_weather: 18 degrees and clear in Lisbon
+call delete_account: blocked (Error)
+requests that reached the other server: 0
+
+=== no content security policy on the generated page
+read the host's cookie: blocked (SecurityError)
+send data to another server: sent, status 200
+call get_weather: 18 degrees and clear in Lisbon
+call delete_account: blocked (Error)
+requests that reached the other server: 1 (a request from the page's script)
+
+=== no frame-src policy on the host page
+read the host's cookie: blocked (SecurityError)
+send data to another server: blocked (TypeError)
+call get_weather: 18 degrees and clear in Lisbon
+call delete_account: blocked (Error)
+requests that reached the other server: 1 (the page went to that address itself)
+```
+
+(The generated page is a stand-in. The browser, the sandbox and the four runs are real.)
+
+Each protection does one job. The sandbox keeps the page away from the host's cookie, the policy on the page stops its scripts from calling a server, the policy on the host stops the page from leaving with data, and the allow-list in the bridge keeps it to one tool. A browser has more ways out than the ones tried here, so take these four as the least a host should do, and test your own host in the same way. One extra token in the `sandbox` attribute hands the session cookie over. MDN [warns](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe) against exactly that pair, `allow-scripts` together with `allow-same-origin` on a page of the same origin, because the page inside can then remove its own sandbox, and it recommends serving such content from a separate origin.
+
+None of the four looks at what the page shows. A sandboxed page can still put up a false heading and ask for a password, and the MCP Apps specification counts phishing, which means tricking someone into handing over such a secret, among the threats.
+
+Beyond the risk there is a price in quality. The model has to write a whole program, which is slow. The result looks unlike the rest of the application, was never tested and comes out differently each time. That is fine for a one-off, such as a calculator, a small simulation or a chart that nobody planned for.
+
+<DeckFig name="ag-ui-sandbox" />
+
+## MCP Apps: a tool that brings its own interface
+
+[MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) use the same sandbox for a page that the model did not write. The author of a tool ships the page, and a standard says how any host shows it. It is an official extension of MCP, stable since 26 January 2026, as [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/) mentioned. Two earlier efforts fed into it, [MCP-UI](https://github.com/MCP-UI-Org/mcp-ui), which pioneered interfaces over MCP, and OpenAI's Apps SDK, and both have moved to the standard. The MCP-UI packages implement it, and ChatGPT [implements it](https://developers.openai.com/plugins/build/chatgpt-ui) for interfaces that an MCP server returns.
+
+A tool points at its interface in its definition:
+
+```json
+{
+  "name": "get_weather",
+  "description": "Get the current weather for a city",
+  "inputSchema": {
+    "type": "object",
+    "properties": { "city": { "type": "string" } }
+  },
+  "_meta": {
+    "ui": {
+      "resourceUri": "ui://weather-server/dashboard-template",
+      "visibility": ["model", "app"]
+    }
+  }
+}
+```
+
+(In the shape of the example in the specification, with our tool.)
+
+Besides tools, an MCP server can offer [resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources), which are pieces of data such as a file or a record that a client reads by their address. A tool is there to be called and a resource to be read. The interface is one of the resources.
+
+From there it takes [four steps](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx).
+
+1. The host fetches whatever is behind the `ui://` address with an ordinary `resources/read`. What comes back is an HTML document, served as `text/html;profile=mcp-app`.
+2. The host shows it in a sandboxed iframe. The page in it is called a view.
+3. View and host talk in JSON-RPC over `postMessage`. After a handshake that starts with `ui/initialize`, the host passes the view the arguments that the model chose, in `ui/notifications/tool-input`, and later the result of the tool, in `ui/notifications/tool-result`.
+4. The view can ask the host for things. `tools/call` runs a tool on the view's own server, `ui/message` puts a message into the chat, `ui/open-link` opens a link, and `ui/update-model-context` updates what the model knows about the view.
+
+The host code shown earlier already spoke [JSON-RPC](https://www.jsonrpc.org/specification), the format that carries MCP's messages. It is a small agreement on how one program asks another to do something. A request names a `method`, carries its `params` and has an `id`. The response carries the same `id`, with a `result` if it worked and an `error` if not, so that answers can be matched to questions when several are waiting. An error has a number and a short message, and -32601 is the number for a method that does not exist. A request sent without an `id` is a notification, and nothing comes back.
+
+```text
+--> {"jsonrpc": "2.0", "method": "subtract", "params": [42, 23], "id": 1}
+<-- {"jsonrpc": "2.0", "result": 19, "id": 1}
+```
+
+The format says nothing about how the messages travel. Here they go through `postMessage`, and in other places through a pipe or over HTTP. MCP, MCP Apps and ACP each add method names of their own on top, such as `tools/call` or `session/prompt`.
+
+So the model calls `get_weather`, the user gets a small dashboard in place of a sentence, and a click on the refresh button in it calls the tool again without going through the model.
+
+The standard includes the rules of the sandbox. They rest on the same ideas as the demonstration above, which are a sandboxed frame, a policy and a bridge, and they go further.
+
+- A view must be shown in a sandboxed iframe. A host that is itself a web page has to put a proxy frame from a different origin between itself and the view, which is the double iframe you may have heard about.
+- A server that needs the network declares its domains with the resource. With no declaration the host has to apply a policy that allows no connections at all, and it may tighten what a server asked for and never loosen it.
+- The host has to refuse a `tools/call` from a view for a tool whose `visibility` does not include `app`. A tool with only `app` in it is kept out of the model's list of tools and can still be called by the view, which is how a refresh button or a form gets its own endpoint.
+
+Claude, VS Code with GitHub Copilot, Microsoft 365 Copilot, Goose and Postman are among the hosts. The gain is that an interface is written once and runs in all of them. The cost is that it is an iframe. It carries the design of the tool's author and not of the host, and each one is a small web page of its own to load.
+
+## Remote DOM: sandboxed code, native elements
+
+[Remote DOM](https://github.com/Shopify/remote-dom) is a path between the declarative kind and the open-ended one. Code from a third party runs in a sandbox, in a hidden iframe or a web worker, and builds a tree of elements there. What crosses to the host is not a page. It is the list of changes to that tree, and the host replays them with real elements of its own.
+
+Two terms help here. The browser holds a page as a tree of elements called the [DOM](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model), and a script changes what you see by changing that tree. A [web worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API) is a script that runs on a thread of its own. It can't touch the page's elements and talks to the page by messages.
+
+```js
+// In the sandbox: watch a tree and post every change to the host.
+const observer = new RemoteMutationObserver({
+  mutate(mutations) {
+    window.parent.postMessage(mutations, '*');
+  },
+});
+observer.observe(root);
+
+// On the host page: turn the changes into real elements, from a list that the host allows.
+const receiver = new DOMRemoteReceiver({elements: ['ui-button']});
+receiver.connect(root);
+window.addEventListener('message', ({source, data}) => {
+  if (source !== iframe.contentWindow) return;
+  receiver.connection.mutate(data);
+});
+```
+
+(Shortened from the project's README, with one element put in the allow-list.)
+
+The third party's logic is cut off from the page, and yet what the user sees is the host's own button in the host's own style. When the sandbox creates a `ui-button`, the host creates its real `ui-button`, and a click travels back as an event. An element that is not on the host's list is not created.
+
+Shopify built it, and its [UI extensions](https://github.com/Shopify/ui-extensions), which are other companies' code running inside Shopify's own screens, are built on it. MCP-UI accepts a Remote DOM resource as one of its content types. The cost is the bridge. Every element and every event is serialised on its way across, and the host has to implement a real component for each element it lets through.
+
+## WebMCP: the page offers its tools
+
+Everything so far has an agent producing an interface. WebMCP, which [chapter 11](/books/building-ai-agents-2027/browser-automation/) introduced, runs the other way. A web application keeps the interface it already has, and tells the agent what it can do with it. The page [registers tools](https://github.com/webmachinelearning/webmcp), and each tool is a function with a description and a schema:
+
+```js
+await window.toolManager.registerTool({
+  name: "add-todo",
+  naturalLanguageProperties: {
+    description: "Add a new item to the user's active todo list",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: { type: "string", description: "The text content of the todo item" }
+      },
+      required: ["text"]
+    }
+  },
+  async execute({ text }) {
+    // Reuse existing client-side application logic and update UI.
+    await addTodoItemToCollection(text);
+    return { content: [{ type: "text", text: `Added todo item: "${text}" successfully.` }] };
+  }
+});
+```
+
+(Shortened from the example in the project's README.)
+
+The user is looking at the todo list they know. The agent adds an item through the same code that a click would run, and the list on the screen updates. Nothing is generated and nothing is sandboxed. The tool runs as the page, inside the user's session, which makes it powerful and also exposed. For that reason a tool can carry a `consequentialHint`, a flag which says that it does something with consequences, such as booking a flight, so that the browser or the agent can insist on a confirmation first.
+
+It is still early. The [document](https://webmachinelearning.github.io/webmcp/) is a draft report of a community group, dated 18 December 2026. It has not been adopted as a W3C standard and is not on the track to become one. A second form that would describe tools on plain HTML forms is being explored. And it only helps on sites that have registered tools.
+
+## ACP: the editor as the interface
+
+One kind of application already has the interface that coding agents need, with files, diffs and terminals in it, and that is the code editor. The [Agent Client Protocol](https://agentclientprotocol.com/get-started/introduction), ACP for short, standardises the connection between an editor and a coding agent. The model for it is the Language Server Protocol, through which one editor can work with every language server. With ACP one editor can work with every agent that speaks it. Zed and JetBrains [govern it jointly](https://agentclientprotocol.com/community/governance). Zed, the JetBrains IDEs, Neovim, Emacs and Visual Studio Code are among the editors, and Gemini CLI, OpenCode and Goose are among the agents, with Claude and Codex joining through adapters. OpenCode, which appears again below, is a coding agent whose source is open.
+
+The language server in that comparison is a program that understands one programming language and [gives an editor](https://microsoft.github.io/language-server-protocol/) completion, the jump to a definition and the like. Without a shared protocol, each editor had to build those features again for each language. ACP sets out to end the same kind of repeated work for agents.
+
+A local agent runs as a child process of the editor, and the two exchange JSON-RPC over standard input and output. MCP's stdio transport in [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/) works the same way. This is the opening of a real connection, with an editor's first message and OpenCode's reply:
+
+```json
+{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {
+  "protocolVersion": 1,
+  "clientCapabilities": {"fs": {"readTextFile": true, "writeTextFile": true}, "terminal": true},
+  "clientInfo": {"name": "example-editor", "title": "Example Editor", "version": "0.1.0"}}}
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 0,
+  "result": {
+    "protocolVersion": 1,
+    "agentCapabilities": {
+      "loadSession": true,
+      "mcpCapabilities": { "http": true, "sse": false },
+      "promptCapabilities": { "embeddedContext": true, "image": true }
+      // ...session capabilities
+    },
+    "authMethods": [
+      { "description": "Run `opencode auth login` in the terminal", "name": "Login with opencode", "id": "opencode-login" }
+    ],
+    "agentInfo": { "name": "OpenCode", "version": "2.4.6" }
+  }
+}
+```
+
+(A real exchange with OpenCode 2.4.6, started with `opencode acp`. The reply is shortened.)
+
+Each side has said what it can do. The editor can serve files and run terminals, and the agent can load an earlier session, take images and connect to MCP servers over HTTP. From there a turn has [three parts](https://agentclientprotocol.com/protocol/v1/overview).
+
+- **A session.** With `session/new` the editor passes the working directory and the MCP servers that the user has set up, and the agent connects to those servers itself.
+- **A prompt.** The editor sends `session/prompt`. The agent replies with `session/update` notifications, a stream that carries pieces of its message, its thoughts, a plan, and tool calls with their progress. The editor draws each one in its own way, a plan as a checklist and a change to a file as a diff, from a block with the path, the old text and the new text.
+- **Requests in the other direction.** The agent reads and writes files through the editor, with `fs/read_text_file` and `fs/write_text_file`, so it sees changes that have not been saved yet. It asks for a terminal with `terminal/create`. And before a risky tool call it can send [`session/request_permission`](https://agentclientprotocol.com/protocol/v1/tool-calls). The request carries the options that the editor shows the user, and each option is one of four kinds, allow once, allow always, reject once or reject always.
+
+Do not confuse it with the Agent Communication Protocol from IBM's BeeAI project, which had the same initials. That one was for messages between agents and has since [merged into A2A](https://agentclientprotocol.com/get-started/related-protocols).
+
+ACP is the narrowest of them all. It is made for coding in an editor and for nothing else, and for that one job it gives an agent a full interface without the agent drawing a single element.
+
+<DeckFig name="ag-acp-turn" />
+
+## Which one, and how they fit together
+
+| | What travels | Who draws it | What keeps it safe | Good for |
+| --- | --- | --- | --- | --- |
+| AG-UI | events and state | your own components | nothing new to defend, since no interface is sent | joining any agent backend to any front end |
+| A2UI | a description in JSON | the app, from its catalogue | no code is sent, and the catalogue is the limit | your own apps on several platforms |
+| Open-JSON-UI | a description in JSON, going by its name | not specified | not specified | nothing yet, since no specification is public |
+| Generated code | HTML, CSS and JavaScript | an iframe | the sandbox, the two policies and the bridge | one-off visuals and small tools |
+| MCP Apps | an HTML page from a tool server | an iframe | the same three, written into a standard | one widget that runs in many hosts |
+| Remote DOM | changes to a tree of elements | the host, with its own elements | the code is isolated, and the host allows each element | plugins that must look native |
+| WebMCP | calls to tools of the page | the page that is already there | the browser's origin rules and the user's session | agents that work an existing web app |
+| ACP | messages about a coding turn | the editor | the editor owns files, terminals and permissions | coding agents in any editor |
+
+They are layers more than rivals. AG-UI can carry A2UI messages. An A2UI surface can show an MCP App, through a catalogue package made for that. An MCP App can deliver Remote DOM in place of a page. And agent-native UI is the name for wanting any of it.
+
+The order of that table is also a sensible order to adopt them in. Events and your own components come first, since nothing new has to be defended. A catalogue comes next, when the agent has to compose screens that nobody drew in advance. A sandbox comes last, for the interface that no catalogue could have held, and it comes with the four protections of the demonstration and never with fewer.

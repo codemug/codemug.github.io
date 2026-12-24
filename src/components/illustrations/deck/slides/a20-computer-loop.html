@@ -1,0 +1,92 @@
+<section class="slide" id="a20-computer-loop" data-steps="4">
+  <p class="kicker reveal">computer use</p>
+  <p class="statement reveal">A picture goes in and an action comes out.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a20-computer-loop-t a20-computer-loop-d">
+      <title id="a20-computer-loop-t">The computer use loop between a model, your application and a desktop</title>
+      <desc id="a20-computer-loop-d">Three boxes stand in a row. The model on the left sees and decides. Your app in the middle runs each action. The desktop on the right sits inside a dashed boundary labelled VM or container. Your application takes a screenshot of the desktop, 2560 by 1600 pixels. It shrinks the picture to 1280 by 800 and sends it to the model. The model answers with an action in the picture's coordinates, a left click at 640, 400. Your application scales the point back up and clicks at 1280, 800 on the desktop. The screen changes, and the loop starts again with a new screenshot.</desc>
+      <defs>
+        <marker id="a20-computer-loop-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a20-computer-loop-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- the sandbox around the desktop -->
+      <rect class="box" x="896" y="110" width="212" height="250" rx="16"/>
+      <text class="t20 dim" x="1002" y="340" text-anchor="middle">VM or container</text>
+
+      <!-- lanes: actions on top, pictures below -->
+      <line id="a20-computer-loop-a1" class="cn" x1="206" y1="186" x2="444" y2="186"/>
+      <line id="a20-computer-loop-a2" class="cn" x1="676" y1="186" x2="914" y2="186"/>
+      <line id="a20-computer-loop-s1" class="cn" x1="914" y1="240" x2="676" y2="240"/>
+      <line id="a20-computer-loop-s2" class="cn" x1="444" y1="240" x2="206" y2="240"/>
+
+      <text class="t20 acc" x="795" y="284" text-anchor="middle" data-from="0" data-until="1">2560x1600 picture</text>
+      <text class="t20 acc" x="325" y="284" text-anchor="middle" data-from="1" data-until="2">1280x800 picture</text>
+      <text class="t20 acc" x="325" y="160" text-anchor="middle" data-from="2" data-until="3">left_click 640,400</text>
+      <text class="t20 acc" x="795" y="160" text-anchor="middle" data-from="3" data-until="4">click 1280,800</text>
+
+      <g id="a20-computer-loop-mdl" class="stn">
+        <rect class="st" x="20" y="150" width="180" height="126" rx="16"/>
+        <text class="t22 ttl" x="110" y="206" text-anchor="middle">model</text>
+        <text class="t20 dim" x="110" y="240" text-anchor="middle">decides</text>
+      </g>
+      <g id="a20-computer-loop-app" class="stn">
+        <rect class="st" x="450" y="150" width="220" height="126" rx="16"/>
+        <text class="t22 ttl" x="560" y="206" text-anchor="middle">your app</text>
+        <text class="t20 dim" x="560" y="240" text-anchor="middle">runs each action</text>
+      </g>
+      <g id="a20-computer-loop-pc" class="stn">
+        <rect class="st" x="920" y="150" width="164" height="126" rx="16"/>
+        <text class="t22 ttl" x="1002" y="206" text-anchor="middle">desktop</text>
+        <text class="t20 dim" x="1002" y="240" text-anchor="middle">the screen</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">your application takes a screenshot of the desktop</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">it shrinks the picture and sends it to the model</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the model answers with an action, in the coordinates of that picture</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">your application scales the point back up and clicks on the real screen</text>
+      <text class="cap" x="560" y="452" data-from="4">the screen changes, and the loop starts again with a new screenshot</text>
+    </svg>
+  </div>
+
+  <style>
+    #a20-computer-loop svg.diagram{width:100%;height:100%;max-width:none;}
+    #a20-computer-loop text{font-family:var(--font-mono);}
+    #a20-computer-loop .t20{font-size:20px;}
+    #a20-computer-loop .t22{font-size:22px;font-weight:600;}
+    #a20-computer-loop .dim{fill:var(--color-text-dim);}
+    #a20-computer-loop .acc{fill:var(--color-accent);}
+    #a20-computer-loop .box{fill:none;stroke:var(--color-text-muted);stroke-width:2;stroke-dasharray:8 8;}
+    #a20-computer-loop .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a20-computer-loop .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a20-computer-loop .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a20-computer-loop .stn.now .ttl{fill:var(--color-accent);}
+    #a20-computer-loop .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a20-computer-loop-mn);transition:stroke .5s;}
+    #a20-computer-loop .cn.act{stroke:var(--color-accent);marker-end:url(#a20-computer-loop-ma);}
+    #a20-computer-loop .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a20-computer-loop [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a20-computer-loop [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a20-computer-loop';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // which boxes and which lane are lit in each state
+      var NOW = [['pc', 'app'], ['app', 'mdl'], ['mdl', 'app'], ['app', 'pc'], ['pc']];
+      var ACT = [['s1'], ['s2'], ['a1'], ['a2'], []];
+      var PARTS = ['mdl', 'app', 'pc'];
+      var LANES = ['a1', 'a2', 's1', 's2'];
+      function paint(n) {
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+        LANES.forEach(function (name) { $(name).classList.toggle('act', ACT[n].indexOf(name) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

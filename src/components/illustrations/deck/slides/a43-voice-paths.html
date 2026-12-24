@@ -1,0 +1,94 @@
+<section class="slide" id="a43-voice-paths" data-steps="4">
+  <p class="kicker reveal">voice</p>
+  <p class="statement reveal">Two ways to build an agent that talks.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a43-voice-paths-t a43-voice-paths-d">
+      <title id="a43-voice-paths-t">A chain of three models next to one omni model</title>
+      <desc id="a43-voice-paths-d">Two rows. The upper row is a chain of three models. Sound comes in on the left, a speech recognition model turns it into words, a language model answers in words and can call tools, and a text to speech model turns the answer into sound. The lower row is one omni model that takes sound in and gives sound out in a single step. The chain adds three delays and loses the tone of voice at its first step, and it is easier to inspect. The single model is quicker and hears the tone of voice.</desc>
+      <defs>
+        <marker id="a43-voice-paths-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a43-voice-paths-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <text class="t20 dim" x="150" y="46">a chain of three models</text>
+      <text class="t20 dim" x="30" y="131">sound</text>
+      <text class="t20 dim" x="1030" y="131">sound</text>
+      <line id="a43-voice-paths-c1" class="cn" x1="100" y1="125" x2="144" y2="125"/>
+      <line id="a43-voice-paths-c2" class="cn" x1="406" y1="125" x2="429" y2="125"/>
+      <line id="a43-voice-paths-c3" class="cn" x1="691" y1="125" x2="714" y2="125"/>
+      <line id="a43-voice-paths-c4" class="cn" x1="976" y1="125" x2="1020" y2="125"/>
+
+      <g id="a43-voice-paths-a1" class="stn">
+        <rect class="st" x="150" y="70" width="250" height="110" rx="16"/>
+        <text class="t22 ttl" x="172" y="114">speech to text</text>
+        <text class="t20 dim" x="172" y="148">sound to words</text>
+      </g>
+      <g id="a43-voice-paths-a2" class="stn">
+        <rect class="st" x="435" y="70" width="250" height="110" rx="16"/>
+        <text class="t22 ttl" x="457" y="114">language model</text>
+        <text class="t20 dim" x="457" y="148">words, and tools</text>
+      </g>
+      <g id="a43-voice-paths-a3" class="stn">
+        <rect class="st" x="720" y="70" width="250" height="110" rx="16"/>
+        <text class="t22 ttl" x="742" y="114">text to speech</text>
+        <text class="t20 dim" x="742" y="148">words to sound</text>
+      </g>
+
+      <text class="t20 dim" x="150" y="256">one speech to speech model</text>
+      <text class="t20 dim" x="30" y="341">sound</text>
+      <text class="t20 dim" x="1030" y="341">sound</text>
+      <line id="a43-voice-paths-d1" class="cn" x1="100" y1="335" x2="144" y2="335"/>
+      <line id="a43-voice-paths-d2" class="cn" x1="976" y1="335" x2="1020" y2="335"/>
+
+      <g id="a43-voice-paths-b1" class="stn">
+        <rect class="st" x="150" y="280" width="820" height="110" rx="16"/>
+        <text class="t22 ttl" x="560" y="324" text-anchor="middle">omni model</text>
+        <text class="t20 dim" x="560" y="358" text-anchor="middle">hears a voice, answers in a voice, and can call tools</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="462" data-from="0" data-until="1">speech recognition turns the caller's sound into words</text>
+      <text class="cap" x="560" y="462" data-from="1" data-until="2">the language model answers in words, and can call tools</text>
+      <text class="cap" x="560" y="462" data-from="2" data-until="3">text to speech says the answer, and three delays have added up</text>
+      <text class="cap" x="560" y="462" data-from="3" data-until="4">an omni model does it in one step and hears the tone of voice</text>
+      <text class="cap" x="560" y="462" data-from="4">the chain is easier to inspect, the single model is quicker</text>
+    </svg>
+  </div>
+
+  <style>
+    #a43-voice-paths svg.diagram{width:100%;height:100%;max-width:none;}
+    #a43-voice-paths text{font-family:var(--font-mono);}
+    #a43-voice-paths .t20{font-size:20px;}
+    #a43-voice-paths .t22{font-size:22px;font-weight:600;}
+    #a43-voice-paths .dim{fill:var(--color-text-dim);}
+    #a43-voice-paths .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a43-voice-paths .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a43-voice-paths .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a43-voice-paths .stn.now .ttl{fill:var(--color-accent);}
+    #a43-voice-paths .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a43-voice-paths-mn);transition:stroke .5s;}
+    #a43-voice-paths .cn.act{stroke:var(--color-accent);marker-end:url(#a43-voice-paths-ma);}
+    #a43-voice-paths .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a43-voice-paths [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a43-voice-paths [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a43-voice-paths';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var NOW = [['a1'], ['a2'], ['a3'], ['b1'], ['a1', 'a2', 'a3', 'b1']];
+      var ACT = [['c1', 'c2'], ['c2', 'c3'], ['c3', 'c4'], ['d1', 'd2'], ['c1', 'c2', 'c3', 'c4', 'd1', 'd2']];
+      var PARTS = ['a1', 'a2', 'a3', 'b1'];
+      var LANES = ['c1', 'c2', 'c3', 'c4', 'd1', 'd2'];
+      function paint(n) {
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+        LANES.forEach(function (name) { $(name).classList.toggle('act', ACT[n].indexOf(name) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

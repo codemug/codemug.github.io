@@ -1,0 +1,115 @@
+---
+title: "What a tool call can be"
+description: "Tools that wait for events and tools that run on the user's device, beyond the one-off function."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+We tend to picture a tool call as a one-off function. A call goes in, a result comes out, and the loop moves on. It doesn't have to be that way.
+
+## Why we think of tools as one-off functions
+
+Part of the habit comes from [MCP](https://modelcontextprotocol.io/), which is where most agents get their tools from today. In my opinion it is the least suitable protocol for agents that have to scale, and my problem with it has always been its limits. It started life local-first. The launch product was local servers inside a desktop app, and under the [first spec](https://modelcontextprotocol.io/specification/2024-11-05/basic/transports) clients were expected to support stdio, a pipe to a process on the same machine, wherever they could. It had a network transport from day one too, so it was never local only.
+
+I had four complaints about it. The protocol has moved on some of them, so here is each one with where it stands today:
+
+- **It needed a persistent connection**, which you rarely have on the internet. That held until the [2026-07-28 revision](https://modelcontextprotocol.io/specification/2026-07-28/changelog), which removed protocol-level sessions. Every request now stands on its own, so any server instance behind a plain load balancer can answer it. Older servers still behave the old way, and live notifications still need an open stream.
+- **A tool result can't be streamed.** Still true. A result arrives as one complete object. Progress updates can stream while a call runs, partial content can't, and two proposals to add it were closed unmerged in 2026.
+- **A tool call can't subscribe to an event.** Still true of the core protocol. An official [Events extension](https://modelcontextprotocol.io/extensions/events/overview) reached beta in November 2026, and it lets an agent react to things that happen upstream. The catch is that the client makes the subscription. Subscribing is an operation of the protocol and not a tool call made by the model.
+- **No web-based tools.** Out of date for tools with a user interface. [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), stable since January 2026, lets a server return an interactive HTML interface that is drawn inside the chat. Tools that a web page itself offers to a model exist only in drafts so far. One is [WebMCP](https://webmachinelearning.github.io/webmcp/), a browser proposal from a community group, and another is a draft of MCP Apps.
+
+### Revisions and extensions
+
+A persistent connection is one that stays open between two programs, so that either side can send at any time. That is easy on one machine and harder across the internet, where connections drop and a [load balancer](https://aws.amazon.com/what-is/load-balancing/), which spreads requests over several copies of a server, may send the next one somewhere else. A session was the server's memory of one client across those requests.
+
+MCP is [published in dated revisions](https://modelcontextprotocol.io/docs/learn/versioning). A version name such as `2026-07-28` is a date, and it marks the last change that broke older software. A change that keeps older software working gets no new date. Every request says which revision it speaks, so two programs that differ can find that out at once. A server that knows only an older revision still expects the old `initialize` handshake.
+
+Things that not everyone needs arrive as [extensions](https://modelcontextprotocol.io/extensions/overview). An extension is an optional addition with a name of its own, such as `io.modelcontextprotocol/events`, and the client and the server each say which ones they support. Each one is marked Experimental, Beta or Stable. Experimental ones may change or vanish. Beta ones are meant for real use, and breaking changes should be rare. Stable ones change only with a new revision of the core. Tasks, the extension for long-running work, was still Beta at the end of 2026.
+
+That is how the protocol has answered the complaints above. Sessions went away in a core revision, and events and drawn interfaces came as extensions. An extension helps only where both ends have built it. A host that knows only the core can still use a server that offers Events, and simply never receives one. Features can also be retired. A deprecated one normally [stays for at least a year](https://modelcontextprotocol.io/docs/learn/versioning) before it may be removed. [Chapter 19](/books/building-ai-agents-2027/user-interfaces-beyond-chat/) returns to MCP Apps and WebMCP.
+
+### Doing without MCP
+
+MCP is one of several ways to hand a model a tool. An agent can also be given a [command line](https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line), a text screen where commands are typed and programs print text back. A program used that way is called a CLI, and an agent with one tool that runs commands can use any of them, with no definition for each. Pretraining is the first and largest stage of a model's training, done on a huge amount of text.
+
+There is also a bigger argument, and I think a rational one, that agents don't need MCP at all. Models read a huge amount of shell commands and API code during pretraining and far fewer tool calls, so a command line and an API are the interfaces they already know. [Cloudflare](https://blog.cloudflare.com/code-mode/) made the point in September 2025, pointing out that LLMs have seen a great deal of code. Posts such as [What if you don't need MCP at all?](https://mariozechner.at/posts/2025-11-02-what-if-you-dont-need-mcp/) (November 2025) and [MCP is dead. Long live the CLI](https://ejholmes.github.io/2026/02/28/mcp-is-dead-long-live-the-cli.html) (February 2026) take it all the way and swap MCP servers for CLI tools. Cloudflare's own conclusion is milder, and so is [Anthropic's](https://www.anthropic.com/engineering/code-execution-with-mcp). Both keep MCP and have the model write code that calls it. The rebuttal is that a remote MCP server does things a folder of CLIs can't. [MCP is Dead; Long Live MCP!](https://chrlschn.dev/blog/2026/03/mcp-is-dead-long-live-mcp/) (March 2026) uses access as its example. When an engineer leaves, you revoke one OAuth token.
+
+An OAuth token is a pass that lets a program act for a person, and [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/) explains how one is issued and withdrawn.
+
+Whichever side you take, the one-off function is too small a picture. Here are two things a tool call can be instead.
+
+## Tools that subscribe to events
+
+A tool call can subscribe the agent to an event, so that it wakes up when something happens and not only when someone types. There are two designs. An event is anything a program can be told has happened, such as a new message, a failed build or an alert. A trigger is the saved rule that says which event should wake the agent, and what the agent should do then.
+
+**Design 1, the call parks the loop.** The tool call does not return until the event happens, and the event comes back as the tool result. The price is that the loop is blocked. Nothing else can happen on that run until the event arrives, so for that time the agent is unusable. That suits a background agent whose whole job at that moment is to wait.
+
+Take a release agent. It starts a canary deployment, which gives a new version a small share of the traffic, and then calls a wait tool that returns when the error-rate alert fires or when 30 minutes have passed. Whichever comes back, the agent has what it needs to roll back or carry on. (This example is an illustration, not a product.)
+
+A good implementation doesn't hold a process open while it waits. In [Primer](https://primerhq.github.io/docs/workspaces/yielding-tools/) I call these yielding tools. When a tool such as `workspace_ext__subscribe_to_trigger` yields, the session is saved to storage, the worker goes off to serve other sessions, and the run resumes when the trigger fires. To the model the park is invisible. Its next turn sees the tool result it was waiting for. Workflow engines have the same idea. LangGraph's [`interrupt`](https://docs.langchain.com/oss/python/langgraph/interrupts) saves the graph's state and waits until it is resumed, and Inngest's [`step.waitForEvent`](https://www.inngest.com/docs/features/inngest-functions/steps-workflows/wait-for-event) pauses a run until an event arrives or a timeout passes. A human approval is the same thing, a tool call parked until a person answers.
+
+A session is one conversation with an agent, together with its saved history. A worker is a running program that carries out agent runs.
+
+If you had an agent that reacts to production alerts in mind, note that the incident agents you can buy don't park on the alert. [AWS's Ops Agent](https://docs.aws.amazon.com/devopsagent/latest/userguide/configuring-integrations-and-knowledge-invoking-devops-agent-through-webhook.html) and [Datadog's Bits](https://docs.datadoghq.com/bits_ai/bits_ai_sre/investigate_alerts/) open or update an investigation when an alert arrives, which is the second design.
+
+**Design 2, the call registers a trigger and returns.** The agent carries on, or finishes, and is invoked again when the event fires. That new run can land in the same session or in a new one.
+
+[OpenClaw](https://github.com/openclaw/openclaw/blob/main/docs/automation/cron-jobs.md) works this way. Its agent has an `automations` tool (`cron` is an alias), and a scheduler inside OpenClaw's Gateway process wakes the agent when a job is due. OpenClaw is a personal assistant that people host on their own machines. Its Gateway is the long-running program at the centre of it, and is not the tool gateway of [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/). A one-shot reminder is one small tool call:
+
+```js
+{kind:"at", at:"2026-12-06T13:00", tz:"Pacific/Kiritimati"}
+```
+
+Each job also says [where it should run](https://github.com/openclaw/openclaw/blob/main/docs/automation/cron-jobs/payloads.md). That can be the agent's main session, the conversation that created the job, a named session, or an isolated run that gets a fresh session every time. Events from outside come in the same way, through [webhook endpoints](https://github.com/openclaw/openclaw/blob/main/docs/automation/cron-jobs/webhooks.md) on the Gateway that are off by default. A webhook is a web address that another system calls when something happens. Other agents made their own choices. Claude Code's [`CronCreate`](https://code.claude.com/docs/en/scheduled-tasks) is tied to a session and fires in that same session, between turns. Hermes Agent's [`cronjob_manage`](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/cron.md) runs each due job in an isolated session.
+
+The price of this design is control. Events arrive whether or not the agent is ready for them, and a flood of them can pollute the session they land in, or the agent's memory and workspace. This is why the session target matters. A new session per event keeps the main conversation clean, and landing in the same session keeps the context.
+
+There is one more shape worth knowing. Claude Code's [`Monitor`](https://code.claude.com/docs/en/tools-reference) tool returns at once and then feeds every event into the same session while the conversation carries on.
+
+<DeckFig name="ag-event-tools" />
+
+### Waiting without a running process
+
+A wait can last seconds or days. A process held open for days is wasteful and fragile, because a restart or a new release ends it and the wait is lost. The way round this is to write the run down and stop. The conversation and the place it had reached are saved to storage, nothing runs in the meantime, and when the awaited thing happens the run is loaded and carried on. This is a durable wait, and it is one part of what [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/) calls durable execution.
+
+In the canary example, the agent starts the rollout, saves and stops. The alert or the 30 minute limit wakes it, and the model reads what happened as the result of its wait tool. A [human approval](/books/building-ai-agents-2027/approvals/) is parked in the same way.
+
+LangGraph shows what has to be kept. A part called a checkpointer [writes the graph's state](https://docs.langchain.com/oss/python/langgraph/interrupts) to storage, and a thread ID says which saved state to load later.
+
+The limit is that only what was saved comes back. Anything that lived only in the running program, such as an open connection, is gone. Resuming can also repeat work. In LangGraph the step that paused [starts over from its first line](https://docs.langchain.com/oss/python/langgraph/interrupts), so a deployment begun just before the pause would begin twice, unless it sat in an earlier step or was safe to repeat.
+
+### How a schedule is written
+
+A schedule is a stored rule for when to wake the agent. It can fire once, at a set moment, or again and again. The small reminder object shown above is the first kind. `at` gives the date and time, and `tz` names the place whose clock is meant, so one in the afternoon stays one in the afternoon there, wherever the server sits.
+
+Repeating schedules often use [cron syntax](https://man7.org/linux/man-pages/man5/crontab.5.html), which comes from the Unix scheduler of the same name. It is five fields in a row, for minute, hour, day of the month, month and day of the week, and `*` means every value. `0 9 * * 1` is nine in the morning every Monday. Claude Code's `CronCreate` [takes this form](https://code.claude.com/docs/en/scheduled-tasks), with the prompt to run and a note of whether to repeat.
+
+A schedule knows only the clock. It cannot tell whether anything has changed, so an agent that looks at a build every five minutes pays for a model run each time, even when nothing is new. It also depends on the scheduler being up. OpenClaw's sits inside its Gateway, which has to be running for any job to fire.
+
+### Webhooks
+
+Asking a system over and over whether something has happened is [called polling](https://docs.github.com/en/webhooks/about-webhooks). A webhook turns this round. The receiver gives the sender a web address and says which events it cares about, and when one of them happens the sender calls the address with the details. Nothing is asked in between, and the news arrives soon after the event. Polling wastes most of its requests, but it works when nobody outside can reach the receiver.
+
+For an agent, the address usually starts a run or drops a message into one. A new commit can call it, and the agent wakes to review the change. OpenClaw's [hook endpoints](https://github.com/openclaw/openclaw/blob/main/docs/automation/cron-jobs/webhooks.md) stay off until someone turns them on, turn away any request without the secret token, and give each request a fresh session unless told otherwise.
+
+Anyone who learns the address can try to send something to it, so the receiver has to check who is calling, with a token or a signature. The words inside the request are also input from outside, and [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) covers why an agent should not take them as orders. A webhook needs a receiver the sender can reach, and a laptop behind a home router often is not one.
+
+## Tools that run on the client
+
+An agent can usually be reached from more than one place, such as a web app, a phone app or a messaging platform. A client-side tool is an action that happens in that client, like drawing a button on the page or adding a reaction to a message. Its code is part of the client and not of the agent, so the list of client-side tools changes with the client you are talking through.
+
+The client sends its tool list along with the request. The agent passes those definitions to the model next to its own, and when the model calls one of them the agent can't run it, so it hands the call back to the client. The client runs it and returns the result like any other tool result.
+
+<DeckFig name="ag-client-tools" />
+
+[AG-UI](https://docs.ag-ui.com/concepts/tools), a protocol between agents and user interfaces, makes this part of the wire format. The wire format is the exact shape of what travels between the two programs. Tools defined by the client travel in `RunAgentInput.tools`, the call comes back to the frontend as `TOOL_CALL_START`, `TOOL_CALL_ARGS` and `TOOL_CALL_END` events, and the result returns as a `role: "tool"` message. [CopilotKit](https://docs.copilotkit.ai/reference/hooks/useFrontendTool) gives you the same thing as a React hook. `useFrontendTool` registers a tool in a component, and its handler runs in the browser when the agent calls it. React is a JavaScript library for building web pages, and a [hook](https://react.dev/reference/react/hooks) is a function that lets one part of a page use a React feature. `RunAgentInput` is what a client sends to open each exchange in AG-UI, and [chapter 19](/books/building-ai-agents-2027/user-interfaces-beyond-chat/) covers the protocol and its events in full.
+
+Not every SDK sends the list from the client. In the [Vercel AI SDK](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot-tool-usage) and [OpenAI's ChatKit](https://openai.github.io/chatkit-python/concepts/tools) the tool is declared on the server, and only its execution happens on the client.
+
+Messaging platforms often look different again. In [OpenClaw](https://github.com/openclaw/openclaw/blob/main/docs/plugins/sdk-channel-plugins.md) the Slack or Discord adapter is a plugin inside the agent's own Gateway, and the agent gets one shared `message` tool whose actions, such as `react` and `read`, depend on the channel. The list still changes with the client, but nothing travels over the wire. An adapter is the piece that translates between the agent and one messaging service, and a channel here means that service.
+
+One warning about the name. In [Anthropic's API](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) a client tool is any tool that your application runs, and a server tool is one that runs on Anthropic's infrastructure. In that sense a tool in your agent's backend is a client tool too.

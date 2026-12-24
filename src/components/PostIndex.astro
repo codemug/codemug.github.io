@@ -6,47 +6,86 @@
 //   - below 1140px: a thin bar under the site header that drops the list down.
 // The list is a native popover, so it opens and closes without JavaScript. The script only
 // marks the section being read and hides the rail while a full-width block passes behind it.
+//
+// On a page of a book the same index holds the whole book, so a reader can go anywhere from any page:
+// every part, every chapter, and under each chapter its sections. A chapter is a native <details>, open
+// for the chapter being read, whose sections are the ones tracked while scrolling.
 import { buildIndex } from "../lib/post-index.mjs";
+import PostIndexSections from "./PostIndexSections.astro";
 
+type Section = { slug: string; text: string; children: { slug: string; text: string }[] };
 interface Props {
-  headings: { depth: number; slug: string; text: string }[];
+  // a post: the headings Astro returns for it
+  headings?: { depth: number; slug: string; text: string }[];
+  // a page of a book: the whole book, and the slug of the chapter this page is (none on the contents page)
+  book?: {
+    title: string;
+    home: string;
+    current?: string;
+    parts: {
+      numeral: string;
+      title: string;
+      chapters: { slug: string; n: number | null; title: string; href: string; sections: Section[] }[];
+    }[];
+  };
 }
+const { book } = Astro.props;
 const sections = buildIndex(Astro.props.headings);
+const name = book ? "Contents" : "On this page";
+const reading = book?.parts.flatMap((part) => part.chapters).find((chapter) => chapter.slug === book.current)?.title;
 ---
 
 {
-  sections.length >= 2 && (
-    <nav class="pi" aria-label="On this page" data-post-index>
+  (book || sections.length >= 2) && (
+    <nav class="pi" aria-label={name} data-post-index data-pi-reading={reading}>
       <button type="button" class="pi-toggle" popovertarget="pi-list">
         <span class="pi-bars" aria-hidden="true" />
-        <span class="pi-toggle-label">On this page</span>
+        <span class="pi-toggle-label">{name}</span>
         <span class="pi-now" data-pi-now />
       </button>
       <div class="pi-list" id="pi-list" popover>
-        <p class="pi-title">On this page</p>
         <button type="button" class="pi-close" popovertarget="pi-list" popovertargetaction="hide">
           Close
         </button>
-        <ol>
-          {sections.map((s) => (
-            <li class="pi-l2" data-pi-section={s.slug}>
-              <a href={`#${s.slug}`} data-pi-link={s.slug}>
-                {s.text}
-              </a>
-              {s.children.length > 0 && (
+        <p class="pi-title">{book ? <a href={book.home}>{book.title}</a> : name}</p>
+        {book ? (
+          <ol class="pi-book">
+            {book.parts.map((part) => (
+              <li class="pi-part">
+                {part.title && (
+                  <p class="pi-part-name">
+                    Part {part.numeral} · {part.title}
+                  </p>
+                )}
                 <ol>
-                  {s.children.map((c) => (
-                    <li class="pi-l3">
-                      <a href={`#${c.slug}`} data-pi-link={c.slug}>
-                        {c.text}
+                  {part.chapters.map((chapter) => {
+                    const here = chapter.slug === book.current;
+                    const link = (
+                      <a href={chapter.href} aria-current={here ? "page" : undefined}>
+                        {chapter.n !== null && <span class="pi-n">{chapter.n}</span>}
+                        {chapter.title}
                       </a>
-                    </li>
-                  ))}
+                    );
+                    return (
+                      <li class="pi-l1">
+                        {chapter.sections.length > 0 ? (
+                          <details open={here}>
+                            <summary>{link}</summary>
+                            <PostIndexSections sections={chapter.sections} base={here ? "" : chapter.href} />
+                          </details>
+                        ) : (
+                          <p class="pi-leaf">{link}</p>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ol>
-              )}
-            </li>
-          ))}
-        </ol>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <PostIndexSections sections={sections} />
+        )}
       </div>
     </nav>
   )
@@ -89,6 +128,7 @@ const sections = buildIndex(Astro.props.headings);
     color: var(--color-text);
   }
   .pi-list a:focus-visible,
+  .pi-list summary:focus-visible,
   .pi-toggle:focus-visible,
   .pi-close:focus-visible {
     outline: 2px solid var(--color-accent);
@@ -108,6 +148,86 @@ const sections = buildIndex(Astro.props.headings);
   }
   .pi-l3 a[aria-current] {
     color: var(--color-accent);
+  }
+
+  /* ---- a book: parts, then chapters that open to show their sections ---- */
+  .pi-title a {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: inherit;
+  }
+  .pi-list > ol.pi-book {
+    border-left: 0;
+  }
+  .pi-part + .pi-part {
+    margin-top: 12px;
+  }
+  .pi-part-name {
+    margin: 0 0 2px 2px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-dim);
+  }
+  .pi-l1 summary {
+    display: flex;
+    align-items: flex-start;
+    list-style: none;
+    cursor: pointer;
+  }
+  .pi-l1 summary::-webkit-details-marker {
+    display: none;
+  }
+  /* the marker that opens a chapter's sections: a small chevron drawn with two borders */
+  .pi-l1 summary::before {
+    content: "";
+    flex: none;
+    width: 5px;
+    height: 5px;
+    margin: 11px 5px 0 2px;
+    border-right: 1.5px solid var(--color-text-dim);
+    border-bottom: 1.5px solid var(--color-text-dim);
+    transform: rotate(-45deg);
+    transition: transform 0.15s;
+  }
+  .pi-l1 details[open] > summary::before {
+    transform: rotate(45deg);
+  }
+  .pi-l1 summary a,
+  .pi-leaf a {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    margin-left: 0;
+    padding-left: 4px;
+    border-left: 0;
+    color: var(--color-text-muted);
+  }
+  /* a chapter with no sections has no marker, and lines up with the ones that do */
+  .pi-leaf {
+    margin: 0;
+    padding-left: 14px;
+  }
+  .pi-l1 a[aria-current="page"] {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+  .pi-n {
+    flex: none;
+    min-width: 1.7em;
+    padding-top: 1.5px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--color-text-dim);
+  }
+  .pi-l1 details > ol {
+    margin: 2px 0 8px 5px;
+    border-left: 1px solid var(--color-hairline);
   }
   .pi-toggle,
   .pi-close {
@@ -216,14 +336,17 @@ const sections = buildIndex(Astro.props.headings);
     .pi-list::backdrop {
       background: color-mix(in oklab, var(--color-bg) 55%, transparent);
     }
+    /* on the title's row, and it stays in sight while a long list scrolls under it */
     .pi-close {
-      position: absolute;
-      top: 18px;
-      right: 16px;
+      position: sticky;
+      top: 8px;
+      float: right;
+      z-index: 1;
+      margin: -6px 0 0 8px;
       padding: 4px 8px;
       border: 1px solid var(--color-border);
       border-radius: 8px;
-      background: none;
+      background: var(--color-bg);
       color: var(--color-text-dim);
     }
   }
@@ -250,13 +373,11 @@ const sections = buildIndex(Astro.props.headings);
       border-right: 0;
       border-bottom: 1px solid var(--color-border);
     }
-    .pi-close {
-      top: 10px;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .pi-list {
+    .pi-list,
+    .pi-l1 summary::before {
       transition: none;
     }
   }
@@ -313,7 +434,8 @@ const sections = buildIndex(Astro.props.headings);
       for (const li of list.querySelectorAll<HTMLElement>(".pi-l2")) {
         li.classList.toggle("pi-open", li.dataset.piSection === section);
       }
-      now.textContent = heads.find((h) => h.slug === section)?.a.textContent?.trim() ?? "";
+      // the section being read, or on a book page with no section reached yet, the chapter
+      now.textContent = heads.find((h) => h.slug === section)?.a.textContent?.trim() ?? root.dataset.piReading ?? "";
       const box = list.getBoundingClientRect();
       const hidden = wide.some((el) => {
         const b = el.getBoundingClientRect();
@@ -344,6 +466,28 @@ const sections = buildIndex(Astro.props.headings);
     list.addEventListener("click", (event) => {
       if ((event.target as Element).closest("a") && list.matches(":popover-open")) list.hidePopover();
     });
+    // a book's list is longer than the screen: keep the chapter being read in view, on load and when the panel opens
+    const here = list.querySelector<HTMLElement>('a[aria-current="page"]');
+    const showHere = () => {
+      if (!here) return;
+      // leave the list alone when the chapter is already comfortably in sight
+      const top = here.offsetTop - list.scrollTop;
+      if (top < 0 || top > list.clientHeight * 0.6) list.scrollTop = here.offsetTop - list.clientHeight / 3;
+    };
+    list.addEventListener("toggle", showHere);
+    // Arriving from another page at a section: the figures above it are still being built, and each one pushes
+    // the section down. Put it back in place while the page grows, until the reader moves or four seconds pass.
+    const arrived = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    if (arrived && prose && "ResizeObserver" in window) {
+      const hold = new ResizeObserver(() => arrived.scrollIntoView({ behavior: "instant" }));
+      const release = () => hold.disconnect();
+      hold.observe(prose);
+      for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) {
+        window.addEventListener(type, release, { once: true, passive: true });
+      }
+      window.setTimeout(release, 4000);
+    }
     refresh();
+    showHere();
   }
 </script>

@@ -1,0 +1,121 @@
+<section class="slide" id="a09-policy-check" data-steps="3">
+  <p class="kicker reveal">policy check</p>
+  <p class="statement reveal">The agent asks before it runs a tool call.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a09-policy-check-t a09-policy-check-d">
+      <title id="a09-policy-check-t">An agent asks a policy engine for a decision before it runs a tool call</title>
+      <desc id="a09-policy-check-d">Three boxes in a row, the LLM on the left, the agent program in the middle and a tool on the right, with the policy engine OPA below the agent. The model asks for the tool deploy_service. Before running it, the agent sends OPA an input that names the user Sara who is an engineer, the agent deploy-bot and the tool. OPA answers allow true, so the agent runs the tool. When the same user asks through a different agent, support-bot, OPA answers allow false, the agent does not run the tool and tells the model the call was refused.</desc>
+      <defs>
+        <marker id="a09-policy-check-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a09-policy-check-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- lanes -->
+      <line id="a09-policy-check-l1" class="cn" x1="206" y1="76" x2="424" y2="76"/>
+      <line id="a09-policy-check-l2" class="cn" x1="424" y1="116" x2="206" y2="116"/>
+      <line id="a09-policy-check-dn" class="cn" x1="520" y1="158" x2="520" y2="238"/>
+      <line id="a09-policy-check-up" class="cn" x1="600" y1="238" x2="600" y2="158"/>
+      <line id="a09-policy-check-t1" class="cn" x1="696" y1="96" x2="874" y2="96"/>
+
+      <text class="t20 acc" x="315" y="60" text-anchor="middle" data-until="1" data-from="0">tool call</text>
+      <text class="t20 acc" x="506" y="206" text-anchor="end" data-from="1">input</text>
+      <text class="t20 acc" x="614" y="206" data-from="2">decision</text>
+      <text class="t20 acc" x="785" y="80" text-anchor="middle" data-from="2" data-until="3">runs it</text>
+      <text class="t20 amb" x="315" y="146" text-anchor="middle" data-from="3">refused</text>
+
+      <!-- the parties -->
+      <g id="a09-policy-check-llm" class="stn">
+        <rect class="st" x="30" y="40" width="170" height="112" rx="16"/>
+        <text class="t22 ttl" x="115" y="90" text-anchor="middle">LLM</text>
+        <text class="t20 dim" x="115" y="122" text-anchor="middle">asks</text>
+      </g>
+      <g id="a09-policy-check-agt" class="stn">
+        <rect class="st" x="430" y="40" width="260" height="112" rx="16"/>
+        <text class="t22 ttl" x="560" y="90" text-anchor="middle">agent program</text>
+        <text class="t20 dim" x="560" y="122" text-anchor="middle">enforces</text>
+      </g>
+      <g id="a09-policy-check-sys" class="stn">
+        <rect class="st" x="880" y="40" width="210" height="112" rx="16"/>
+        <text class="t22 ttl" x="985" y="90" text-anchor="middle">tool</text>
+        <text class="t20 dim" x="985" y="122" text-anchor="middle">deploy_service</text>
+      </g>
+      <g id="a09-policy-check-opa" class="stn">
+        <rect class="st" x="430" y="244" width="260" height="100" rx="16"/>
+        <text class="t22 ttl" x="560" y="288" text-anchor="middle">OPA</text>
+        <text class="t20 dim" x="560" y="320" text-anchor="middle">decides</text>
+      </g>
+
+      <!-- the input the agent sends -->
+      <g data-from="1">
+        <rect class="cd" x="20" y="232" width="386" height="132" rx="14"/>
+        <text class="t20 dim" x="38" y="264">input sent to OPA</text>
+        <text class="t20 soft" x="38" y="294">user: sara, engineer</text>
+        <text class="t20 soft" x="38" y="350">tool: deploy_service</text>
+      </g>
+      <text class="t20 soft" x="38" y="322" data-from="1" data-until="3">agent: deploy-bot</text>
+      <text class="t20 amb" x="38" y="322" data-from="3">agent: support-bot</text>
+
+      <!-- the decision that comes back -->
+      <g class="chip" data-from="2" data-until="3">
+        <rect x="724" y="272" width="170" height="44" rx="8"/>
+        <text class="t20" x="738" y="301">allow: true</text>
+      </g>
+      <g class="chip no" data-from="3">
+        <rect x="724" y="272" width="180" height="44" rx="8"/>
+        <text class="t20" x="738" y="301">allow: false</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the model has asked for deploy_service, and the agent has not run it yet</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">first the agent sends OPA who is asking and what the call is</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the agent and the user are both cleared, so the agent runs the tool</text>
+      <text class="cap" x="560" y="452" data-from="3">the same user through support-bot gets a no, and the model is told so</text>
+    </svg>
+  </div>
+
+  <style>
+    #a09-policy-check svg.diagram{width:100%;height:100%;max-width:none;}
+    #a09-policy-check text{font-family:var(--font-mono);}
+    #a09-policy-check{--amb:color-mix(in oklab,#f59e0b 80%,var(--color-text));}
+    #a09-policy-check .t20{font-size:20px;}
+    #a09-policy-check .t22{font-size:22px;font-weight:600;}
+    #a09-policy-check .dim{fill:var(--color-text-dim);}
+    #a09-policy-check .soft{fill:var(--color-text-soft);}
+    #a09-policy-check .acc{fill:var(--color-accent);}
+    #a09-policy-check .amb{fill:var(--amb);}
+    #a09-policy-check .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a09-policy-check .stn{transition:opacity .5s;}
+    #a09-policy-check .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a09-policy-check .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a09-policy-check .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a09-policy-check .stn.now .ttl{fill:var(--color-accent);}
+    #a09-policy-check .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a09-policy-check-mn);transition:stroke .5s;}
+    #a09-policy-check .cn.act{stroke:var(--color-accent);marker-end:url(#a09-policy-check-ma);}
+    #a09-policy-check .chip rect{fill:color-mix(in oklab,var(--color-accent) 9%,var(--color-surface-deep));stroke:var(--color-accent);stroke-width:2;}
+    #a09-policy-check .chip text{fill:var(--color-accent);}
+    #a09-policy-check .chip.no rect{fill:color-mix(in oklab,#f59e0b 14%,var(--color-surface-deep));stroke:var(--amb);}
+    #a09-policy-check .chip.no text{fill:var(--amb);}
+    #a09-policy-check .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a09-policy-check [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a09-policy-check [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a09-policy-check';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // the party doing the work in each state, and the lanes in use
+      var NOW = ['agt', 'opa', 'sys', 'llm'];
+      var ACT = { l1: [0], dn: [1, 3], up: [2, 3], t1: [2], l2: [3] };
+      function paint(n) {
+        ['llm', 'agt', 'sys', 'opa'].forEach(function (k) { $(k).classList.toggle('now', NOW[n] === k); });
+        Object.keys(ACT).forEach(function (k) { $(k).classList.toggle('act', ACT[k].indexOf(n) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

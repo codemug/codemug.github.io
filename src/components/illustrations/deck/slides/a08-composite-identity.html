@@ -1,0 +1,112 @@
+<section class="slide" id="a08-composite-identity" data-steps="3">
+  <p class="kicker reveal">two identities</p>
+  <p class="statement reveal">Every request names the user and the agent.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a08-composite-identity-t a08-composite-identity-d">
+      <title id="a08-composite-identity-t">How an agent gets a token that names both the user and the agent, and sends it with a tool call</title>
+      <desc id="a08-composite-identity-d">Four boxes. A user on the left, an agent in the middle, an authorization server above the agent and a tool server on the right. The user signs in and asks the agent for something, so the agent holds a token that names the user in its sub claim. The agent sends that token to the authorization server together with proof of its own identity and gets back one token that names both, the user in sub and the agent in act, made out to one tool server in aud. The agent sends that token with its call to the tool server, which reads both names and decides on the pair.</desc>
+      <defs>
+        <marker id="a08-composite-identity-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a08-composite-identity-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- lanes -->
+      <line id="a08-composite-identity-u1" class="cn" x1="236" y1="208" x2="424" y2="208"/>
+      <line id="a08-composite-identity-up" class="cn" x1="520" y1="154" x2="520" y2="96"/>
+      <line id="a08-composite-identity-dn" class="cn" x1="600" y1="94" x2="600" y2="152"/>
+      <line id="a08-composite-identity-t1" class="cn" x1="696" y1="208" x2="884" y2="208"/>
+
+      <text class="t20 acc" x="330" y="190" text-anchor="middle" data-from="1" data-until="2">signs in, asks</text>
+      <text class="t20 acc" x="506" y="132" text-anchor="end" data-from="2" data-until="3">user's token + own proof</text>
+      <text class="t20 acc" x="614" y="132" data-from="2" data-until="3">one token for both</text>
+      <text class="t20 acc" x="790" y="190" text-anchor="middle" data-from="3">call + token</text>
+
+      <!-- the four parties -->
+      <g id="a08-composite-identity-as" class="stn">
+        <rect class="st" x="420" y="24" width="280" height="64" rx="14"/>
+        <text class="t20 ttl" x="560" y="63" text-anchor="middle">authorization server</text>
+      </g>
+      <g id="a08-composite-identity-usr" class="stn">
+        <rect class="st" x="30" y="160" width="200" height="96" rx="16"/>
+        <text class="t22 ttl" x="130" y="200" text-anchor="middle">user</text>
+        <text class="t20 dim" x="130" y="232" text-anchor="middle">Sara</text>
+      </g>
+      <g id="a08-composite-identity-agt" class="stn">
+        <rect class="st" x="430" y="160" width="260" height="96" rx="16"/>
+        <text class="t22 ttl" x="560" y="200" text-anchor="middle">agent</text>
+        <text class="t20 dim" x="560" y="232" text-anchor="middle">deploy-bot</text>
+      </g>
+      <g id="a08-composite-identity-tool" class="stn">
+        <rect class="st" x="890" y="160" width="200" height="96" rx="16"/>
+        <text class="t22 ttl" x="990" y="200" text-anchor="middle">tool server</text>
+        <text class="t20 dim" x="990" y="232" text-anchor="middle">reads the token</text>
+      </g>
+
+      <!-- what the token says -->
+      <rect class="cd" x="20" y="290" width="1080" height="132" rx="14"/>
+      <text class="t20 dim" x="38" y="322">what the agent's token says</text>
+      <g class="chip" data-from="1">
+        <rect x="38" y="336" width="290" height="40" rx="8"/>
+        <text class="t20" x="50" y="363">sub: sara@example.com</text>
+      </g>
+      <text class="t20 dim" x="38" y="404" data-from="1">the user</text>
+      <g class="chip" data-from="2">
+        <rect x="344" y="336" width="216" height="40" rx="8"/>
+        <text class="t20" x="356" y="363">act: deploy-bot</text>
+      </g>
+      <text class="t20 dim" x="344" y="404" data-from="2">the agent</text>
+      <g class="chip" data-from="2">
+        <rect x="576" y="336" width="300" height="40" rx="8"/>
+        <text class="t20" x="588" y="363">aud: tools.example.com</text>
+      </g>
+      <text class="t20 dim" x="576" y="404" data-from="2">the one server it is for</text>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="474" data-from="0" data-until="1">a user asks an agent for something, and the agent will call a tool for them</text>
+      <text class="cap" x="560" y="474" data-from="1" data-until="2">the user signs in, so the agent holds a token that names the user</text>
+      <text class="cap" x="560" y="474" data-from="2" data-until="3">the agent trades it, with proof of who it is, for a token that names both</text>
+      <text class="cap" x="560" y="474" data-from="3">the tool server reads both names and decides on the pair, not on either alone</text>
+    </svg>
+  </div>
+
+  <style>
+    #a08-composite-identity svg.diagram{width:100%;height:100%;max-width:none;}
+    #a08-composite-identity text{font-family:var(--font-mono);}
+    #a08-composite-identity .t20{font-size:20px;}
+    #a08-composite-identity .t22{font-size:22px;font-weight:600;}
+    #a08-composite-identity .dim{fill:var(--color-text-dim);}
+    #a08-composite-identity .acc{fill:var(--color-accent);}
+    #a08-composite-identity .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a08-composite-identity .stn{transition:opacity .5s;}
+    #a08-composite-identity .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a08-composite-identity .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a08-composite-identity .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a08-composite-identity .stn.now .ttl{fill:var(--color-accent);}
+    #a08-composite-identity .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a08-composite-identity-mn);transition:stroke .5s;}
+    #a08-composite-identity .cn.act{stroke:var(--color-accent);marker-end:url(#a08-composite-identity-ma);}
+    #a08-composite-identity .chip rect{fill:color-mix(in oklab,var(--color-accent) 9%,var(--color-surface-deep));stroke:var(--color-accent);stroke-width:2;}
+    #a08-composite-identity .chip text{fill:var(--color-accent);}
+    #a08-composite-identity .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a08-composite-identity [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a08-composite-identity [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a08-composite-identity';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // the party doing the work in each state, and the lanes in use
+      var NOW = ['usr', 'agt', 'as', 'tool'];
+      var ACT = { u1: [1], up: [2], dn: [2], t1: [3] };
+      function paint(n) {
+        ['usr', 'agt', 'as', 'tool'].forEach(function (k) { $(k).classList.toggle('now', NOW[n] === k); });
+        Object.keys(ACT).forEach(function (k) { $(k).classList.toggle('act', ACT[k].indexOf(n) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>
