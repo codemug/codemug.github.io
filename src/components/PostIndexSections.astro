@@ -1,0 +1,33 @@
+---
+// The sections of one page as a nested list, for PostIndex. With no `base` the links point into the page
+// being read, and the index script tracks them while scrolling. With a `base` they point at another page.
+interface Props {
+  sections: { slug: string; text: string; children: { slug: string; text: string }[] }[];
+  base?: string;
+}
+const { sections, base = "" } = Astro.props;
+const here = base === "";
+---
+
+<ol>
+  {
+    sections.map((s) => (
+      <li class="pi-l2" data-pi-section={here ? s.slug : undefined}>
+        <a href={`${base}#${s.slug}`} data-pi-link={here ? s.slug : undefined}>
+          {s.text}
+        </a>
+        {s.children.length > 0 && (
+          <ol>
+            {s.children.map((c) => (
+              <li class="pi-l3">
+                <a href={`${base}#${c.slug}`} data-pi-link={here ? c.slug : undefined}>
+                  {c.text}
+                </a>
+              </li>
+            ))}
+          </ol>
+        )}
+      </li>
+    ))
+  }
+</ol>

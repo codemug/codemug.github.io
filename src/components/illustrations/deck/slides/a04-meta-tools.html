@@ -1,0 +1,136 @@
+<section class="slide" id="a04-meta-tools" data-steps="3">
+  <p class="kicker reveal">meta tools</p>
+  <p class="statement reveal">Three tools that reach every other tool.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a04-meta-tools-t a04-meta-tools-d">
+      <title id="a04-meta-tools-t">Meta tools: the model only ever sees find_tool, get_tool and call_tool, and reaches every real tool through them</title>
+      <desc id="a04-meta-tools-d">Three parts in a row. On the left the agent's catalogue, outside the prompt, holding the real tools get_weather, create_invite, open_issue and many more. In the middle the tool list sent with every call, which always holds the same three meta tools, find_tool, get_tool and call_tool. On the right the LLM, which sees three tools the whole time. The model calls find_tool to search the catalogue and gets get_weather back. It calls get_tool to read that tool's argument schema. It calls call_tool to run get_weather. The tool list never changes.</desc>
+      <defs>
+        <marker id="a04-meta-tools-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a04-meta-tools-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- connectors -->
+      <line id="a04-meta-tools-rc" class="cn" x1="406" y1="164" x2="336" y2="164"/>
+      <text class="t20 acc" x="370" y="148" text-anchor="middle" data-from="1" data-until="2">search</text>
+      <text class="t20 acc" x="370" y="148" text-anchor="middle" data-from="2" data-until="3">read</text>
+      <text class="t20 acc" x="370" y="148" text-anchor="middle" data-from="3">run</text>
+      <line id="a04-meta-tools-rq" class="cn" x1="764" y1="150" x2="844" y2="150"/>
+      <line id="a04-meta-tools-rp" class="cn" x1="846" y1="190" x2="766" y2="190"/>
+
+      <!-- the catalogue: the real tools, outside the prompt -->
+      <rect class="cd dash" x="20" y="30" width="310" height="300" rx="14"/>
+      <text class="t20 dim" x="38" y="62">agent's catalogue</text>
+      <text class="t20 dim" x="38" y="88">not in the prompt</text>
+      <g id="a04-meta-tools-c1" class="row">
+        <rect x="38" y="106" width="274" height="44" rx="8"/>
+        <text class="t20" x="52" y="135">get_weather</text>
+        <text class="t20 tag" x="298" y="135" text-anchor="end" data-from="1" data-until="2">found</text>
+        <text class="t20 tag" x="298" y="135" text-anchor="end" data-from="2" data-until="3">read</text>
+        <text class="t20 tag" x="298" y="135" text-anchor="end" data-from="3">ran</text>
+      </g>
+      <g class="row">
+        <rect x="38" y="162" width="274" height="44" rx="8"/>
+        <text class="t20" x="52" y="191">create_invite</text>
+      </g>
+      <g class="row">
+        <rect x="38" y="218" width="274" height="44" rx="8"/>
+        <text class="t20" x="52" y="247">open_issue</text>
+      </g>
+      <text class="t20 dim" x="52" y="300">...hundreds more</text>
+
+      <!-- the tool list of the request: always the same three -->
+      <rect class="cd" x="410" y="30" width="350" height="300" rx="14"/>
+      <text class="t20 dim" x="428" y="62">tools sent</text>
+      <text class="t20 dim" x="742" y="62" text-anchor="end">every call</text>
+      <g id="a04-meta-tools-m1" class="row">
+        <rect x="428" y="106" width="314" height="44" rx="8"/>
+        <text class="t20" x="442" y="135">find_tool</text>
+      </g>
+      <g id="a04-meta-tools-m2" class="row">
+        <rect x="428" y="162" width="314" height="44" rx="8"/>
+        <text class="t20" x="442" y="191">get_tool</text>
+      </g>
+      <g id="a04-meta-tools-m3" class="row">
+        <rect x="428" y="218" width="314" height="44" rx="8"/>
+        <text class="t20" x="442" y="247">call_tool</text>
+      </g>
+      <text class="t20 dim" x="428" y="300">never changes</text>
+
+      <!-- the model -->
+      <g id="a04-meta-tools-llm" class="stn">
+        <rect class="st" x="850" y="104" width="250" height="132" rx="16"/>
+        <text class="t22 ttl" x="975" y="162" text-anchor="middle">LLM</text>
+        <text class="t20 dim" x="975" y="196" text-anchor="middle">sees 3 tools</text>
+      </g>
+
+      <!-- what the model asked for -->
+      <text class="t20 dim" x="38" y="372">the model asks for</text>
+      <g class="chip" data-from="1">
+        <rect x="38" y="386" width="264" height="40" rx="8"/>
+        <text class="t20" x="50" y="413">find_tool("weather")</text>
+      </g>
+      <g class="chip" data-from="2">
+        <rect x="314" y="386" width="300" height="40" rx="8"/>
+        <text class="t20" x="326" y="413">get_tool("get_weather")</text>
+      </g>
+      <g class="chip" data-from="3">
+        <rect x="626" y="386" width="372" height="40" rx="8"/>
+        <text class="t20" x="638" y="413">call_tool("get_weather", ...)</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="478" data-from="0" data-until="1">the model only ever sees three meta tools, the real ones stay in the catalogue</text>
+      <text class="cap" x="560" y="478" data-from="1" data-until="2">find_tool searches the catalogue and returns the best matches</text>
+      <text class="cap" x="560" y="478" data-from="2" data-until="3">get_tool returns one tool's description and argument schema</text>
+      <text class="cap" x="560" y="478" data-from="3">call_tool runs the real tool, and the tool list never changed</text>
+    </svg>
+  </div>
+
+  <style>
+    #a04-meta-tools svg.diagram{width:100%;height:100%;max-width:none;}
+    #a04-meta-tools text{font-family:var(--font-mono);}
+    #a04-meta-tools .t20{font-size:20px;}
+    #a04-meta-tools .t22{font-size:22px;font-weight:600;}
+    #a04-meta-tools .dim{fill:var(--color-text-dim);}
+    #a04-meta-tools .acc{fill:var(--color-accent);}
+    #a04-meta-tools .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a04-meta-tools .cd.dash{stroke-dasharray:8 7;}
+    #a04-meta-tools .row rect{fill:var(--color-bg);stroke:var(--color-text-faint);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a04-meta-tools .row text{fill:var(--color-text-soft);transition:fill .5s;}
+    #a04-meta-tools .row.lit rect{stroke:var(--color-accent);fill:color-mix(in oklab,var(--color-accent) 12%,var(--color-surface-deep));}
+    #a04-meta-tools .row.lit text{fill:var(--color-accent);}
+    #a04-meta-tools .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a04-meta-tools .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a04-meta-tools .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a04-meta-tools .stn.now .ttl{fill:var(--color-accent);}
+    #a04-meta-tools .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a04-meta-tools-mn);transition:stroke .5s;}
+    #a04-meta-tools .cn.act{stroke:var(--color-accent);marker-end:url(#a04-meta-tools-ma);}
+    #a04-meta-tools .chip rect{fill:color-mix(in oklab,var(--color-accent) 9%,var(--color-surface-deep));stroke:var(--color-accent);stroke-width:2;}
+    #a04-meta-tools .chip text{fill:var(--color-accent);}
+    #a04-meta-tools .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a04-meta-tools [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a04-meta-tools [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a04-meta-tools';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // per state: the meta tool in use, and whether the catalogue row is touched
+      var LIT = { m1: [1], m2: [2], m3: [3], c1: [1, 2, 3] };
+      function paint(n) {
+        Object.keys(LIT).forEach(function (k) { $(k).classList.toggle('lit', LIT[k].indexOf(n) > -1); });
+        $('rc').classList.toggle('act', n > 0);
+        $('rq').classList.toggle('act', n === 0);
+        $('rp').classList.toggle('act', n > 0);
+        $('llm').classList.toggle('now', n > 0);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

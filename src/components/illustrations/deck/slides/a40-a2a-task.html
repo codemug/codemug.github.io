@@ -1,0 +1,97 @@
+<section class="slide" id="a40-a2a-task" data-steps="5">
+  <p class="kicker reveal">agent to agent</p>
+  <p class="statement reveal">A task has a life. It can wait, and it can ask.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a40-a2a-task-t a40-a2a-task-d">
+      <title id="a40-a2a-task-t">One task between a calling agent and a weather agent in the A2A protocol</title>
+      <desc id="a40-a2a-task-d">A caller on the left and a weather agent on the right each have a line running down from them, and six messages cross between the two lines. The caller gets the agent card. The caller sends a message that asks for the weather tomorrow. The agent answers with a task in the state input required and the question which city. The caller sends Lisbon into the same task. The agent answers with the task completed and an artifact. The caller later reads the task again with GetTask. The caller reads the card and learns the agent's skills. It sends a message, and the agent opens a task. The question is incomplete, so the task waits and asks back. The answer goes into the same task. The task ends with the forecast as an artifact. The finished task can be read again later by its id.</desc>
+      <defs>
+        <marker id="a40-a2a-task-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a40-a2a-task-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- the two lifelines -->
+      <line class="life" x1="150" y1="104" x2="150" y2="420"/>
+      <line class="life" x1="970" y1="104" x2="970" y2="420"/>
+      <g id="a40-a2a-task-ca" class="stn">
+        <rect class="st" x="40" y="30" width="220" height="72" rx="16"/>
+        <text class="t22 ttl" x="150" y="74" text-anchor="middle">caller</text>
+      </g>
+      <g id="a40-a2a-task-ag" class="stn">
+        <rect class="st" x="820" y="30" width="300" height="72" rx="16"/>
+        <text class="t22 ttl" x="970" y="74" text-anchor="middle">weather agent</text>
+      </g>
+
+      <!-- the messages, one per state -->
+      <g id="a40-a2a-task-m0" class="msg" data-from="0">
+        <text class="t20" x="560" y="142" text-anchor="middle">GET agent-card.json</text>
+        <line class="cn" x1="158" y1="154" x2="962" y2="154"/>
+      </g>
+      <g id="a40-a2a-task-m1" class="msg" data-from="1">
+        <text class="t20" x="560" y="194" text-anchor="middle">SendMessage: the weather tomorrow?</text>
+        <line class="cn" x1="158" y1="206" x2="962" y2="206"/>
+      </g>
+      <g id="a40-a2a-task-m2" class="msg" data-from="2">
+        <text class="t20" x="560" y="246" text-anchor="middle">task, input required: which city?</text>
+        <line class="cn" x1="962" y1="258" x2="158" y2="258"/>
+      </g>
+      <g id="a40-a2a-task-m3" class="msg" data-from="3">
+        <text class="t20" x="560" y="298" text-anchor="middle">SendMessage: Lisbon, same task</text>
+        <line class="cn" x1="158" y1="310" x2="962" y2="310"/>
+      </g>
+      <g id="a40-a2a-task-m4" class="msg" data-from="4">
+        <text class="t20" x="560" y="350" text-anchor="middle">task, completed, with an artifact</text>
+        <line class="cn" x1="962" y1="362" x2="158" y2="362"/>
+      </g>
+      <g id="a40-a2a-task-m5" class="msg" data-from="5">
+        <text class="t20" x="560" y="402" text-anchor="middle">GetTask</text>
+        <line class="cn" x1="158" y1="414" x2="962" y2="414"/>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the caller reads the card and learns the agent's skills</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">it sends a message, and the agent opens a task</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the question is incomplete, so the task waits and asks back</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">the answer goes into the same task</text>
+      <text class="cap" x="560" y="452" data-from="4" data-until="5">the task ends with the forecast as an artifact</text>
+      <text class="cap" x="560" y="452" data-from="5">the finished task can be read again later by its id</text>
+    </svg>
+  </div>
+
+  <style>
+    #a40-a2a-task svg.diagram{width:100%;height:100%;max-width:none;}
+    #a40-a2a-task text{font-family:var(--font-mono);}
+    #a40-a2a-task .t20{font-size:20px;}
+    #a40-a2a-task .t22{font-size:22px;font-weight:600;}
+    #a40-a2a-task .life{stroke:var(--color-text-faint);stroke-width:2;stroke-dasharray:6 8;}
+    #a40-a2a-task .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a40-a2a-task .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a40-a2a-task .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a40-a2a-task .stn.now .ttl{fill:var(--color-accent);}
+    #a40-a2a-task .msg text{fill:var(--color-text-dim);transition:fill .5s;}
+    #a40-a2a-task .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a40-a2a-task-mn);transition:stroke .5s;}
+    #a40-a2a-task .msg.act text{fill:var(--color-accent);}
+    #a40-a2a-task .msg.act .cn{stroke:var(--color-accent);marker-end:url(#a40-a2a-task-ma);}
+    #a40-a2a-task .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a40-a2a-task [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a40-a2a-task [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a40-a2a-task';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var FROM_CALLER = [true, true, false, true, false, true];
+      function paint(n) {
+        for (var i = 0; i < 6; i += 1) { $('m' + i).classList.toggle('act', i === n); }
+        $('ca').classList.toggle('now', FROM_CALLER[n]);
+        $('ag').classList.toggle('now', !FROM_CALLER[n]);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

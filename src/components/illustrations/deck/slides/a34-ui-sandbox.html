@@ -1,0 +1,105 @@
+<section class="slide" id="a34-ui-sandbox" data-steps="4">
+  <p class="kicker reveal">generated interfaces</p>
+  <p class="statement reveal">The sandbox blocks. The bridge allows.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a34-ui-sandbox-t a34-ui-sandbox-d">
+      <title id="a34-ui-sandbox-t">A generated page inside a sandboxed iframe, what it is kept from, and the bridge it may use</title>
+      <desc id="a34-ui-sandbox-d">The app's page holds a session cookie, a bridge that allows one tool, and a sandbox. Inside the sandbox is a generated page, which is code from a model. Outside the app's page is another server. A page that a model wrote runs inside the app's page, in an iframe. The sandbox gives it an origin of its own, so the cookie is out of reach. Two content security policies keep it off the network. What it may do, it does through messages to a bridge in the host. The bridge passes one tool and refuses the rest.</desc>
+      <defs>
+        <marker id="a34-ui-sandbox-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a34-ui-sandbox-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- the app's page and the sandbox in it -->
+      <rect class="frame" x="20" y="36" width="700" height="378" rx="18"/>
+      <text class="t20 dim" x="42" y="70">the app's page</text>
+      <rect class="box" x="350" y="96" width="340" height="250" rx="18"/>
+      <text class="t20 acc" x="370" y="130">sandbox</text>
+
+      <!-- what the page reaches for -->
+      <line id="a34-ui-sandbox-l1" class="cn" x1="374" y1="196" x2="290" y2="150"/>
+      <line id="a34-ui-sandbox-l2" class="cn" x1="666" y1="222" x2="854" y2="222"/>
+      <line id="a34-ui-sandbox-l3" class="cn" x1="374" y1="250" x2="290" y2="296"/>
+      <text class="t20 amb" x="776" y="206" text-anchor="middle" data-from="2">blocked</text>
+      <text class="t20 amb" x="165" y="196" text-anchor="middle" data-from="1">out of reach</text>
+      <text class="t20 acc" x="165" y="396" text-anchor="middle" data-from="3" data-until="4">tools/call</text>
+      <text class="t20 amb" x="165" y="396" text-anchor="middle" data-from="4">delete_account refused</text>
+
+      <g id="a34-ui-sandbox-ck" class="chip">
+        <rect x="50" y="110" width="230" height="52" rx="8"/>
+        <text class="t20" x="165" y="143" text-anchor="middle">session cookie</text>
+      </g>
+      <g id="a34-ui-sandbox-br" class="stn">
+        <rect class="st" x="50" y="250" width="230" height="112" rx="16"/>
+        <text class="t22 ttl" x="165" y="298" text-anchor="middle">bridge</text>
+        <text class="t20 dim" x="165" y="330" text-anchor="middle">one tool allowed</text>
+      </g>
+      <g id="a34-ui-sandbox-pg" class="stn">
+        <rect class="st" x="380" y="166" width="280" height="112" rx="16"/>
+        <text class="t22 ttl" x="520" y="214" text-anchor="middle">generated page</text>
+        <text class="t20 dim" x="520" y="246" text-anchor="middle">code from a model</text>
+      </g>
+      <g id="a34-ui-sandbox-sv" class="stn">
+        <rect class="st" x="860" y="166" width="230" height="112" rx="16"/>
+        <text class="t22 ttl" x="975" y="230" text-anchor="middle">another server</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">a page that a model wrote runs inside the app's page, in an iframe</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">the sandbox gives it an origin of its own, so the cookie is out of reach</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">two content security policies keep it off the network</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">what it may do, it does through messages to a bridge in the host</text>
+      <text class="cap" x="560" y="452" data-from="4">the bridge passes one tool and refuses the rest</text>
+    </svg>
+  </div>
+
+  <style>
+    #a34-ui-sandbox svg.diagram{width:100%;height:100%;max-width:none;}
+    #a34-ui-sandbox text{font-family:var(--font-mono);}
+    #a34-ui-sandbox{--amb:color-mix(in oklab,#f59e0b 80%,var(--color-text));}
+    #a34-ui-sandbox .t20{font-size:20px;}
+    #a34-ui-sandbox .t22{font-size:22px;font-weight:600;}
+    #a34-ui-sandbox .dim{fill:var(--color-text-dim);}
+    #a34-ui-sandbox .acc{fill:var(--color-accent);}
+    #a34-ui-sandbox .amb{fill:var(--amb);}
+    #a34-ui-sandbox .frame{fill:none;stroke:var(--color-text-faint);stroke-width:2;stroke-dasharray:10 8;}
+    #a34-ui-sandbox .box{fill:none;stroke:var(--color-accent);stroke-width:4;}
+    #a34-ui-sandbox .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a34-ui-sandbox .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a34-ui-sandbox .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a34-ui-sandbox .stn.now .ttl{fill:var(--color-accent);}
+    #a34-ui-sandbox .stn.hot .st{stroke:var(--amb);stroke-width:4;fill:color-mix(in oklab,#f59e0b 12%,var(--color-surface-deep));}
+    #a34-ui-sandbox .stn.hot .ttl{fill:var(--amb);}
+    #a34-ui-sandbox .chip rect{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a34-ui-sandbox .chip text{fill:var(--color-text-soft);transition:fill .5s;}
+    #a34-ui-sandbox .chip.hot rect{stroke:var(--amb);stroke-width:3;fill:color-mix(in oklab,#f59e0b 14%,var(--color-surface-deep));}
+    #a34-ui-sandbox .chip.hot text{fill:var(--amb);}
+    #a34-ui-sandbox .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a34-ui-sandbox-mn);transition:stroke .5s;}
+    #a34-ui-sandbox .cn.act{stroke:var(--color-accent);marker-end:url(#a34-ui-sandbox-ma);}
+    #a34-ui-sandbox .cn.blk{stroke-dasharray:4 9;marker-end:none;}
+    #a34-ui-sandbox .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a34-ui-sandbox [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a34-ui-sandbox [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a34-ui-sandbox';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      function paint(n) {
+        $('pg').classList.toggle('now', n === 0 || n === 3);
+        $('ck').classList.toggle('hot', n === 1);
+        $('l1').classList.toggle('blk', n >= 1);
+        $('sv').classList.toggle('hot', n === 2);
+        $('l2').classList.toggle('blk', n >= 2);
+        $('l3').classList.toggle('act', n === 3);
+        $('br').classList.toggle('now', n === 3 || n === 4);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

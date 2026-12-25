@@ -1,6 +1,10 @@
 ---
 import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
+import { loadBook } from "../../lib/book-entries";
+
+// The book is listed above the posts once it has a visible chapter (drafts are hidden in production).
+const { book, chapters } = await loadBook();
 
 const posts = (
   await getCollection("blog", ({ data }) =>
@@ -45,6 +49,23 @@ const fmt = (d: Date) =>
         <a href="/rss.xml">RSS</a>.
       </p>
     </header>
+
+    {
+      chapters.length > 0 && (
+        <a
+          href={`/books/${book.slug}/`}
+          class="group block mb-10 rounded-xl border border-[var(--color-hairline)] px-5 py-4 hover:border-[var(--color-accent)] transition-colors"
+        >
+          <span class="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--color-accent)]">Book</span>
+          <span class="mt-1.5 block text-[18px] sm:text-[19px] font-medium tracking-[-0.01em] text-[var(--color-text)] group-hover:text-[var(--color-accent)] transition-colors">
+            {book.title}
+          </span>
+          <span class="mt-1.5 block text-[14.5px] leading-relaxed text-[var(--color-text-muted)]">
+            {book.subtitle}. {chapters.filter((c) => c.n !== null).length} chapters, read here on the site.
+          </span>
+        </a>
+      )
+    }
 
     {
       posts.length === 0 ? (

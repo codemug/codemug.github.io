@@ -1,0 +1,94 @@
+<section class="slide" id="a25-hybrid-search" data-steps="4">
+  <p class="kicker reveal">hybrid search</p>
+  <p class="statement reveal">Two fast searches, then one careful one.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a25-hybrid-search-t a25-hybrid-search-d">
+      <title id="a25-hybrid-search-t">A hybrid search pipeline with a full-text search and a semantic search, a fusion step and a reranker</title>
+      <desc id="a25-hybrid-search-d">A question on the left goes to two searches at once, a full-text search that ranks with BM25 and a semantic search that compares vectors. Both feed a fuse step that merges the two lists by rank. The fused list goes to a reranker, which reads the question together with each candidate. The best three results come out on the right. The question goes to a full-text search and a semantic search at the same time. The two ranked lists are merged by position and not by score. A reranker reads each candidate together with the question and scores it. The best few sections go back to the model with their paths.</desc>
+      <defs>
+        <marker id="a25-hybrid-search-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a25-hybrid-search-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <line id="a25-hybrid-search-l1" class="cn" x1="186" y1="212" x2="254" y2="140"/>
+      <line id="a25-hybrid-search-l2" class="cn" x1="186" y1="248" x2="254" y2="320"/>
+      <line id="a25-hybrid-search-l3" class="cn" x1="476" y1="140" x2="544" y2="212"/>
+      <line id="a25-hybrid-search-l4" class="cn" x1="476" y1="320" x2="544" y2="248"/>
+      <line id="a25-hybrid-search-l5" class="cn" x1="716" y1="230" x2="764" y2="230"/>
+      <line id="a25-hybrid-search-l6" class="cn" x1="946" y1="230" x2="994" y2="230"/>
+
+      <g id="a25-hybrid-search-q" class="stn">
+        <rect class="st" x="20" y="182" width="160" height="96" rx="16"/>
+        <text class="t22 ttl" x="100" y="238" text-anchor="middle">question</text>
+      </g>
+      <g id="a25-hybrid-search-ft" class="stn">
+        <rect class="st" x="260" y="92" width="210" height="96" rx="16"/>
+        <text class="t22 ttl" x="365" y="134" text-anchor="middle">full text</text>
+        <text class="t20 dim" x="365" y="166" text-anchor="middle">words, BM25</text>
+      </g>
+      <g id="a25-hybrid-search-se" class="stn">
+        <rect class="st" x="260" y="272" width="210" height="96" rx="16"/>
+        <text class="t22 ttl" x="365" y="314" text-anchor="middle">semantic</text>
+        <text class="t20 dim" x="365" y="346" text-anchor="middle">meaning, vectors</text>
+      </g>
+      <g id="a25-hybrid-search-fu" class="stn">
+        <rect class="st" x="550" y="182" width="160" height="96" rx="16"/>
+        <text class="t22 ttl" x="630" y="224" text-anchor="middle">fuse</text>
+        <text class="t20 dim" x="630" y="256" text-anchor="middle">by rank</text>
+      </g>
+      <g id="a25-hybrid-search-rr" class="stn">
+        <rect class="st" x="770" y="182" width="170" height="96" rx="16"/>
+        <text class="t22 ttl" x="855" y="224" text-anchor="middle">rerank</text>
+        <text class="t20 dim" x="855" y="256" text-anchor="middle">reads pairs</text>
+      </g>
+      <g id="a25-hybrid-search-top" class="stn">
+        <rect class="st" x="1000" y="182" width="100" height="96" rx="16"/>
+        <text class="t22 ttl" x="1050" y="238" text-anchor="middle">top 3</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the agent asks one question</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">it goes to a full-text search and a semantic search at the same time</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the two ranked lists are merged by position, not by score</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">a reranker reads each candidate together with the question and scores it</text>
+      <text class="cap" x="560" y="452" data-from="4">the best few sections go back to the model, with their paths</text>
+    </svg>
+  </div>
+
+  <style>
+    #a25-hybrid-search svg.diagram{width:100%;height:100%;max-width:none;}
+    #a25-hybrid-search text{font-family:var(--font-mono);}
+    #a25-hybrid-search .t20{font-size:20px;}
+    #a25-hybrid-search .t22{font-size:22px;font-weight:600;}
+    #a25-hybrid-search .dim{fill:var(--color-text-dim);}
+    #a25-hybrid-search .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a25-hybrid-search .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a25-hybrid-search .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a25-hybrid-search .stn.now .ttl{fill:var(--color-accent);}
+    #a25-hybrid-search .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a25-hybrid-search-mn);transition:stroke .5s;}
+    #a25-hybrid-search .cn.act{stroke:var(--color-accent);marker-end:url(#a25-hybrid-search-ma);}
+    #a25-hybrid-search .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a25-hybrid-search [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a25-hybrid-search [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a25-hybrid-search';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var NOW = [['q'], ['ft', 'se'], ['fu'], ['rr'], ['top']];
+      var ACT = [[], ['l1', 'l2'], ['l3', 'l4'], ['l5'], ['l6']];
+      var PARTS = ['q', 'ft', 'se', 'fu', 'rr', 'top'];
+      var LANES = ['l1', 'l2', 'l3', 'l4', 'l5', 'l6'];
+      function paint(n) {
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+        LANES.forEach(function (name) { $(name).classList.toggle('act', ACT[n].indexOf(name) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

@@ -1,0 +1,111 @@
+<section class="slide" id="a28-agent-interface" data-steps="4">
+  <p class="kicker reveal">self-configuration</p>
+  <p class="statement reveal">Every setting sits in one of three lanes.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a28-agent-interface-t a28-agent-interface-d">
+      <title id="a28-agent-interface-t">How an agent changes its own settings through one tool, with three lanes for what may be changed</title>
+      <desc id="a28-agent-interface-d">On the left a box for you, in the chat, is joined to an agent box, which is joined to a box for one tool called configure. Three lanes stand on the right. The first is for settings that are changed at once, such as the model, compaction and the prompt. The second is for settings that wait for a person, such as a new tool server. The third is closed and holds approvals and permissions. You ask in the chat, and the agent calls the configure tool. A harmless setting is changed at once. A risky one waits for a person to approve it. The guard rails are not on the list, so the agent gets an error. Every change is kept with who approved it, and can be taken back.</desc>
+      <defs>
+        <marker id="a28-agent-interface-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a28-agent-interface-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <line class="cn" x1="196" y1="230" x2="224" y2="230"/>
+      <line class="cn" x1="406" y1="230" x2="434" y2="230"/>
+      <line id="a28-agent-interface-l1" class="cn" x1="646" y1="212" x2="694" y2="104"/>
+      <line id="a28-agent-interface-l2" class="cn" x1="646" y1="230" x2="694" y2="230"/>
+      <line id="a28-agent-interface-l3" class="cn" x1="646" y1="248" x2="694" y2="356"/>
+
+      <g id="a28-agent-interface-you" class="stn">
+        <rect class="st" x="20" y="182" width="170" height="96" rx="16"/>
+        <text class="t22 ttl" x="105" y="224" text-anchor="middle">you</text>
+        <text class="t20 dim" x="105" y="256" text-anchor="middle">in the chat</text>
+      </g>
+      <g id="a28-agent-interface-agt" class="stn">
+        <rect class="st" x="230" y="182" width="170" height="96" rx="16"/>
+        <text class="t22 ttl" x="315" y="238" text-anchor="middle">agent</text>
+      </g>
+      <g id="a28-agent-interface-cfg" class="stn">
+        <rect class="st" x="440" y="182" width="200" height="96" rx="16"/>
+        <text class="t22 ttl" x="540" y="224" text-anchor="middle">configure</text>
+        <text class="t20 dim" x="540" y="256" text-anchor="middle">one tool</text>
+      </g>
+
+      <g id="a28-agent-interface-free" class="stn">
+        <rect class="st" x="700" y="42" width="400" height="96" rx="16"/>
+        <text class="t22 ttl" x="722" y="82">changed at once</text>
+        <text class="t20 dim" x="722" y="114">model, compaction, prompt</text>
+      </g>
+      <g id="a28-agent-interface-ask" class="stn">
+        <rect class="st" x="700" y="182" width="400" height="96" rx="16"/>
+        <text class="t22 ttl" x="722" y="222">waits for a person</text>
+        <text class="t20 dim" x="722" y="254">a new tool server</text>
+      </g>
+      <g id="a28-agent-interface-no" class="stn">
+        <rect class="st" x="700" y="322" width="400" height="96" rx="16"/>
+        <text class="t22 ttl" x="722" y="362">closed</text>
+        <text class="t20 dim" x="722" y="394">approvals, permissions</text>
+      </g>
+
+      <g data-from="4">
+        <line class="cn act" x1="540" y1="284" x2="540" y2="316"/>
+        <g class="chip">
+          <rect x="440" y="322" width="200" height="56" rx="8"/>
+          <text class="t20" x="540" y="357" text-anchor="middle">history, undo</text>
+        </g>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">you ask in the chat, and the agent calls one tool, configure</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">a harmless setting, such as the model, is changed at once</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">a risky one, such as a new tool server, waits for a person to approve it</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">the guard rails are not on the list, so the agent gets an error</text>
+      <text class="cap" x="560" y="452" data-from="4">every change is kept with who approved it, and can be taken back</text>
+    </svg>
+  </div>
+
+  <style>
+    #a28-agent-interface svg.diagram{width:100%;height:100%;max-width:none;}
+    #a28-agent-interface text{font-family:var(--font-mono);}
+    #a28-agent-interface{--amb:color-mix(in oklab,#f59e0b 80%,var(--color-text));}
+    #a28-agent-interface .t20{font-size:20px;}
+    #a28-agent-interface .t22{font-size:22px;font-weight:600;}
+    #a28-agent-interface .dim{fill:var(--color-text-dim);}
+    #a28-agent-interface .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a28-agent-interface .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a28-agent-interface .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a28-agent-interface .stn.now .ttl{fill:var(--color-accent);}
+    #a28-agent-interface .stn.hot .st{stroke:var(--amb);stroke-width:4;fill:color-mix(in oklab,#f59e0b 12%,var(--color-surface-deep));}
+    #a28-agent-interface .stn.hot .ttl{fill:var(--amb);}
+    #a28-agent-interface .chip rect{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2;}
+    #a28-agent-interface .chip text{fill:var(--color-text-soft);}
+    #a28-agent-interface .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a28-agent-interface-mn);transition:stroke .5s;}
+    #a28-agent-interface .cn.act{stroke:var(--color-accent);marker-end:url(#a28-agent-interface-ma);}
+    #a28-agent-interface .cn.blk{stroke-dasharray:4 9;marker-end:none;}
+    #a28-agent-interface .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a28-agent-interface [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a28-agent-interface [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a28-agent-interface';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var NOW = [['you', 'agt', 'cfg'], ['cfg', 'free'], ['cfg', 'ask'], ['cfg'], ['cfg']];
+      var ACT = [[], ['l1'], ['l2'], [], []];
+      var PARTS = ['you', 'agt', 'cfg', 'free', 'ask'];
+      var LANES = ['l1', 'l2'];
+      function paint(n) {
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+        LANES.forEach(function (name) { $(name).classList.toggle('act', ACT[n].indexOf(name) > -1); });
+        $('no').classList.toggle('hot', n === 3);
+        $('l3').classList.toggle('blk', n === 3);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

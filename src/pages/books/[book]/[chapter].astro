@@ -1,0 +1,94 @@
+---
+import { render } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import Comments from "../../../components/Comments.astro";
+import PostIndex from "../../../components/PostIndex.astro";
+import { loadBook, loadIndex } from "../../../lib/book-entries";
+import { label, minutes, neighbours } from "../../../lib/book.mjs";
+
+export async function getStaticPaths() {
+  const loaded = await loadBook();
+  const { book, chapters } = loaded;
+  const index = await loadIndex(loaded);
+  return chapters.map((chapter) => ({
+    params: { book: book.slug, chapter: chapter.slug },
+    props: { book, chapter, index, ...neighbours(chapters, chapter.slug) },
+  }));
+}
+
+const { book, chapter, index, prev, next } = Astro.props;
+const { Content } = await render(chapter.entry);
+const { title, description, comments } = chapter.entry.data;
+const home = `/books/${book.slug}/`;
+const kicker = label(book, chapter);
+const steps = [
+  { rel: "prev", word: "Previous", to: prev },
+  { rel: "next", word: "Next", to: next },
+];
+---
+
+<Base
+  title={`${title} · ${book.title} · Usman Shahid`}
+  description={description}
+  path={`${home}${chapter.slug}/`}
+  ogType="article"
+  publishedTime={new Date(book.published).toISOString()}
+>
+  {/* The whole book, on every page. Outside the article: its entrance animation would trap a fixed element. */}
+  <PostIndex book={{ ...index, current: chapter.slug }} />
+  <article class="max-w-[720px] mx-auto px-6 sm:px-8 py-16 sm:py-20 rise">
+    <a
+      href={home}
+      class="inline-flex items-center gap-1.5 font-mono text-[12.5px] text-[var(--color-text-dim)] hover:text-[var(--color-text)] transition-colors"
+    >
+      <span aria-hidden="true">&larr;</span>
+      {book.title}
+    </a>
+
+    <header class="mt-6 mb-10">
+      {
+        kicker && (
+          <p class="font-mono text-[12.5px] tracking-[0.08em] uppercase text-[var(--color-accent)]">
+            {kicker}
+          </p>
+        )
+      }
+      <h1
+        class="mt-3 text-[30px] sm:text-[38px] leading-[1.12] font-semibold tracking-[-0.02em] text-[var(--color-text)]"
+      >
+        {title}
+      </h1>
+      <p class="mt-4 font-mono text-[12.5px] text-[var(--color-text-dim)]">
+        {minutes(chapter.entry.body)} min read
+      </p>
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <nav
+      aria-label="Chapters"
+      class="mt-14 pt-6 border-t border-[var(--color-hairline)] grid gap-4 sm:grid-cols-2"
+    >
+      {
+        steps.map(({ rel, word, to }) =>
+          to ? (
+            <a
+              rel={rel}
+              href={`${home}${to.slug}/`}
+              class:list={["group block", rel === "next" && "sm:col-start-2 sm:text-right"]}
+            >
+              <span class="font-mono text-[12px] text-[var(--color-text-dim)]">{word}</span>
+              <span class="mt-1 block text-[15.5px] font-medium text-[var(--color-text)] group-hover:text-[var(--color-accent)] transition-colors">
+                {to.entry.data.title}
+              </span>
+            </a>
+          ) : null,
+        )
+      }
+    </nav>
+
+    {comments && <Comments />}
+  </article>
+</Base>

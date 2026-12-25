@@ -1,0 +1,121 @@
+<section class="slide" id="a14-web-access" data-steps="4">
+  <p class="kicker reveal">web access</p>
+  <p class="statement reveal">Search finds the page. Fetch reads it.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a14-web-access-t a14-web-access-d">
+      <title id="a14-web-access-t">How a model answers a question about something newer than its training data with a web search and a web fetch</title>
+      <desc id="a14-web-access-d">Three boxes in a row. The LLM on the left, the agent program in the middle and the web on the right. Below them is the conversation. The user asks what changed in version 3, which is newer than the model's training data. The model asks for a web search for v3 release notes. The agent runs the search on the web and puts three results into the conversation, each with a title and a link. The model picks the second result and asks for a web fetch, and the agent returns the text of that page, cleaned. With the facts in the conversation, the model writes an answer that carries the link.</desc>
+      <defs>
+        <marker id="a14-web-access-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a14-web-access-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- lanes: a = out of the agent, b = back to the agent -->
+      <line id="a14-web-access-a1" class="cn" x1="436" y1="86" x2="206" y2="86"/>
+      <line id="a14-web-access-b1" class="cn" x1="204" y1="126" x2="434" y2="126"/>
+      <line id="a14-web-access-a2" class="cn" x1="654" y1="86" x2="834" y2="86"/>
+      <line id="a14-web-access-b2" class="cn" x1="836" y1="126" x2="656" y2="126"/>
+
+      <text class="t20 acc" x="320" y="156" text-anchor="middle" data-from="1" data-until="2">web search</text>
+      <text class="t20 acc" x="745" y="70" text-anchor="middle" data-from="2" data-until="3">query</text>
+      <text class="t20 acc" x="745" y="156" text-anchor="middle" data-from="2" data-until="3">results</text>
+      <text class="t20 acc" x="320" y="156" text-anchor="middle" data-from="3" data-until="4">web fetch</text>
+      <text class="t20 acc" x="745" y="70" text-anchor="middle" data-from="3" data-until="4">link</text>
+      <text class="t20 acc" x="745" y="156" text-anchor="middle" data-from="3" data-until="4">page</text>
+      <text class="t20 acc" x="320" y="156" text-anchor="middle" data-from="4">answer</text>
+
+      <!-- the three systems -->
+      <g id="a14-web-access-llm" class="stn">
+        <rect class="st" x="30" y="40" width="170" height="132" rx="16"/>
+        <text class="t22 ttl" x="115" y="100" text-anchor="middle">LLM</text>
+        <text class="t20 dim" x="115" y="132" text-anchor="middle">has a cutoff</text>
+      </g>
+      <g id="a14-web-access-agt" class="stn">
+        <rect class="st" x="440" y="40" width="210" height="132" rx="16"/>
+        <text class="t22 ttl" x="545" y="100" text-anchor="middle">agent program</text>
+        <text class="t20 dim" x="545" y="132" text-anchor="middle">runs the tools</text>
+      </g>
+      <g id="a14-web-access-web" class="stn">
+        <rect class="st" x="840" y="40" width="250" height="132" rx="16"/>
+        <text class="t22 ttl" x="965" y="100" text-anchor="middle">the web</text>
+        <text class="t20 dim" x="965" y="132" text-anchor="middle">search, then pages</text>
+      </g>
+
+      <!-- the conversation grows -->
+      <rect class="cd" x="20" y="208" width="1080" height="184" rx="14"/>
+      <text class="t20 dim" x="38" y="240">the conversation</text>
+      <g class="chip">
+        <rect x="38" y="256" width="324" height="40" rx="8"/>
+        <text class="t20" x="50" y="283">user: what changed in v3?</text>
+      </g>
+      <g class="chip" data-from="1">
+        <rect x="372" y="256" width="312" height="40" rx="8"/>
+        <text class="t20" x="384" y="283">search: v3 release notes</text>
+      </g>
+      <g class="chip" data-from="2">
+        <rect x="694" y="256" width="300" height="40" rx="8"/>
+        <text class="t20" x="706" y="283">3 results: title, link</text>
+      </g>
+      <g class="chip" data-from="3">
+        <rect x="38" y="312" width="204" height="40" rx="8"/>
+        <text class="t20" x="50" y="339">fetch: result 2</text>
+      </g>
+      <g class="chip" data-from="3">
+        <rect x="252" y="312" width="240" height="40" rx="8"/>
+        <text class="t20" x="264" y="339">page text, cleaned</text>
+      </g>
+      <g class="chip" data-from="4">
+        <rect x="502" y="312" width="180" height="40" rx="8"/>
+        <text class="t20" x="514" y="339">answer + link</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">the question is about something newer than the model's training data</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">the model can't know the answer, so it asks for a web search</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the agent runs the search and hands back titles, links and short extracts</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">the model picks a link and asks for the page, which comes back as clean text</text>
+      <text class="cap" x="560" y="452" data-from="4">now the facts are in the conversation, and the model answers with its source</text>
+    </svg>
+  </div>
+
+  <style>
+    #a14-web-access svg.diagram{width:100%;height:100%;max-width:none;}
+    #a14-web-access text{font-family:var(--font-mono);}
+    #a14-web-access .t20{font-size:20px;}
+    #a14-web-access .t22{font-size:22px;font-weight:600;}
+    #a14-web-access .dim{fill:var(--color-text-dim);}
+    #a14-web-access .acc{fill:var(--color-accent);}
+    #a14-web-access .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a14-web-access .stn{transition:opacity .5s;}
+    #a14-web-access .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a14-web-access .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a14-web-access .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a14-web-access .stn.now .ttl{fill:var(--color-accent);}
+    #a14-web-access .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a14-web-access-mn);transition:stroke .5s;}
+    #a14-web-access .cn.act{stroke:var(--color-accent);marker-end:url(#a14-web-access-ma);}
+    #a14-web-access .chip rect{fill:color-mix(in oklab,var(--color-accent) 9%,var(--color-surface-deep));stroke:var(--color-accent);stroke-width:2;}
+    #a14-web-access .chip text{fill:var(--color-accent);}
+    #a14-web-access .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a14-web-access [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a14-web-access [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a14-web-access';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // the box doing the work in each state, and the lanes in use
+      var NOW = ['agt', 'llm', 'web', 'web', 'llm'];
+      var ACT = { a1: [], b1: [1, 3, 4], a2: [2, 3], b2: [2, 3] };
+      function paint(n) {
+        ['llm', 'agt', 'web'].forEach(function (k) { $(k).classList.toggle('now', NOW[n] === k); });
+        Object.keys(ACT).forEach(function (k) { $(k).classList.toggle('act', ACT[k].indexOf(n) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

@@ -1,0 +1,83 @@
+<section class="slide" id="a27-memory-upkeep" data-steps="4">
+  <p class="kicker reveal">keeping memory true</p>
+  <p class="statement reveal">A lesson has a life, and an end.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a27-memory-upkeep-t a27-memory-upkeep-d">
+      <title id="a27-memory-upkeep-t">The life of a lesson in an agent's memory, from a proposal to the archive</title>
+      <desc id="a27-memory-upkeep-d">Five boxes stand in a row and are joined by arrows. Proposed, by a review. Approved, by a person. Active, under a size cap. Stale, after 14 days without use. Archived, after 30 days. A background review proposes a lesson and does not save it. A person looks at the proposal and agrees or throws it out. An active lesson lives under a size cap, so a new one makes old ones merge. A lesson that is not used for a while is marked stale. Later it moves to an archive, where it can still be found.</desc>
+      <defs>
+        <marker id="a27-memory-upkeep-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+      </defs>
+
+      <line class="cn" x1="206" y1="210" x2="234" y2="210"/>
+      <line class="cn" x1="426" y1="210" x2="454" y2="210"/>
+      <line class="cn" x1="646" y1="210" x2="674" y2="210"/>
+      <line class="cn" x1="866" y1="210" x2="894" y2="210"/>
+
+      <g id="a27-memory-upkeep-s0" class="stn">
+        <rect class="st" x="20" y="162" width="180" height="96" rx="16"/>
+        <text class="t22 ttl" x="110" y="218" text-anchor="middle">proposed</text>
+        <text class="t20 dim" x="110" y="294" text-anchor="middle">by a review</text>
+      </g>
+      <g id="a27-memory-upkeep-s1" class="stn">
+        <rect class="st" x="240" y="162" width="180" height="96" rx="16"/>
+        <text class="t22 ttl" x="330" y="218" text-anchor="middle">approved</text>
+        <text class="t20 dim" x="330" y="294" text-anchor="middle">by a person</text>
+      </g>
+      <g id="a27-memory-upkeep-s2" class="stn">
+        <rect class="st" x="460" y="162" width="180" height="96" rx="16"/>
+        <text class="t22 ttl" x="550" y="218" text-anchor="middle">active</text>
+        <text class="t20 dim" x="550" y="294" text-anchor="middle">under a cap</text>
+      </g>
+      <g id="a27-memory-upkeep-s3" class="stn">
+        <rect class="st" x="680" y="162" width="180" height="96" rx="16"/>
+        <text class="t22 ttl" x="770" y="218" text-anchor="middle">stale</text>
+        <text class="t20 dim" x="770" y="294" text-anchor="middle">14 days unused</text>
+      </g>
+      <g id="a27-memory-upkeep-s4" class="stn">
+        <rect class="st" x="900" y="162" width="200" height="96" rx="16"/>
+        <text class="t22 ttl" x="1000" y="218" text-anchor="middle">archived</text>
+        <text class="t20 dim" x="1000" y="294" text-anchor="middle">after 30 days</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">a background review proposes a lesson, it does not save it</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">a person looks at the proposal and agrees or throws it out</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">an active lesson lives under a size cap, so a new one makes old ones merge</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">a lesson that is not used for a while is marked stale</text>
+      <text class="cap" x="560" y="452" data-from="4">later it moves to an archive, where it can still be found</text>
+    </svg>
+  </div>
+
+  <style>
+    #a27-memory-upkeep svg.diagram{width:100%;height:100%;max-width:none;}
+    #a27-memory-upkeep text{font-family:var(--font-mono);}
+    #a27-memory-upkeep .t20{font-size:20px;}
+    #a27-memory-upkeep .t22{font-size:22px;font-weight:600;}
+    #a27-memory-upkeep .dim{fill:var(--color-text-dim);}
+    #a27-memory-upkeep .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a27-memory-upkeep .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a27-memory-upkeep .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a27-memory-upkeep .stn.now .ttl{fill:var(--color-accent);}
+    #a27-memory-upkeep .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a27-memory-upkeep-mn);}
+    #a27-memory-upkeep .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a27-memory-upkeep [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a27-memory-upkeep [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a27-memory-upkeep';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var STATES = ['s0', 's1', 's2', 's3', 's4'];
+      function paint(n) {
+        STATES.forEach(function (name, i) { $(name).classList.toggle('now', i === n); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

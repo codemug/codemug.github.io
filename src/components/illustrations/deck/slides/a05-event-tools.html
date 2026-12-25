@@ -1,0 +1,88 @@
+<section class="slide" id="a05-event-tools" data-steps="3">
+  <p class="kicker reveal">event tools</p>
+  <p class="statement reveal">Two ways to wait for something.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a05-event-tools-t a05-event-tools-d">
+      <title id="a05-event-tools-t">Two designs for an event tool: the call parks the loop until the event arrives, or the call registers a trigger, returns at once, and the event starts a new run</title>
+      <desc id="a05-event-tools-d">Two panels, each a timeline that runs left to right. In the left panel, park until the event, the agent's run calls a wait tool and is parked. Nothing happens on that run until the event arrives. The event comes back as the tool result and the same run carries on. Its cost is that the agent can do nothing else while it waits. In the right panel, register and return, the run calls a subscribe tool that returns at once, so the run carries on and ends. When the event arrives later it starts a new run with the event in its prompt. Its cost is that many events can swamp the agent.</desc>
+
+      <!-- design 1: park -->
+      <rect class="cd" x="20" y="30" width="520" height="330" rx="14"/>
+      <text class="t22 ttl" x="38" y="66">1. park until the event</text>
+      <text class="t20 soft" x="178" y="122" text-anchor="middle">wait_for_event()</text>
+      <line class="tick" x1="178" y1="130" x2="178" y2="153"/>
+      <rect class="run" x="38" y="153" width="140" height="34" rx="6"/>
+      <text class="t20 inrun" x="108" y="177" text-anchor="middle">running</text>
+      <g data-from="1">
+        <rect class="park" x="178" y="153" width="200" height="34" rx="6"/>
+        <text class="t20 dim" x="278" y="177" text-anchor="middle">parked</text>
+      </g>
+      <text class="t20 dim" x="278" y="228" text-anchor="middle" data-from="1" data-until="3">the loop is blocked here</text>
+      <g data-from="2">
+        <text class="t20 acc" x="378" y="122" text-anchor="middle">event</text>
+        <line class="ev" x1="378" y1="130" x2="378" y2="153"/>
+      </g>
+      <g data-from="3">
+        <rect class="run" x="378" y="153" width="140" height="34" rx="6"/>
+        <text class="t20 inrun" x="448" y="177" text-anchor="middle">running</text>
+        <text class="t20 acc" x="518" y="228" text-anchor="end">it comes back as the tool result</text>
+        <text class="t20 dim" x="38" y="336">cost: the agent can do nothing else</text>
+      </g>
+
+      <!-- design 2: register and return -->
+      <rect class="cd" x="580" y="30" width="520" height="330" rx="14"/>
+      <text class="t22 ttl" x="598" y="66">2. register and return</text>
+      <text class="t20 soft" x="738" y="122" text-anchor="middle">subscribe()</text>
+      <line class="tick" x1="738" y1="130" x2="738" y2="146"/>
+      <rect class="run" x="598" y="146" width="140" height="34" rx="6"/>
+      <text class="t20 inrun" x="668" y="170" text-anchor="middle">running</text>
+      <g data-from="1">
+        <rect class="run" x="738" y="146" width="120" height="34" rx="6"/>
+        <text class="t20 inrun" x="798" y="170" text-anchor="middle">running</text>
+      </g>
+      <text class="t20 dim" x="840" y="216" text-anchor="middle" data-from="1" data-until="2">returns at once, the run goes on</text>
+      <g data-from="2">
+        <text class="t20 acc" x="938" y="122" text-anchor="middle">event</text>
+        <line class="ev" x1="938" y1="130" x2="938" y2="236"/>
+      </g>
+      <g data-from="3">
+        <rect class="run" x="938" y="236" width="140" height="34" rx="6"/>
+        <text class="t20 inrun" x="1008" y="260" text-anchor="middle">new run</text>
+        <text class="t20 acc" x="1082" y="300" text-anchor="end">the event is in its prompt</text>
+        <text class="t20 dim" x="598" y="336">cost: many events can swamp the agent</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="430" data-from="0" data-until="1">two agents, each calling a tool about an event that has not happened yet</text>
+      <text class="cap" x="560" y="430" data-from="1" data-until="2">on the left the call does not return, on the right it returns at once</text>
+      <text class="cap" x="560" y="430" data-from="2" data-until="3">some time later, the event arrives</text>
+      <text class="cap" x="560" y="430" data-from="3">on the left it resumes the same run, on the right it starts a new one</text>
+    </svg>
+  </div>
+
+  <style>
+    #a05-event-tools svg.diagram{width:100%;height:100%;max-width:none;}
+    #a05-event-tools text{font-family:var(--font-mono);}
+    #a05-event-tools .t20{font-size:20px;}
+    #a05-event-tools .t22{font-size:22px;font-weight:600;}
+    #a05-event-tools .dim{fill:var(--color-text-dim);}
+    #a05-event-tools .soft{fill:var(--color-text-soft);}
+    #a05-event-tools .acc{fill:var(--color-accent);}
+    #a05-event-tools .ttl{fill:var(--color-text-soft);}
+    #a05-event-tools .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a05-event-tools .run{fill:color-mix(in oklab,var(--color-accent) 16%,var(--color-surface-deep));stroke:var(--color-accent);stroke-width:2;}
+    #a05-event-tools .inrun{fill:var(--color-accent);}
+    #a05-event-tools .park{fill:none;stroke:var(--color-text-muted);stroke-width:2;stroke-dasharray:7 6;}
+    #a05-event-tools .tick{stroke:var(--color-text-muted);stroke-width:2.5;}
+    #a05-event-tools .ev{stroke:var(--color-accent);stroke-width:3;}
+    #a05-event-tools .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a05-event-tools [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a05-event-tools [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      Deck.slide('a05-event-tools', { enter: function () {}, step: function () {} });
+    })();
+  </script>
+</section>

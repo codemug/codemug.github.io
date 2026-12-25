@@ -1,0 +1,143 @@
+{
+  "title": "Building AI agents in 2027",
+  "subtitle": "What you need to know before you start",
+  "slug": "building-ai-agents-2027",
+  "description": "A small book on how AI agents are built, one piece at a time, from the loop around a model call to tools, trust, the web, memory, control flow, interfaces and evaluation.",
+  "published": "2026-12-25",
+  "parts": [
+    {
+      "title": "The core",
+      "blurb": "The smallest thing that can be called an agent is a loop around a model call. These chapters take that loop apart and look at the prompt that every call carries."
+    },
+    {
+      "title": "Tools",
+      "blurb": "Tools decide what an agent can do. These chapters cover how a model learns which tools it has, what to do when there are too many of them, and what a tool call can be beyond a single function."
+    },
+    {
+      "title": "Trust and control",
+      "blurb": "An agent acts for someone, with that person's access. These chapters cover who the agent is, what it is allowed to do, when a person has to approve, where its code runs and how it handles secrets."
+    },
+    {
+      "title": "Reaching the world",
+      "blurb": "Ways out of the sandbox, from the narrowest to the widest. An agent can read the web, drive a browser, or use a whole screen as a person would, and it can call on models that see, hear, speak and draw."
+    },
+    {
+      "title": "Context, knowledge and memory",
+      "blurb": "A model only knows what is in front of it on each call. These chapters cover keeping that window useful, finding the right document, and remembering across conversations."
+    },
+    {
+      "title": "Control flow and interfaces",
+      "blurb": "The shape around the loop, and the faces an agent shows to people and to other agents. These chapters cover loops, graphs and workflows, agents that configure themselves, interfaces that go beyond a chat box, the protocols agents use with each other, and the products an agent is connected to, from Slack to mail."
+    },
+    {
+      "title": "Evaluation",
+      "blurb": "Whether a change made an agent better is a question for a measurement. These chapters cover how to build one and how to read the public benchmarks."
+    }
+  ],
+  "chapters": [
+    {
+      "slug": "introduction",
+      "part": "front"
+    },
+    {
+      "slug": "the-agent-loop",
+      "part": 1
+    },
+    {
+      "slug": "prompts-and-templating",
+      "part": 1
+    },
+    {
+      "slug": "how-a-model-knows-its-tools",
+      "part": 2
+    },
+    {
+      "slug": "more-tools-than-fit-in-a-prompt",
+      "part": 2
+    },
+    {
+      "slug": "what-a-tool-call-can-be",
+      "part": 2
+    },
+    {
+      "slug": "identity-and-access-control",
+      "part": 3
+    },
+    {
+      "slug": "approvals",
+      "part": 3
+    },
+    {
+      "slug": "computer-access-and-sandboxing",
+      "part": 3
+    },
+    {
+      "slug": "secrets",
+      "part": 3
+    },
+    {
+      "slug": "web-access",
+      "part": 4
+    },
+    {
+      "slug": "browser-automation",
+      "part": 4
+    },
+    {
+      "slug": "computer-use",
+      "part": 4
+    },
+    {
+      "slug": "models-beyond-text",
+      "part": 4
+    },
+    {
+      "slug": "context-compaction",
+      "part": 5
+    },
+    {
+      "slug": "document-storage-and-search",
+      "part": 5
+    },
+    {
+      "slug": "memory-and-learning",
+      "part": 5
+    },
+    {
+      "slug": "loops-graphs-and-workflows",
+      "part": 6
+    },
+    {
+      "slug": "the-agent-as-the-interface",
+      "part": 6
+    },
+    {
+      "slug": "user-interfaces-beyond-chat",
+      "part": 6
+    },
+    {
+      "slug": "protocols-between-agents",
+      "part": 6
+    },
+    {
+      "slug": "integrating-with-chat-platforms",
+      "part": 6
+    },
+    {
+      "slug": "integrating-with-work-systems",
+      "part": 6
+    },
+    {
+      "slug": "building-an-evaluation",
+      "part": 7
+    },
+    {
+      "slug": "benchmarks-and-the-state-of-the-field",
+      "part": 7
+    },
+    {
+      "slug": "glossary",
+      "part": "back"
+    }
+  ]
+}

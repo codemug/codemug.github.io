@@ -1,0 +1,87 @@
+<section class="slide" id="a48-slack-mention" data-steps="3">
+  <p class="kicker reveal">slack</p>
+  <p class="statement reveal">One mention, four messages.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a48-slack-mention-t a48-slack-mention-d">
+      <title id="a48-slack-mention-t">One mention in Slack, from the socket to the answer in the thread</title>
+      <desc id="a48-slack-mention-d">Slack on the left and the app with its agent on the right each have a line running down, and four messages cross between them. The app opens a socket with its app-level token. Slack sends the app_mention event. The app acknowledges it by its envelope ID. The app posts the answer in the thread with chat.postMessage and its bot token.</desc>
+      <defs>
+        <marker id="a48-slack-mention-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a48-slack-mention-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <!-- the two lifelines -->
+      <line class="life" x1="150" y1="104" x2="150" y2="370"/>
+      <line class="life" x1="940" y1="104" x2="940" y2="370"/>
+      <g id="a48-slack-mention-sl" class="stn">
+        <rect class="st" x="40" y="30" width="220" height="72" rx="16"/>
+        <text class="t22 ttl" x="150" y="74" text-anchor="middle">Slack</text>
+      </g>
+      <g id="a48-slack-mention-ap" class="stn">
+        <rect class="st" x="780" y="30" width="320" height="72" rx="16"/>
+        <text class="t22 ttl" x="940" y="74" text-anchor="middle">the app and its agent</text>
+      </g>
+
+      <!-- the messages, one per state -->
+      <g id="a48-slack-mention-m0" class="msg" data-from="0">
+        <text class="t20" x="545" y="142" text-anchor="middle">open a socket, with the xapp- token</text>
+        <line class="cn" x1="932" y1="154" x2="158" y2="154"/>
+      </g>
+      <g id="a48-slack-mention-m1" class="msg" data-from="1">
+        <text class="t20" x="545" y="202" text-anchor="middle">app_mention: somebody asked</text>
+        <line class="cn" x1="158" y1="214" x2="932" y2="214"/>
+      </g>
+      <g id="a48-slack-mention-m2" class="msg" data-from="2">
+        <text class="t20" x="545" y="262" text-anchor="middle">acknowledged, by its envelope_id</text>
+        <line class="cn" x1="932" y1="274" x2="158" y2="274"/>
+      </g>
+      <g id="a48-slack-mention-m3" class="msg" data-from="3">
+        <text class="t20" x="545" y="322" text-anchor="middle">chat.postMessage, in the thread, with the xoxb- token</text>
+        <line class="cn" x1="932" y1="334" x2="158" y2="334"/>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="430" data-from="0" data-until="1">the app calls Slack, so nothing has to be reachable from outside</text>
+      <text class="cap" x="560" y="430" data-from="1" data-until="2">the event arrives because the app holds app_mentions:read</text>
+      <text class="cap" x="560" y="430" data-from="2" data-until="3">the app confirms at once, before the agent starts</text>
+      <text class="cap" x="560" y="430" data-from="3">the answer needs chat:write and goes under the question</text>
+    </svg>
+  </div>
+
+  <style>
+    #a48-slack-mention svg.diagram{width:100%;height:100%;max-width:none;}
+    #a48-slack-mention text{font-family:var(--font-mono);}
+    #a48-slack-mention .t20{font-size:20px;}
+    #a48-slack-mention .t22{font-size:22px;font-weight:600;}
+    #a48-slack-mention .life{stroke:var(--color-text-faint);stroke-width:2;stroke-dasharray:6 8;}
+    #a48-slack-mention .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a48-slack-mention .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a48-slack-mention .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a48-slack-mention .stn.now .ttl{fill:var(--color-accent);}
+    #a48-slack-mention .msg text{fill:var(--color-text-dim);transition:fill .5s;}
+    #a48-slack-mention .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a48-slack-mention-mn);transition:stroke .5s;}
+    #a48-slack-mention .msg.act text{fill:var(--color-accent);}
+    #a48-slack-mention .msg.act .cn{stroke:var(--color-accent);marker-end:url(#a48-slack-mention-ma);}
+    #a48-slack-mention .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a48-slack-mention [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a48-slack-mention [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a48-slack-mention';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var FROM_APP = [true, false, true, true];
+      function paint(n) {
+        for (var i = 0; i < 4; i += 1) { $('m' + i).classList.toggle('act', i === n); }
+        $('ap').classList.toggle('now', FROM_APP[n]);
+        $('sl').classList.toggle('now', !FROM_APP[n]);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

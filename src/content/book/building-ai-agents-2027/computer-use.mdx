@@ -1,0 +1,154 @@
+---
+title: "Computer use"
+description: "An agent that works a screen, a mouse and a keyboard, how well that works today and where it is going."
+draft: false
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+[Chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) gave the agent a computer through files and a shell, and [chapter 11](/books/building-ai-agents-2027/browser-automation/) gave it web pages. A lot of software offers neither. A desktop accounting program, an old internal system or a settings window has no command line and no API, and it is not a web page. People work these by looking at a screen and using a mouse and a keyboard.
+
+Computer use gives an agent the same three things. It sees the screen, moves the pointer and presses keys. The [promise](https://learn.microsoft.com/en-us/microsoft-copilot-studio/computer-use) is that whatever app or website a person can operate, computer use can operate too.
+
+## The loop
+
+It is the agent loop of [chapter 1](/books/building-ai-agents-2027/the-agent-loop/) with a screen in it.
+
+1. Your application takes a screenshot and sends it to the model together with the task.
+2. The model answers with an action, such as a click at a point, some text to type or a key to press.
+3. Your application performs that action on the machine.
+4. It takes a new screenshot and sends that back, and the loop goes round until the model decides the task is done.
+
+The model never touches the machine. These are client tools in the sense of [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/). The vendor defines them, the model already knows them, and your application does every click. The three big vendors each have one.
+
+| Vendor | Tool | Actions it returns | What it does about safety |
+| --- | --- | --- | --- |
+| [Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) | `computer_toolset_20260801`, a set of 17 tools | `screenshot`, `zoom`, `left_click`, `left_click_drag`, `scroll`, `type`, `key`, `wait` and others | classifiers scan the screenshots for prompt injection |
+| [OpenAI](https://developers.openai.com/api/docs/guides/tools-computer-use) | `computer`, on the Responses API | click, double click, drag, move, scroll, type, key press and wait | guidance for your application, such as isolating the environment and confirming actions that are hard to undo |
+| [Google](https://aistudio.google.com/docs/computer-use) | `computer_use`, for a browser, a phone or a desktop | click, double click, scroll, keystrokes and others | a `safety_decision` that can come with an action, and a detector for injected text that you switch on |
+
+OpenAI adds a twist. For its GPT-6 Astra model it recommends a different route, code execution, in which the model writes a script that drives the screen through PyAutoGUI or Playwright, and one call can hold several actions with loops and conditions. PyAutoGUI is a Python module that controls the mouse and the keyboard from code, the way Playwright controls a browser. That is the third way of acting from [chapter 11](/books/building-ai-agents-2027/browser-automation/). The `computer` tool stays available next to it.
+
+None of this is cheap. Anthropic's toolset costs roughly 4,500 input tokens on every request before anything has happened, and every step after that sends an image.
+
+<DeckFig name="ag-computer-loop" />
+
+## Getting the coordinates right
+
+A click is a pair of numbers, and the numbers only mean something next to a picture. Anthropic's tool counts in the pixels of the screenshot you sent, starting from the top left corner. The toolset is not told the size of your screen, and the API rejects an image that is too large instead of shrinking it. So on a big screen you shrink each screenshot yourself and scale the model's answer back up. Models from Claude Opus 4.7 on take images of no more than 2,576 pixels along the longer side.
+
+Google does it differently. Its model always answers on a grid that runs from 0 to 999 in each direction, whatever the size of the screen, and your code turns that into real pixels.
+
+Both come down to the same small function:
+
+```python
+def to_screen(x, y, seen, real):
+    """Turn a point on the picture the model saw into a point on the real screen."""
+    return round(x * real[0] / seen[0]), round(y * real[1] / seen[1])
+
+to_screen(640, 400, seen=(1280, 800), real=(2560, 1600))  # (1280, 800), a screenshot shrunk by half
+to_screen(500, 250, seen=(1000, 1000), real=(1440, 900))  # (720, 225), Google's grid
+```
+
+Leave it out, or pass the two sizes the wrong way round, and every click lands beside its target. Even with it right, the model can miss. Wrong coordinates are a [known limit](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) of Anthropic's tool. Its toolset has a `zoom` action for the cases where the picture is too coarse. It returns one region of the screen at full resolution, so that the model can read small text that a scaled-down screenshot blurs.
+
+## Pixels or the tree
+
+The choice from [chapter 11](/books/building-ai-agents-2027/browser-automation/), between a screenshot and the accessibility tree, comes back here, because desktop operating systems keep such a tree as well. The tree is the structured view of what is on the screen, with a role and a name for each element, that assistive software reads. Each system has one interface for reading the tree and another for sending raw input.
+
+| System | Reading the tree | Sending clicks and keys |
+| --- | --- | --- |
+| Windows | [UI Automation](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-uiautomationoverview) | [`SendInput`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput) |
+| macOS | the Accessibility API, through [`AXUIElement`](https://developer.apple.com/documentation/applicationservices/axuielement) | [`CGEvent`](https://developer.apple.com/documentation/coregraphics/cgevent) |
+| Linux with X11 | AT-SPI | the XTEST extension, which [xdotool](https://github.com/jordansissel/xdotool) uses |
+| Linux with Wayland | AT-SPI | [no general way](https://github.com/trycua/cua/blob/main/docs/content/docs/cua-driver/concepts/how-cua-driver-works.mdx) to send raw input to another program's window |
+
+The last row is the one that bites. xdotool, for one, does not work correctly on Wayland. X11 and Wayland are two different graphics systems that a Linux desktop can run on. xdotool imitates keyboard and mouse input through an extension of X11, so it depends on that system.
+
+The tree gives names. UI Automation, the accessibility framework of Windows, presents each element of the interface as an object in a tree, with the desktop at the root. It hides the differences between the toolkits underneath, so the label of a button is found under one property, `Name`, however the program was written. A target with a name can be acted on directly and checked afterwards.
+
+Pixels work everywhere. Anthropic's [reference implementation](https://github.com/anthropics/claude-quickstarts/tree/main/computer-use-demo) uses nothing else. It is a Linux desktop inside a Docker container, shown over VNC, and its [tool](https://github.com/anthropics/claude-quickstarts/blob/main/computer-use-demo/computer_use_demo/tools/computer.py) is a thin layer over `xdotool` for the mouse and keyboard and a screenshot program for the eyes. A container, as in [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/), is a group of processes that the kernel keeps apart from the rest of the machine.
+
+There is a middle road as well. Microsoft's [OmniParser](https://github.com/microsoft/OmniParser) takes a screenshot and turns it into a structured list of the elements on it, so that a general model can choose from a list and does not have to find the right pixel itself.
+
+## The driver, and where cua-driver fits
+
+The loop above leaves one thing open, which is the code that does step 3. Something has to take the model's action and make it happen on a real desktop, on operating systems that have very little in common. That piece is a driver, and [cua-driver](https://github.com/trycua/cua/tree/main/libs/cua-driver) is an open source one that is worth a close look.
+
+It helps to say what it isn't. It is not a model, and it is not an agent. It is the [part of a computer use agent](https://github.com/trycua/cua/blob/main/docs/content/docs/cua-driver/concepts/how-cua-driver-works.mdx) that deals with the interface, and it [never calls](https://github.com/trycua/cua/blob/main/docs/content/docs/cua-driver/guides/connect-your-agent.mdx) a model API. The model and the loop belong to the harness. The harness, in the sense of [chapter 1](/books/building-ai-agents-2027/the-agent-loop/), is everything in an agent that is not the model. The driver turns each step into something seen or something done on the desktop, and reports what happened. So the model talks to the harness, the harness talks to the driver, and the driver talks to the operating system's accessibility and input interfaces, which reach the apps.
+
+Three things in its design are worth copying.
+
+**It looks both ways at once.** One call, `get_window_state`, returns both the accessibility tree of a window and a picture of it. The tree says what can be acted on, with a role, a label and a token for each element. The picture shows which element is meant, and whatever the tree left out or got wrong.
+
+**It tries the gentlest action first.** This is its action ladder, and it has four rungs.
+
+1. Act on the element by its token, through UI Automation on Windows, the Accessibility API on macOS or AT-SPI on Linux. It is the one rung whose result the driver can confirm without help.
+2. Click or type at a point taken from the screenshot, still in the background.
+3. For a browser tab, switch to the browser tools, which act on the page over CDP as in [chapter 11](/books/building-ai-agents-2027/browser-automation/).
+4. Bring the window to the front, deliver the input and put the previous app back. Games and canvas apps such as Blender are among the programs that need this.
+
+**It stays out of your way.** Background has a precise meaning here. The window is not raised, your real pointer does not move, and the app in front stays in front. The agent gets a cursor of its own, drawn as an overlay. The aim is that you keep working on the machine while the agent works in a window behind yours.
+
+It is also careful about what it can't know. An event that was delivered is not the same as a change that was made, and when the driver can't read the result back it marks the action `unverifiable` and suggests moving one rung up. On Wayland it refuses to send raw keys to a background window at all, because it can't be sure which app would receive them.
+
+An agent reaches it in the same two ways as the browser tools of [chapter 11](/books/building-ai-agents-2027/browser-automation/). An MCP client starts `cua-driver mcp`, or an agent with a shell runs `cua-driver call` with the name of a tool, taught by a skill.
+
+Cua [published](https://github.com/trycua/cua/blob/main/blog/cua-driver-bench.md) a benchmark of its own in November 2026, with a strict rule. A task passes only if three things hold. It was done, it was done through the interface with no shell involved, and the person at the machine was not disturbed in any of eight ways, such as losing keyboard focus or seeing the real pointer move. In the results it published, cua-driver passed 58% of the background tasks on macOS, in a run by Scale, and 28% on Windows, in a run by Cua itself. Scale is Scale AI, a separate company that published the report together with Cua. Hovering over a window in the background is still out of reach on all three systems, unless the real pointer moves.
+
+The driver is one part of a larger project. The same repository holds Lume, which creates macOS and Linux virtual machines on Apple silicon, and a benchmark for computer use agents. Other projects cover the same ground in their own way. Microsoft's [UFO](https://github.com/microsoft/UFO) is built for Windows and combines the UI Automation tree with visual detection.
+
+<DeckFig name="ag-driver-ladder" />
+
+## Where to run it
+
+An agent with a mouse can do whatever the person at that desk can do, so everything in [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) applies with more force. Anthropic asks for four things. Give it a virtual machine or a container of its own with as few rights as possible, keep sensitive data such as logins away from it, limit its internet access to a list of allowed domains, and have a person confirm any decision with real consequences. OpenAI's list is close to that one. It adds a limit on the run itself, in steps, time or cost, and a check of the real outcome instead of trusting the model's last message.
+
+In practice there are two places to run it.
+
+**A desktop made for the agent.** Anthropic's reference container is one. [E2B Desktop](https://github.com/e2b-dev/desktop) is an open source virtual desktop made for computer use, with every sandbox kept apart from the rest. What the agent does is meant to stay inside such a desktop, and it also finds nothing of yours there.
+
+**Your own desktop.** This is where the products are. ChatGPT's desktop app can [operate](https://learn.chatgpt.com/docs/computer-use) apps on macOS and Windows, and it has to be allowed to use each app first. Claude Code can [do it](https://code.claude.com/docs/en/computer-use) from the command line, in an interactive session on macOS 14 or later. Copilot Studio runs its agents on a Windows machine that you set up for them. Copilot Studio is Microsoft's product for building agents, and computer use is one of the tools it offers them. A background driver such as cua-driver is built for this case too.
+
+## How good it is
+
+The benchmark most people quote is [OSWorld](https://os-world.github.io/), 369 tasks on real desktop and web apps. Each task starts the machine in a prepared state and comes with a script of its own, which looks at the machine afterwards and decides whether the task was done. So a score rests on the state of the machine and not on what the agent reports. In its 2024 paper, people completed more than 72.36% of them and the best model 12.24%. The task set was revised in 2025 into OSWorld-Verified, and the leaderboard for that version lists an agent at 90.19% at the top and a Claude model at 85.96%. The revision fixed tasks that the community had reported as faulty. Open models are further back. The same leaderboard lists OpenCUA-72B at 46.1%. It is the largest model of a [family](https://huggingface.co/xlangai/OpenCUA-32B) that its authors publish as open source.
+
+A high score on a benchmark is not the same as a tool you can lean on. Three limits remain.
+
+- **It is slow.** Every step is a screenshot, a model call and an action, and the result [may be too slow](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool) next to a person doing the same thing.
+- **It misses.** The model can give a wrong coordinate or pick the wrong tool.
+- **The screen talks back.** Whatever is on the screen is input, whether it is a web page, an email or an image. The model sometimes follows instructions it finds in such content, even against yours, so [treat what is on screen](https://developers.openai.com/api/docs/guides/tools-computer-use) as untrusted. This is the prompt injection of [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/), arriving as a picture. Google's detector for injected text in screenshots exists for the same reason, and it is off unless you switch it on.
+
+In my opinion computer use belongs at the end of the list. Use an API or a command when there is one, a browser read as text when the thing is a web page, the accessibility tree when the app has one, and pixels when nothing else is left. Each step down that list is slower and harder to get right than the one before.
+
+## Where it is going
+
+Two things that arrived in December 2026 show where this capability is heading, and a third is an idea that I think is worth trying.
+
+**From a loop to a stream.** Everything above works in turns. The application takes a picture, waits for the model, performs one action and takes the next picture. [Skydive](https://learn.chatgpt.com/docs/features/skydive), which OpenAI [launched](https://community.openai.com/t/meet-skydive-use-your-computer-at-the-speed-of-thought/1431315) on December 14, drops the turns. You talk or type to ChatGPT's desktop app, and in voice mode it watches your screen as live video and hears your microphone while you speak. It can begin to click, type or scroll before you have finished the sentence. You can cut in at any moment, tell it to do something else, or simply move the mouse to take over, and pressing Esc twice stops it. OpenAI puts its speed at more than ten times that of the computer use ChatGPT already had. It came to macOS first and to Windows four days later.
+
+What changes is the role of the person. The older feature did a task for you. This one does it with you, while you watch and talk. So far it is a feature of an app, with no API in its documentation and no word from OpenAI on which model is behind it.
+
+**The same thing in the open.** [Freefall](https://github.com/walidboulanouar/freefall) is an open source project with an MIT licence that does the same job with any model, whether that is one from OpenAI, Anthropic or Google or one that runs on your own machine. Its repository was created the day after Skydive launched, and version 0.3.0 followed two days later. It is worth reading for how it is put together, because it is most of this chapter in one program.
+
+- **It streams the screen.** It sends only the frames that changed, scaled down, and adds the accessibility text of the app it is working in.
+- **It splits the thinking in two.** A large model plans. A small, fast one answers the quick questions, such as whether a step is done or whether an action is risky.
+- **It acts while it plans.** The planner writes one command on each line, and a line is carried out as soon as it is complete, so the first click happens while the rest of the plan is still being written.
+- **It stays in the background.** It acts through the Accessibility API first and otherwise sends input to that one app, so your pointer stays where it is. That is the ladder of cua-driver again. A second mode drives the real mouse and keyboard.
+- **It asks before what can't be undone**, such as sending a message, deleting, paying or entering credentials. It also has a mode called Guide, in which it explains and points and never acts.
+
+It is finished on macOS and in preview on Windows and Linux.
+
+In my opinion three things follow from these two. The first limit in the list above, speed, is the one under attack. A stream and a fast second model both exist to take the waiting out, and Cua is going the same way with [CUA-S1](https://github.com/trycua/cua), a family of small models for quick, bounded decisions. The second is that the person moves from the start of the task to the middle of it. With a voice to steer by and a key that stops everything, approving turns into steering. The third is that none of this belongs to one vendor. The capture, the tree and the input are the driver layer described above, and open source projects already cover all three.
+
+**Screens as text.** The picture is the expensive part of this loop. It is sent again on every step, only a model that can see is able to read it, and nothing in it can be searched, compared or cached the way text can. That is why the accessibility tree is preferred wherever there is one. For the apps that have none, I think the next step is to turn the picture itself into text.
+
+Models that do this are appearing. [Qwen-SVG](https://qwen.ai/blog?id=qwen-svg), published in December 2026, writes images, video, text and even sound as SVG, which is a vector drawing written as code. One of the tasks in its [technical report](https://github.com/QwenLM/Qwen-SVG/blob/main/Qwen-SVG-tech-report.pdf) takes a photograph and returns SVG code that redraws the scene. In its SVG, typeset text is a `<text>` element that holds the real characters together with their position and size.
+
+So here is the idea. Put such a model in front of the main one. The application takes the screenshot, the small model turns it into SVG, and the main model receives the SVG. A button would become a rectangle with coordinates, and a label would become a line of text with coordinates. The main model could then read the screen without being able to see, and the point to click would already be in what it read. Two SVGs can also be compared, so the application could send only what changed since the last step.
+
+It is a direction and not a recipe. Qwen's examples are photographs of flowers, food and everyday objects, and screenshots and interfaces don't come up in them. There is no measure of how faithful the drawing is, and Qwen calls the work a first exploration, in which SVG is not yet expressive enough for everything in the real world. Nothing is published about how large the SVG of one image is, so it may not even be smaller than the picture. As far as its repository shows there is no model to download yet, only the report. And one more model call on every step pulls against the speed that Skydive and Freefall are after, unless that model is small and fast. I would still watch it closely.

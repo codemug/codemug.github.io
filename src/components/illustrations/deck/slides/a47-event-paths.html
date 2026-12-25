@@ -1,0 +1,70 @@
+<section class="slide" id="a47-event-paths" data-steps="2">
+  <p class="kicker reveal">integrations</p>
+  <p class="statement reveal">An event has three ways to reach an agent.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a47-event-paths-t a47-event-paths-d">
+      <title id="a47-event-paths-t">The three ways an event gets from a system to an agent</title>
+      <desc id="a47-event-paths-d">Three rows. A socket that the agent opens, with nothing to expose, as in Slack, Discord and Salesforce. A webhook that the system calls, which needs a public address and a check, as in GitHub, Jira, WhatsApp, Notion and Teams. A question that the agent asks on a timer, with nothing to expose and a delay, as in Telegram and Airtable.</desc>
+
+      <g id="a47-event-paths-k1" class="stn">
+        <rect class="st" x="40" y="20" width="1040" height="100" rx="16"/>
+        <text class="t22 ttl" x="62" y="60">a socket</text>
+        <text class="t20 dim" x="62" y="94">the agent opens it</text>
+        <text class="t20 acc" x="1058" y="60" text-anchor="end">nothing to expose</text>
+        <text class="t20 dim" x="1058" y="94" text-anchor="end">Slack, Discord, Salesforce</text>
+      </g>
+      <g id="a47-event-paths-k2" class="stn">
+        <rect class="st" x="40" y="142" width="1040" height="100" rx="16"/>
+        <text class="t22 ttl" x="62" y="182">a webhook</text>
+        <text class="t20 dim" x="62" y="216">the system calls your address</text>
+        <text class="t20 acc" x="1058" y="182" text-anchor="end">a public address, and a check</text>
+        <text class="t20 dim" x="1058" y="216" text-anchor="end">GitHub, Jira, WhatsApp, Notion, Teams</text>
+      </g>
+      <g id="a47-event-paths-k3" class="stn">
+        <rect class="st" x="40" y="264" width="1040" height="100" rx="16"/>
+        <text class="t22 ttl" x="62" y="304">a question</text>
+        <text class="t20 dim" x="62" y="338">the agent asks on a timer</text>
+        <text class="t20 acc" x="1058" y="304" text-anchor="end">nothing to expose, and a delay</text>
+        <text class="t20 dim" x="1058" y="338" text-anchor="end">Telegram, Airtable</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="430" data-from="0" data-until="1">the agent calls out and the events come down the connection</text>
+      <text class="cap" x="560" y="430" data-from="1" data-until="2">anybody can post to a public address, so each request is checked</text>
+      <text class="cap" x="560" y="430" data-from="2">simple and slow, the agent hears of a change at its next question</text>
+    </svg>
+  </div>
+
+  <style>
+    #a47-event-paths svg.diagram{width:100%;height:100%;max-width:none;}
+    #a47-event-paths text{font-family:var(--font-mono);}
+    #a47-event-paths .t20{font-size:20px;}
+    #a47-event-paths .t22{font-size:22px;font-weight:600;}
+    #a47-event-paths .dim{fill:var(--color-text-dim);}
+    #a47-event-paths .acc{fill:var(--color-text-soft);transition:fill .5s;}
+    #a47-event-paths .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a47-event-paths .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a47-event-paths .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a47-event-paths .stn.now .ttl{fill:var(--color-accent);}
+    #a47-event-paths .stn.now .acc{fill:var(--color-accent);}
+    #a47-event-paths .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a47-event-paths [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a47-event-paths [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a47-event-paths';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var PARTS = ['k1', 'k2', 'k3'];
+      function paint(n) {
+        PARTS.forEach(function (name, index) { $(name).classList.toggle('now', index === n); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

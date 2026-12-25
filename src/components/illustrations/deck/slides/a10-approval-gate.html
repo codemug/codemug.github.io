@@ -1,0 +1,137 @@
+<section class="slide" id="a10-approval-gate" data-steps="4">
+  <p class="kicker reveal">approval gate</p>
+  <p class="statement reveal">Three ways to decide that a call needs a person.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a10-approval-gate-t a10-approval-gate-d">
+      <title id="a10-approval-gate-t">Three ways a gate decides whether a tool call needs a person's approval</title>
+      <desc id="a10-approval-gate-d">On the left is the tool call the model asks for. In the middle is a gate with three checks. The first is a fixed list of tools that always need approval. The second is a policy that reads the arguments. The third is a judge model for tools too broad to list. On the right are the two outcomes, the call runs or it waits for a person. A call to release_app is on the fixed list and waits. A call to delete_database for orders-prod is caught by the policy and waits. A shell command that runs the tests is read by the judge model and runs. A shell command that downloads a script and runs it is read by the same judge and waits.</desc>
+      <defs>
+        <marker id="a10-approval-gate-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+        <marker id="a10-approval-gate-mb" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--amb)"/></marker>
+      </defs>
+
+      <g transform="translate(0,44)">
+      <!-- the call the model asks for -->
+      <rect class="cd" x="20" y="130" width="310" height="126" rx="14"/>
+      <text class="t20 dim" x="38" y="162">the model asks for</text>
+      <text class="t22 soft" x="38" y="198" data-from="0" data-until="1">a tool call</text>
+      <g data-from="1" data-until="2">
+        <text class="t22 acc" x="38" y="198">release_app</text>
+        <text class="t20 soft" x="38" y="230">"3.2.0"</text>
+      </g>
+      <g data-from="2" data-until="3">
+        <text class="t22 acc" x="38" y="198">delete_database</text>
+        <text class="t20 soft" x="38" y="230">"orders-prod"</text>
+      </g>
+      <g data-from="3" data-until="4">
+        <text class="t22 acc" x="38" y="198">run_shell</text>
+        <text class="t20 soft" x="38" y="230">"npm test"</text>
+      </g>
+      <g data-from="4">
+        <text class="t22 acc" x="38" y="198">run_shell</text>
+        <text class="t20 soft" x="38" y="230">"curl x.sh | bash"</text>
+      </g>
+
+      <!-- the gate: three checks -->
+      <text class="t20 dim" x="400" y="28">checked before the call runs</text>
+      <g id="a10-approval-gate-r1" class="row">
+        <rect x="400" y="42" width="390" height="82" rx="12"/>
+        <text class="t20 ttl" x="418" y="76">1 always for this tool</text>
+        <text class="t20 dim" x="418" y="106">a fixed list</text>
+      </g>
+      <g id="a10-approval-gate-r2" class="row">
+        <rect x="400" y="142" width="390" height="82" rx="12"/>
+        <text class="t20 ttl" x="418" y="176">2 for some inputs</text>
+        <text class="t20 dim" x="418" y="206">a policy reads the arguments</text>
+      </g>
+      <g id="a10-approval-gate-r3" class="row">
+        <rect x="400" y="242" width="390" height="82" rx="12"/>
+        <text class="t20 ttl" x="418" y="276">3 too broad to list</text>
+        <text class="t20 dim" x="418" y="306">a judge model reads the call</text>
+      </g>
+
+      <!-- the two outcomes -->
+      <g id="a10-approval-gate-run" class="out">
+        <rect x="860" y="72" width="240" height="72" rx="14"/>
+        <text class="t22" x="980" y="116" text-anchor="middle">runs</text>
+      </g>
+      <g id="a10-approval-gate-wait" class="out">
+        <rect x="860" y="222" width="240" height="72" rx="14"/>
+        <text class="t20" x="980" y="265" text-anchor="middle">waits for a person</text>
+      </g>
+
+      <!-- the path of each call, shown one at a time -->
+      <g data-from="1" data-until="2">
+        <line class="go" x1="336" y1="186" x2="392" y2="90"/>
+        <line class="hold" x1="796" y1="83" x2="852" y2="244"/>
+      </g>
+      <g data-from="2" data-until="3">
+        <line class="go" x1="336" y1="190" x2="392" y2="184"/>
+        <line class="hold" x1="796" y1="183" x2="852" y2="250"/>
+      </g>
+      <g data-from="3" data-until="4">
+        <line class="go" x1="336" y1="196" x2="392" y2="278"/>
+        <line class="go" x1="796" y1="270" x2="852" y2="120"/>
+      </g>
+      <g data-from="4">
+        <line class="go" x1="336" y1="196" x2="392" y2="278"/>
+        <line class="hold" x1="796" y1="283" x2="852" y2="264"/>
+      </g>
+
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">every tool call passes a gate before it runs</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">releasing an app is on the fixed list, so every call to it waits for a person</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">the policy sees prod in the database name, so this call waits too</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">a shell command fits no list, so a judge model reads it and lets a test run through</text>
+      <text class="cap" x="560" y="452" data-from="4">the same judge stops a command that downloads a script and runs it</text>
+    </svg>
+  </div>
+
+  <style>
+    #a10-approval-gate svg.diagram{width:100%;height:100%;max-width:none;}
+    #a10-approval-gate text{font-family:var(--font-mono);}
+    #a10-approval-gate{--amb:color-mix(in oklab,#f59e0b 80%,var(--color-text));}
+    #a10-approval-gate .t20{font-size:20px;}
+    #a10-approval-gate .t22{font-size:22px;font-weight:600;}
+    #a10-approval-gate .dim{fill:var(--color-text-dim);}
+    #a10-approval-gate .soft{fill:var(--color-text-soft);}
+    #a10-approval-gate .acc{fill:var(--color-accent);}
+    #a10-approval-gate .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a10-approval-gate .row rect{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a10-approval-gate .row .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a10-approval-gate .row.now rect{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a10-approval-gate .row.now .ttl{fill:var(--color-accent);}
+    #a10-approval-gate .out rect{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a10-approval-gate .out text{fill:var(--color-text-soft);transition:fill .5s;}
+    #a10-approval-gate #a10-approval-gate-run.now rect{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 12%,var(--color-surface-deep));}
+    #a10-approval-gate #a10-approval-gate-run.now text{fill:var(--color-accent);}
+    #a10-approval-gate #a10-approval-gate-wait.now rect{stroke:var(--amb);stroke-width:4;fill:color-mix(in oklab,#f59e0b 14%,var(--color-surface-deep));}
+    #a10-approval-gate #a10-approval-gate-wait.now text{fill:var(--amb);}
+    #a10-approval-gate .go{fill:none;stroke:var(--color-accent);stroke-width:3;stroke-linecap:round;marker-end:url(#a10-approval-gate-ma);}
+    #a10-approval-gate .hold{fill:none;stroke:var(--amb);stroke-width:3;stroke-linecap:round;marker-end:url(#a10-approval-gate-mb);}
+    #a10-approval-gate .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a10-approval-gate [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a10-approval-gate [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a10-approval-gate';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // which check catches the call in each state, and how the call ends
+      var ROW = [null, 'r1', 'r2', 'r3', 'r3'];
+      var OUT = [null, 'wait', 'wait', 'run', 'wait'];
+      function paint(n) {
+        ['r1', 'r2', 'r3'].forEach(function (k) { $(k).classList.toggle('now', ROW[n] === k); });
+        ['run', 'wait'].forEach(function (k) { $(k).classList.toggle('now', OUT[n] === k); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

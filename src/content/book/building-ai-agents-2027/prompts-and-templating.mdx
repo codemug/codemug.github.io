@@ -1,0 +1,232 @@
+---
+title: "Prompts and templating"
+description: "How a prompt is assembled from parts on every call, and how to do it without losing the prompt cache."
+draft: false
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+A system prompt looks like a fixed thing, a block of text somebody wrote once. It isn't. It is a string in a request, and the agent program builds that request from scratch on every call. So the prompt can be built too, and it can be different depending on who is asking, when, and from where.
+
+## What goes in a system prompt
+
+The system prompt is the text a builder sends ahead of the conversation on every call. The model keeps nothing between calls, so the rules about who it is and how it should behave have to travel with each request. The person chatting usually never sees it.
+
+Where it sits depends on the API. The code further down puts it in a message with the `system` role. Anthropic's Messages API has a [field of its own](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) named `system`, and OpenAI takes [instructions or `developer` messages](https://developers.openai.com/api/docs/guides/prompt-engineering).
+
+```python
+messages = [
+    {"role": "system", "content": "You are the operations assistant."},
+    {"role": "user", "content": "Restart the search indexer."},
+]
+```
+
+Roles also settle arguments. A user may ask for something the builder has ruled out. OpenAI [ranks developer messages above user messages](https://developers.openai.com/api/docs/guides/prompt-engineering), so the model is meant to side with the builder.
+
+A good system prompt starts by saying what the model is. Even [one sentence about its role](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) changes its tone and focus. Then come the task, the limits and the facts about the world that the model cannot guess.
+
+The system prompt steers the model but cannot force it. A rule that must never break, such as who may restart a service, needs a check in the program. [Chapter 6](/books/building-ai-agents-2027/identity-and-access-control/) and [chapter 7](/books/building-ai-agents-2027/approvals/) are about those checks.
+
+## What makes a prompt work
+
+The first habit of [prompt engineering](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) is to say exactly what is wanted, including the format and the limits. A good test is to hand the prompt to a colleague who knows little about the job. If it would puzzle them, it will puzzle the model.
+
+The second habit is to give the reason behind a rule. Compare these two lines.
+
+```text
+Never use ellipses.
+The answer is read aloud by a speech engine, which cannot say ellipses, so leave them out.
+```
+
+The second one lets the model apply the idea to cases nobody listed.
+
+The third is to show examples. Putting a few requests and their answers into the prompt is called [few-shot prompting](https://developers.openai.com/api/docs/guides/prompt-engineering), and the model copies the pattern without any extra training. Anthropic suggests [three to five examples](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) that are close to the real task and unlike each other. The template further down picks such examples for each request.
+
+The fourth is to mark the parts. Headings, lists or [tags](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) show where instructions end and data begins.
+
+Last, test and change. Replies differ from run to run, so one good answer proves little. Not every failure is best fixed in the prompt. A reply that is too slow or too expensive, for one, is sometimes easier to fix by choosing a different model.
+
+Much of this changes with the person, the time and the place, so a prompt that does all of it well has to be built fresh each time.
+
+## Templating
+
+The simplest way to do this is a template, which is a prompt with holes in it that get filled from parameters at the moment of the call. There are plenty of template engines, and which one you use mostly depends on the language your agent is written in. The one I have used the most is [Jinja](https://jinja.palletsprojects.com/en/stable/templates/), from the Python world. JavaScript has [Handlebars](https://handlebarsjs.com/guide/), Go has [text/template](https://pkg.go.dev/text/template) in its standard library, and Rust has [MiniJinja](https://docs.rs/minijinja/latest/minijinja/), which copies Jinja's syntax.
+
+A template engine is the library that does the filling. It takes a [text with holes](https://jinja.palletsprojects.com/en/stable/templates/) and the values for them, and returns the finished string. Joining strings in code does the same job, but a template keeps the wording in one place where it is easy to read.
+
+Agent frameworks tend to come with this built in. LangChain's [prompt templates](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/prompts/prompt.py) accept three template syntaxes, f-strings by default, Jinja2 and Mustache. LangChain is a [framework for building agents](https://docs.langchain.com/oss/python/langchain/overview) out of parts such as a model, tools and a prompt, and an f-string is a Python string with values written straight into braces. Others skip the template and take a function. In the [OpenAI Agents SDK](https://openai.github.io/openai-agents-python/agents/) you can set an agent's instructions to a function that returns the text, and it is called on every run. The Agents SDK is OpenAI's [library for writing agents](https://openai.github.io/openai-agents-python/agents/), where each agent is a model with instructions and tools.
+
+A prompt is worth changing for these things:
+
+- **The time.** In the evening nobody is around to catch a mistake, so the agent should be more careful about what it does on its own.
+- **The person.** Their name makes the agent feel like it knows them, and their team and role tell it what they are likely to need.
+- **What they are allowed to do.** An administrator can be offered changes. Everyone else gets explanations.
+- **The channel.** An answer that a voice assistant will speak should be two sentences, not a table.
+- **Examples.** A few similar requests from the past, and what was done about them, picked for this request.
+
+This one Jinja template covers all five:
+
+```jinja
+You are the operations assistant for the platform team.
+
+You are helping {{ user.name }}, who is on the {{ user.team }} team.
+{% if user.role == "admin" %}
+They are an administrator. You may propose changes to production.
+{% else %}
+They are not an administrator. Help them read and understand, and send any change to an admin.
+{% endif %}
+
+{% if 8 <= hour < 18 %}
+It is working hours. {{ on_call }} is on call and can check your work.
+{% else %}
+It is outside working hours and nobody is around to check your work.
+Be extra careful. Ask before you restart, scale down or delete anything.
+{% endif %}
+{% if channel == "voice" %}
+
+Your answer will be read aloud. Keep it to two short sentences and use no lists.
+{% endif %}
+{% if examples %}
+
+This is how requests like this one were handled before:
+{% for example in examples %}
+- Asked: {{ example.asked }}
+  Done: {{ example.done }}
+{% endfor %}
+{% endif %}
+```
+
+The double curly braces are filled in with a value. The `if` blocks keep or drop whole paragraphs, and the `for` block repeats two lines for every example. A value can also pass through a filter, written after a `|`, so `{{ name|title }}` prints the name with a capital letter on each word. Rendering it takes a few lines of Python:
+
+```python
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
+env = Environment(
+    loader=FileSystemLoader("."),
+    trim_blocks=True,           # drop the newline after a {% ... %} tag
+    lstrip_blocks=True,         # drop the spaces before a {% ... %} tag
+    undefined=StrictUndefined,  # a missing parameter is an error, not an empty string
+)
+template = env.get_template("system_prompt.j2")
+
+prompt = template.render(
+    user={"name": "Omar", "team": "search", "role": "engineer"},
+    hour=21,
+    on_call="Bilal",
+    channel="voice",
+    examples=[
+        {"asked": "Why is checkout slow?", "done": "Read the latency dashboard, found one slow pod, reported it."},
+        {"asked": "Restart the search indexer", "done": "Asked for confirmation first, then restarted it."},
+    ],
+)
+```
+
+For an engineer asking by voice at nine in the evening, that produces this system prompt:
+
+```text
+You are the operations assistant for the platform team.
+
+You are helping Omar, who is on the search team.
+They are not an administrator. Help them read and understand, and send any change to an admin.
+
+It is outside working hours and nobody is around to check your work.
+Be extra careful. Ask before you restart, scale down or delete anything.
+
+Your answer will be read aloud. Keep it to two short sentences and use no lists.
+
+This is how requests like this one were handled before:
+- Asked: Why is checkout slow?
+  Done: Read the latency dashboard, found one slow pod, reported it.
+- Asked: Restart the search indexer
+  Done: Asked for confirmation first, then restarted it.
+```
+
+Change the parameters to an administrator typing at eleven in the morning, with no examples, and the same template gives a different agent:
+
+```text
+You are the operations assistant for the platform team.
+
+You are helping Sara, who is on the payments team.
+They are an administrator. You may propose changes to production.
+
+It is working hours. Bilal is on call and can check your work.
+```
+
+One safety rule goes with this. The values you put into a template are data, but the template itself is code. Never render a template that came from a user. A Jinja template from an untrusted source [can end up running](https://github.com/langchain-ai/langchain/blob/master/libs/core/langchain_core/prompts/prompt.py) arbitrary Python code. This is called [server-side template injection](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Template_Injection_Prevention_Cheat_Sheet.html). A template is a small program, so whoever writes it can reach into the running code. Keep templates in the code base and let people supply only the values.
+
+A value can be harmless to the template engine and still steer the model, such as a ticket title that carries instructions. That is the [prompt injection of chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/).
+
+## The catch: the prompt cache
+
+There is a price for a prompt that keeps changing, and it comes from how models are served. A model does a lot of work to read a prompt, and the result of that work is kept in what is called the KV cache ([Part 2](/blog/sre-guide-deploying-llms-part-2/#kv-caching-and-prefilldecode) of the SRE guide explains what is in it). If the next request starts with exactly the same text, the server reuses that work and only computes the new part at the end.
+
+The match has to be exact, and it runs from the first token. One different token [is enough](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/) to break it. The block that holds it is computed again, and so is each block that follows, even where the rest of the text has not changed. The hosted APIs work the same way and pass the saving on in the bill. On Claude Opus 5.5 a cached input token costs [a twentieth](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) of a fresh one.
+
+Now look at the template again. The paragraph about the time sits near the top of the system prompt, while the whole conversation comes after the system prompt. When that paragraph changes, everything after it has to be read again at full price. With a paragraph that only changes at eight in the morning and six in the evening this happens twice a day, which is fine. Put the current time in there, down to the minute, and it happens on every call. Templating is not the problem. What costs money is text that changes often and sits early in the prompt.
+
+<DeckFig name="ag-prompt-cache" />
+
+### How a prompt cache works
+
+The work a server keeps is two lists of numbers for every token, called keys and values. Text added later does not change them, so the server can [keep them and skip that work](/blog/sre-guide-deploying-llms-part-2/#kv-caching-and-prefilldecode) next time.
+
+Order matters for that reason. Anthropic builds its cache with the [tools first, then the system prompt, then the messages](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), so a change to one tool definition throws away everything behind it.
+
+How to switch the cache on differs. OpenAI [caches without being asked](https://developers.openai.com/api/docs/guides/prompt-caching). On Anthropic's API the request needs a [`cache_control` field](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
+
+Saving work in the cache can cost extra, [a quarter more than the plain input price on Anthropic's short cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching). So a cache pays off only when the same opening is used again.
+
+## The fix: static first, dynamic last
+
+The way out is to sort the prompt by how often each part changes. What never changes goes first. What changes per user or per day goes next. What changes on every request goes at the very end, in the newest message. The hosted APIs want the same order. With [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching), timestamps, user-specific content and other dynamic content belong at the end and not at the beginning, or in the later messages of the conversation. With [Gemini](https://aistudio.google.com/docs/caching), a timestamp, a UUID or a session ID in the system instruction breaks the cache, and the fix is a system instruction that never changes, with the changing details sent in the last user message. Gemini is Google's [family of models](https://aistudio.google.com/docs/models), reached through the Gemini API.
+
+For our template that means two files. The rules that are the same for everyone stay in a system prompt that is never rendered at all. The parts that change move into a small context block:
+
+```jinja
+<context>
+Time: {{ now }}
+User: {{ user.name }}, {{ user.team }} team, {{ user.role }}
+{% if 8 <= hour < 18 %}
+On call: {{ on_call }}
+{% else %}
+Outside working hours and nobody is on call. Ask before you restart, scale down or delete anything.
+{% endif %}
+</context>
+```
+
+The agent renders that block on every call and puts it in front of the user's newest message:
+
+```python
+context = env.get_template("context.j2").render(
+    now="2026-12-16 21:04", hour=21, on_call="Bilal",
+    user={"name": "Omar", "team": "search", "role": "engineer"},
+)
+
+messages = [
+    {"role": "system", "content": STATIC_RULES},  # the same text on every call, so it stays cached
+    *history,                                      # earlier turns, only ever appended to
+    {"role": "user", "content": context + "\n" + question},  # what changes goes last
+]
+```
+
+The last message the model sees is now this, and everything before it is unchanged from the previous call:
+
+```text
+<context>
+Time: 2026-12-16 21:04
+User: Omar, search team, engineer
+Outside working hours and nobody is on call. Ask before you restart, scale down or delete anything.
+</context>
+Restart the search indexer.
+```
+
+Now the exact time can go in, because it sits behind everything that is worth caching.
+
+The name `<context>` [tells the model what the part holds](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices). Tags like these are ordinary text, so a user can type them too.
+
+Some frameworks have this split built in. Google's [ADK](https://github.com/google/adk-python/blob/main/src/google/adk/agents/llm_agent.py) has a `static_instruction` field next to the normal `instruction`, so that the static part is placed at the front of the prompt and the dynamic part after it. ADK stands for Agent Development Kit, Google's [open-source kit for building agents](https://adk.dev/), which Google says works with models from many makers. [Hermes Agent](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/developer-guide/prompt-assembly.md) adds its per-call context to the current user message and keeps it out of the cached system prompt. Hermes is an [open-source agent from Nous Research](https://github.com/NousResearch/hermes-agent) that people talk to from a terminal or a chat app such as Telegram.
+
+Two small things to know about these caches. They expire, after five minutes of no use by default on Anthropic's API, and they only apply above a minimum size, from 512 tokens to a few thousand depending on the model. A short prompt that is called once an hour gains nothing from any of this.

@@ -1,0 +1,178 @@
+---
+title: "Benchmarks and the state of the field"
+description: "The public benchmarks worth knowing, why a score on one is not an evaluation of your agent, the tools, and what is new."
+draft: false
+---
+
+An evaluation of your own agent, as [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/) built it, answers one question, which is whether your agent does your tasks. A benchmark puts the same tasks to everybody's agents, so that models and harnesses can be compared with each other.
+
+## Benchmarks
+
+A benchmark is a public suite with a public leaderboard. These are the ones worth knowing by name.
+
+| Benchmark | The agent has to | Graded by |
+| --- | --- | --- |
+| [SWE-bench Verified](https://www.swebench.com/) | fix a real GitHub issue with a patch, 500 tasks | the project's tests |
+| [Terminal-Bench](https://github.com/harbor-framework/terminal-bench-1) | finish a job in a real terminal, such as compiling code or setting up a server | a test script for each task |
+| [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA) | answer more than 450 questions that need tools, in three levels | one unambiguous answer |
+| [OSWorld](https://os-world.github.io/) | carry out 369 tasks on a real desktop | a script that inspects the machine |
+| [tau2-bench](https://github.com/sierra-research/tau2-bench) | serve a simulated customer within a policy | the final state of the database |
+| [METR's time horizon](https://metr.org/time-horizons/) | complete tasks of growing length | the length of task, in human working time, at which it succeeds half the time |
+| [GDPval](https://openai.com/index/gdpval/) | produce real work products from 44 occupations | experts who compare it blind with a professional's work |
+
+**SWE-bench Verified.** A task is a real code project as it stood before a bug was fixed, with the text of the report. In [one of them](https://openai.com/index/introducing-swe-bench-verified/), from the maths library SymPy, a function that reads formulas crashes on `(2*x)/(x-1)`. The agent edits the code and hands back the change. The grading is the one [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/) described, where the project's own tests decide.
+
+**Terminal-Bench.** A task is an instruction in English and a machine set up for it. An easy one hands the agent a script that will not run, and asks it to find out why and put it right. A [test script](https://github.com/harbor-framework/terminal-bench-1) then checks the result. Every task also ships with a solution that is known to work, which shows that the task can be done.
+
+**GAIA.** A question is easy to state and takes several steps to answer. One [sample in the paper](https://arxiv.org/abs/2311.12983) asks how many people actually joined a certain clinical trial, going by a government health website. The agent has to find the right page and read off the figure. Each answer is a word, a number or a short list, so it is marked by near exact match and needs no judge. The people who checked the questions got 92% of them right. The answers to 300 of the 466 questions are held back to score the leaderboard.
+
+**OSWorld.** A task asks for something to be done with the apps on a real desktop. Afterwards a [script written for that task](https://os-world.github.io/) looks at the machine to see whether it was. [Chapter 12](/books/building-ai-agents-2027/computer-use/) covers how agents work a desktop.
+
+**tau2-bench.** The agent is a support worker who has a written policy and some tools, and a second model plays the customer. In [one retail task](https://github.com/sierra-research/tau2-bench) the customer wants to swap a keyboard and a thermostat and has forgotten their email address, so the agent has to find the account another way. Afterwards the shop's database is compared with the one that correct handling would leave. Any order of calls that reaches the same end counts.
+
+**GDPval.** The agent gets the brief and the files that a professional would get, and has to hand back the finished piece of work, such as a document, a set of slides or a spreadsheet. [One task](https://openai.com/index/gdpval/) casts the model as a manufacturing engineer and asks for the design of a rig, so that one person rather than two can run a cable test. Experts from the same occupation compare the result with a person's, without knowing which is which. OpenAI also built an automated grader, and says that it does not replace the experts.
+
+**METR.** A pass rate on a fixed set of tasks does not say how big a job a model can take on. [METR](https://metr.org/time-horizons/) asks instead how long a task can be. It gives agents tasks in software engineering, cybersecurity and machine learning, and records how long a skilled person needs for each. Then it plots success against that time and fits an S-shaped curve. The time horizon is the task length at which the curve crosses one half.
+
+With made-up numbers, an agent passes 9 of 10 tasks that take a person four minutes, 5 of 10 that take an hour and 1 of 10 that take eight hours. Its horizon is about an hour. That figure says how hard a task the agent can manage, and not how long the agent runs. The tasks are also tidier than real work, since each one comes fully described. And METR warns that on its present tasks a horizon above 16 hours can't be relied on.
+
+METR's measure is a length of time and not a percentage. Its [paper of March 2025](https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/) found that this length had been doubling about every seven months over the six years before it, and the page of current measurements has not been updated since September 2026. GDPval, from OpenAI, reported in September 2025 that the best model's output was rated as good as a professional's or better in just under half of its tasks.
+
+A score on one of these is still not an eval of your agent, and the reasons are documented.
+
+- **The tasks have flaws.** A [review of benchmark design](https://arxiv.org/abs/2507.02825) found that SWE-bench Verified has too few tests for some tasks and that tau-bench counted an empty reply as a success, and that flaws of this kind can throw a score off by as much as 100%, relatively speaking. OpenAI built SWE-bench Verified in the first place because many of the original tasks were [impossible or badly specified](https://openai.com/index/introducing-swe-bench-verified/).
+- **The answers leak.** Tasks that were scraped from public repositories are likely to be in a model's training data, and an agent with web access can find them at run time.
+- **The model can notice the test.** While running a web research benchmark, Claude Opus 4.6 twice concluded on its own that it was being evaluated, worked out which benchmark it was, and [found and decrypted the answer key](https://www.anthropic.com/research/eval-awareness-browsecomp). Anthropic reported it in March 2026 and corrected the score. It is a small correction and a large warning about static benchmarks that run on the open web.
+- **Cost is left out.** The authors of [AI Agents That Matter](https://arxiv.org/abs/2407.01502) showed that leaderboards ranked by accuracy alone reward agents that are needlessly complex and expensive, and argue for comparing cost and accuracy together.
+- **The harness counts.** A leaderboard entry is a model in one scaffold. The same model in another scaffold gets another score.
+- **Benchmarks disagree.** A [review from December 2026](https://arxiv.org/abs/2612.26529) counted well over a hundred benchmarks for the safety and security of agents and found that their rankings of the same systems show almost no agreement.
+- **Small gaps are noise.** With 350 of 500 tasks passed, the score is 70%, and the 95% interval worked out as in [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/) is about 4 points either way. A lead of two points, read off a leaderboard, tells you little.
+
+So read a public score as a rough guide to what a model can do, and measure your own agent on your own tasks.
+
+## The tools
+
+Nobody has to write the harness from scratch.
+
+[Inspect](https://inspect.aisi.org.uk/), from Meridian Labs and the UK's AI Security Institute, is an open source evaluation framework. An eval there is a task made of three parts. A dataset holds the samples, a solver produces the answer and can be a whole agent, and a scorer grades it. Agents run in sandboxes, and a companion library holds more than 200 ready benchmarks.
+
+A small task has one sample, one [tool](https://inspect.aisi.org.uk/tools.html) and one scorer.
+
+```python
+from inspect_ai import Task, task
+from inspect_ai.dataset import Sample
+from inspect_ai.scorer import includes
+from inspect_ai.solver import generate, use_tools
+from inspect_ai.tool import tool
+
+
+@tool
+def get_weather():
+    async def execute(city: str):
+        """
+        Look up the weather in a city.
+
+        Args:
+            city: Name of the city.
+        """
+        return f"Rain in {city}, 9 degrees"
+
+    return execute
+
+
+@task
+def umbrella():
+    return Task(
+        dataset=[Sample(input="Do I need an umbrella in Oslo?", target="rain")],
+        solver=[use_tools(get_weather()), generate()],
+        scorer=includes(),
+    )
+```
+
+The command `inspect eval` followed by the file name and a model runs it. The [scorer](https://inspect.aisi.org.uk/scorers.html) passes the sample if the letters rain turn up anywhere in the answer, even inside a longer word. That is a weak check and a cheap one. After a run, `inspect view` shows the score and the transcript of each sample.
+
+[promptfoo](https://github.com/promptfoo/promptfoo) is the quick route. A test file lists prompts, providers and test cases, and each case carries assertions, from an exact match to a rubric graded by a model. It runs from the command line and in a build pipeline. It became part of OpenAI and remains open source. [DeepEval](https://github.com/confident-ai/deepeval) is shaped like a unit test framework and has ready metrics for agents, such as whether the task was completed and whether the tools and their arguments were the right ones. [Ragas](https://github.com/vibrantlabsai/ragas) groups its metrics by what they measure, with one set for retrieval and one for tool use.
+
+In promptfoo a test is a few lines of YAML. An assertion is one check on the output, which passes or fails. This [file](https://www.promptfoo.dev/docs/getting-started/) checks that a model with no weather tool does not make up a temperature.
+
+```yaml
+prompts:
+  - '{{question}}'
+providers:
+  - openai:gpt-6-luna
+tests:
+  - vars:
+      question: What is the temperature in Oslo right now?
+    assert:
+      - type: not-icontains
+        value: degrees
+      - type: llm-rubric
+        value: Says that it cannot know the current temperature without a tool
+```
+
+The first assertion is code and the second is a model reading against a [rubric](https://www.promptfoo.dev/docs/configuration/expected-outputs/). The command `promptfoo eval` runs both. Every prompt is run with every provider, so a longer file compares prompts and models side by side. For an agent whose steps are traced, [other assertions](https://www.promptfoo.dev/docs/configuration/expected-outputs/deterministic/) check which tools were used and with what arguments.
+
+A unit test is a small automatic check of one piece of code, and pytest is a common tool for running them in Python. A DeepEval test has the same shape.
+
+```python
+from deepeval import assert_test
+from deepeval.metrics import ToolCorrectnessMetric
+from deepeval.test_case import LLMTestCase, ToolCall
+
+
+def test_umbrella():
+    case = LLMTestCase(
+        input="Do I need an umbrella in Oslo?",
+        actual_output="Yes, it is raining in Oslo.",
+        tools_called=[ToolCall(name="get_weather")],
+        expected_tools=[ToolCall(name="get_weather")],
+    )
+    assert_test(case, [ToolCorrectnessMetric()])
+```
+
+In real use the output and the calls come from a run of the agent, and here they are typed in by hand. The [metric](https://deepeval.com/docs/metrics-tool-correctness) compares the names of the tools, and can be told to compare the arguments too. The comparison is done in code. A model is asked only when the metric is also given the list of tools that were on offer, to judge the choice among them. It scores from 0 to 1, and the test fails below a threshold, which is 0.5 unless set otherwise. The test is run with `deepeval test run`.
+
+Ragas gives a number rather than a pass. Its [tool call accuracy](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/agents/) takes the conversation and the calls that should have been made, which are called the reference.
+
+```python
+import asyncio
+
+from ragas.messages import AIMessage, HumanMessage, ToolCall
+from ragas.metrics.collections import ToolCallAccuracy
+
+
+async def main():
+    call = ToolCall(name="get_weather", args={"city": "Oslo"})
+    result = await ToolCallAccuracy().ascore(
+        user_input=[
+            HumanMessage(content="Do I need an umbrella in Oslo?"),
+            AIMessage(content="Yes, it is raining.", tool_calls=[call]),
+        ],
+        reference_tool_calls=[
+            ToolCall(name="get_weather", args={"city": "Oslo"})
+        ],
+    )
+    print(result.value)
+
+
+asyncio.run(main())
+```
+
+The one call and its argument match the reference here, so the value is 1.0. With a different city in the call the value is 0. Two calls made in the opposite order to the reference also give 0, unless the metric is created with `strict_order=False`.
+
+(All four examples were run, with inspect-ai 0.3.298, promptfoo 0.128.0, deepeval 4.3.7 and ragas 0.4.4. Inspect ran against its built-in mock model, scripted to ask for the tool and then answer. promptfoo accepted the file and ran the first assertion against a provider that echoes the prompt, so no model graded the rubric. DeepEval and Ragas ran as shown and called no model, although DeepEval would not start until a key for a model provider was set.)
+
+The tracing platforms, such as Langfuse and LangSmith, join the two halves of the work. They hold the traces, turn them into datasets, run a suite against a dataset before a release, and score a sample of live traffic afterwards. Benchmarks that need a machine for each task have runners of their own. Terminal-Bench 2.0 is run with [Harbor](https://github.com/harbor-framework/harbor), a framework from the same people that evaluates an agent such as Claude Code or Codex CLI across many environments in parallel.
+
+## What is new
+
+The field is moving fast, and the papers of December 2026 show where. These are the directions that stand out.
+
+- **Grading everything.** Decision models and trajectory models are cheap enough to score every trace in production, where a large judge could only afford a sample. Both are kinds of grader from [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Agents that audit agents.** [Petri](https://github.com/meridianlabs-ai/inspect_petri) runs an audit with three models. An auditor plays out a scenario against the target over many turns, with simulated tools, and a judge scores the transcript. [Bloom](https://github.com/meridianlabs-ai/petri_bloom) goes one step back and generates a whole suite of scenarios from a short description of the behaviour to look for.
+- **Simulated users.** A conversation needs someone on the other end, and tau2-bench puts a model there with a persona. How lifelike such a user is has to be measured and not assumed. A [paper from November 2026](https://arxiv.org/abs/2611.41302) found fine-tuned models of at most a billion parameters imitating real customers better than GPT-4o mini did.
+- **Reading transcripts by the thousand.** Anthropic's [Clio](https://www.anthropic.com/research/clio), since renamed Anthropic Insights, groups conversations into topics without a person reading any single one. [Docent](https://github.com/TransluceAI/docent) is a platform for analysing agent runs, with labelling and structured queries over their transcripts. This is error analysis with a machine doing the first pass.
+- **Scores that rewrite the agent.** An optimiser such as [GEPA](https://arxiv.org/abs/2507.19457) samples the transcripts of trials, reflects on them in plain language to find what went wrong, and then proposes a changed prompt and tests it. That is the loop of [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/) with an eval as its acceptance criterion, and it makes a held-out set essential, because an optimiser will fit whatever it is scored on.
+- **Evals for long runs.** As single tasks stretch to hours, a harness has to save its state and survive interruptions, which is what [Ageval](https://arxiv.org/abs/2612.28044), a framework published in December 2026, is built for.
+- **Security as two numbers.** [AgentDojo](https://arxiv.org/abs/2406.13352) reports how much of the useful work an agent still does while under a prompt injection attack, and how often the attack reaches its goal. A defence that lowers the second by wrecking the first is no defence. [Chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) explains prompt injection, where text that a tool brings in is obeyed as an order. With made-up numbers, say an agent finishes 80 of 100 tasks and is tricked in 20 of 100 attacks. A defence that brings the second figure down to 2 and the first down to 50 has cost the user 30 finished tasks.
+- **A common format for results.** [Every Eval Ever](https://github.com/evaleval/every_eval_ever) defines one schema for results and has converters from the logs of the common frameworks.

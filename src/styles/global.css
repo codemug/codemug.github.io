@@ -109,6 +109,7 @@ html[data-theme="light"] {
   main p a,
   main li a,
   main dd a,
+  .prose td a,
   footer p a {
     color: var(--color-accent);
     text-decoration: underline;
@@ -119,6 +120,7 @@ html[data-theme="light"] {
   main p a:hover,
   main li a:hover,
   main dd a:hover,
+  .prose td a:hover,
   footer p a:hover {
     text-decoration-color: var(--color-accent);
   }

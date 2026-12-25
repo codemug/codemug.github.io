@@ -1,0 +1,95 @@
+<section class="slide" id="a26-memory-loop" data-steps="4">
+  <p class="kicker reveal">learning</p>
+  <p class="statement reveal">A finished session becomes a few lessons.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a26-memory-loop-t a26-memory-loop-d">
+      <title id="a26-memory-loop-t">The learning loop of an agent, from a finished session through a review to memory files and into the next session</title>
+      <desc id="a26-memory-loop-d">A session box at the top left holds the transcript. Below it is a review box that runs while the agent is idle. To its right is a memory folder with MEMORY.md, the index, and the lesson files. At the top right is the next session, which has the index in its prompt. A session ends and its transcript is still on disk. While the agent is idle, a model reviews the transcript for lessons. Each lesson is saved as a small file and the index is rebuilt. The next session starts with the index in its prompt. It opens a lesson when a task calls for one.</desc>
+      <defs>
+        <marker id="a26-memory-loop-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a26-memory-loop-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <line id="a26-memory-loop-l1" class="cn" x1="150" y1="160" x2="150" y2="244"/>
+      <line id="a26-memory-loop-l2" class="cn" x1="266" y1="298" x2="414" y2="298"/>
+      <line id="a26-memory-loop-l3" class="cn" x1="766" y1="250" x2="872" y2="160"/>
+      <line id="a26-memory-loop-l4" class="cn act" x1="960" y1="160" x2="770" y2="330" data-from="4"/>
+      <text class="t20 acc" x="950" y="270" data-from="4">read</text>
+
+      <g id="a26-memory-loop-ses" class="stn">
+        <rect class="st" x="40" y="60" width="220" height="96" rx="16"/>
+        <text class="t22 ttl" x="150" y="102" text-anchor="middle">session</text>
+        <text class="t20 dim" x="150" y="134" text-anchor="middle">the transcript</text>
+      </g>
+      <g id="a26-memory-loop-rev" class="stn">
+        <rect class="st" x="40" y="250" width="220" height="96" rx="16"/>
+        <text class="t22 ttl" x="150" y="292" text-anchor="middle">review</text>
+        <text class="t20 dim" x="150" y="324" text-anchor="middle">while idle</text>
+      </g>
+      <g id="a26-memory-loop-mem" class="stn">
+        <rect class="st" x="420" y="210" width="340" height="176" rx="16"/>
+        <text class="t20 dim" x="440" y="242">memory/</text>
+        <g class="chip">
+          <rect x="440" y="256" width="300" height="44" rx="8"/>
+          <text class="t20" x="456" y="285">MEMORY.md, the index</text>
+        </g>
+        <g class="chip">
+          <rect x="440" y="310" width="300" height="44" rx="8"/>
+          <text class="t20" x="456" y="339">one file per lesson</text>
+        </g>
+      </g>
+      <g id="a26-memory-loop-nxt" class="stn">
+        <rect class="st" x="860" y="60" width="230" height="96" rx="16"/>
+        <text class="t22 ttl" x="975" y="102" text-anchor="middle">next session</text>
+        <text class="t20 dim" x="975" y="134" text-anchor="middle">index in prompt</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">a session ends, and its transcript is still on disk</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">while the agent is idle, a model reviews the transcript for lessons</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">each lesson is saved as a small file, and the index is rebuilt</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">the next session starts with the index in its prompt</text>
+      <text class="cap" x="560" y="452" data-from="4">it opens a lesson when a task calls for one</text>
+    </svg>
+  </div>
+
+  <style>
+    #a26-memory-loop svg.diagram{width:100%;height:100%;max-width:none;}
+    #a26-memory-loop text{font-family:var(--font-mono);}
+    #a26-memory-loop .t20{font-size:20px;}
+    #a26-memory-loop .t22{font-size:22px;font-weight:600;}
+    #a26-memory-loop .dim{fill:var(--color-text-dim);}
+    #a26-memory-loop .acc{fill:var(--color-accent);}
+    #a26-memory-loop .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a26-memory-loop .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a26-memory-loop .stn.now > .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a26-memory-loop .stn.now .ttl{fill:var(--color-accent);}
+    #a26-memory-loop .chip rect{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2;}
+    #a26-memory-loop .chip text{fill:var(--color-text-soft);}
+    #a26-memory-loop .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a26-memory-loop-mn);transition:stroke .5s;}
+    #a26-memory-loop .cn.act{stroke:var(--color-accent);marker-end:url(#a26-memory-loop-ma);}
+    #a26-memory-loop .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a26-memory-loop [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a26-memory-loop [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a26-memory-loop';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var NOW = [['ses'], ['rev'], ['mem'], ['nxt'], ['nxt', 'mem']];
+      var ACT = [[], ['l1'], ['l2'], ['l3'], []];
+      var PARTS = ['ses', 'rev', 'mem', 'nxt'];
+      var LANES = ['l1', 'l2', 'l3'];
+      function paint(n) {
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+        LANES.forEach(function (name) { $(name).classList.toggle('act', ACT[n].indexOf(name) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

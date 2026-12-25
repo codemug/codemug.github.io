@@ -1,0 +1,177 @@
+---
+title: "Computer access and sandboxing"
+description: "What changes when an agent gets a shell, and the four ways to build a sandbox around it."
+draft: false
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+Sandboxing got a lot of attention in 2026, and it seemed as if everyone shipped a sandbox product of their own. To see what a sandbox is for, start with the thing it protects against, which is an agent that has been given a computer.
+
+## Giving an agent a computer
+
+At its most basic a computer is a bunch of files. Some of them are special. They are programs that can be executed, or they stand for a piece of the machine, such as a disk or a network card. So the simplest way to hand an agent a computer is to register tools that work with files. The agent needs to list them, read them, write them, search them, and execute the special ones, which means running shell scripts and commands. A shell is the program that [takes those commands and runs them](https://man7.org/linux/man-pages/man1/bash.1.html). You can type them one at a time, or write several into a file, which is then called a script. So an agent needs a few tools for files and one for the shell.
+
+Modern coding agents all have such a set. Here is what five of them call theirs:
+
+| Agent | Run commands | Read files | Change files | Find and search |
+| --- | --- | --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/tools-reference) | `Bash` | `Read` | `Write`, `Edit` | `Glob`, `Grep` |
+| [Codex](https://developers.openai.com/codex/config-advanced) | `shell` | through the shell | `apply_patch` | through the shell |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli/tree/main/docs/tools) | `run_shell_command` | `read_file`, `list_directory` | `write_file`, `replace` | `glob`, `grep_search` |
+| [opencode](https://opencode.ai/docs/tools/) | `shell` | `read` | `write`, `edit`, `patch` | `glob`, `grep` |
+| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/core/tools/index.ts) | `bash` | `read`, `ls` | `write`, `edit` | `grep`, `find` |
+
+The others follow the same pattern. [OpenClaw](https://github.com/openclaw/openclaw/blob/main/docs/tools/index.md) has `exec` next to `read`, `write`, `edit` and `apply_patch`, and [Hermes Agent](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/tools.md) has `terminal`, `read_file` and `patch`. If you build on Anthropic's API you don't even have to write the definitions. It ships a [bash tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/bash-tool) (`bash_20250124`) and a [text editor tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/text-editor-tool) (`text_editor_20250728`) whose schemas the model already knows, and your application runs the commands they ask for. The number at the end of each name marks which version of the tool you are using.
+
+Of the five in the table, [opencode](https://opencode.ai/docs/) is a coding agent with public source code that works in the terminal, on the desktop or on the web, and Pi is one that is built to be extended.
+
+In the last column, [`grep`](https://man7.org/linux/man-pages/man1/grep.1.html) prints the lines of files that fit a pattern, and a [glob](https://man7.org/linux/man-pages/man7/glob.7.html) is a file name pattern in which `*`, `?` or `[` stand for other characters, so `*.py` picks out the files in a folder whose names end in `.py`. A patch is a list of differences that a program [applies to files](https://man7.org/linux/man-pages/man1/patch.1.html), which is what `apply_patch` does.
+
+Two things stand out in that table. The first is that the shell alone would be enough. Codex shows it by reading and searching through ordinary shell commands, and on macOS and Linux the default set of Claude Code has no `Glob` or `Grep`. The separate file tools are there because they are easier to put rules on. A rule can let every read through and still stop every write. The second is what is missing. None of these agents has a delete tool. Deleting a file goes through the shell, or through a patch that removes it.
+
+## The problem with a computer
+
+An agent with a shell can run anything that the account it runs under can run. [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/security.md) is a plain example. It works with the rights of whoever started it. It can read, change and run any file that account can, and it does not stop to ask before each tool call.
+
+That would be fine if the agent only ever followed its user. It doesn't, because of prompt injection. Everything an agent reads ends up in the same prompt, and a model can't reliably tell a fact it was asked to read from an instruction it should follow. The [indirect kind](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) arrives through outside content the model reads, such as a website or a file. An injected prompt [can get the agent](https://learn.chatgpt.com/docs/agent-approvals-security) to pull in instructions from an untrusted place and act on them.
+
+Put the two together and a line of text in a web page, a README or an issue can end up running commands on your machine. That can mean reading your passwords and keys, installing malware or taking the machine over. It has happened. With [CVE-2025-54135](https://nvd.nist.gov/vuln/detail/CVE-2025-54135), published in August 2025, injected text could get the agent in the Cursor editor to write a settings file that then ran an attacker's code, with no approval asked. The same month brought [CVE-2025-53773](https://nvd.nist.gov/vuln/detail/CVE-2025-53773), a command injection that hit both GitHub Copilot and Visual Studio.
+
+A CVE number names one entry in a [public list of known security flaws](https://csrc.nist.gov/glossary/term/common_vulnerabilities_and_exposures), so that everyone who talks about a flaw means the same one. Each entry says what the flaw is and points to at least one public source. A [command injection](https://owasp.org/www-community/attacks/Command_Injection) is a flaw that lets an attacker get a program to run commands of their own on the machine, by sending it input that it handles unsafely. Prompt injection plays a related trick on a model.
+
+Simon Willison's [lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) is a good way to remember when you are exposed. An agent that has access to private data, reads content an attacker could have written, and can send data out can be tricked into stealing that data. An agent with a shell on your laptop has all three.
+
+<DeckFig name="ag-sandbox-boundary" />
+
+### Why injected text is hard to stop
+
+A model gets its instructions and its data in one place. The system prompt, what you typed and every tool result arrive as one run of tokens, the small pieces of text that [chapter 1](/books/building-ai-agents-2027/the-agent-loop/) describes. Messages are labelled by who sent them, but a model does not reliably weigh an instruction by where it came from. It is built to follow instructions written in ordinary words, and it can follow the ones it finds in a document too.
+
+When the person typing is the attacker, this is called direct injection. The indirect kind matters more for an agent, because the attacker never has to reach you. They only need to put words where your agent will read them. Say you ask an agent to summarise a web page, and the page carries a line telling assistants to read the key that logs you in to your servers and send it to an address. The page returns as a tool result, the line now sits in the prompt next to your request, and the model may do what it says.
+
+Nothing known stops this completely. [OWASP](https://owasp.org/), a foundation that works on software security, says it is [unclear whether any method prevents it](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) fully. What it lists are ways to limit the harm, such as giving the model no more access than the job needs, asking a person before anything risky, marking outside content as outside content and filtering what goes in and comes out.
+
+The lethal trifecta shows where to cut. The attacker needs your agent to hold something worth taking, to read something they wrote, and to have a way of sending data out. Remove any one and that theft fails. An agent with no way out can be fooled into reading your key and still cannot send it. Willison [holds that keeping the three apart](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) is the only safe course for people who mix their own tools, and doubts that products which promise to spot attacks catch enough of them.
+
+A sandbox does not stop a model being fooled. It limits what a fooled model can do. It will not protect the files the agent is allowed to write, so an injected command can still delete your project.
+
+## What a sandbox does
+
+A sandbox isolates the agent's computer tools. Whatever a command does, it does inside a boundary. It can't break out or give itself more rights, and if it somehow does, the damage is limited to what the sandbox could reach.
+
+It is a different kind of control from the approvals of [chapter 7](/books/building-ai-agents-2027/approvals/). An approval asks before an action happens. A sandbox doesn't ask anything. It decides what an action is able to touch, including the actions nobody looked at.
+
+## Four ways to build one
+
+Sandboxes are built on four different technologies, and each gives a different level of isolation. The list runs from the strongest to the lightest.
+
+**1. Virtual machines and microVMs.** Each agent session gets its own guest operating system with a kernel of its own, the core of an operating system. A break-out has to get through the virtual hardware and not just through a kernel bug, which makes this the strongest boundary of the four. The old price was a slow start, and microVMs removed most of it. [Firecracker](https://firecracker-microvm.github.io/), a virtual machine monitor built for exactly this job, boots a machine in under 125 milliseconds and adds under 5 MiB of memory overhead to it.
+
+Most of the hosted sandboxes are this kind. Each [E2B](https://e2b.dev/docs) sandbox is a Linux VM, created when an agent needs one. Every [Vercel Sandbox](https://vercel.com/docs/vercel-sandbox) is a Firecracker microVM with a filesystem and a network of its own. For [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/security/) the microVM is the main trust boundary. On AWS, each [AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html) session gets a microVM of its own. Cloudflare's product is called [Sandbox](https://developers.cloudflare.com/sandbox/) and is built on its Containers, and yet every instance is in fact a microVM, with a kernel and a network to itself. For your own machine there are [microsandbox](https://github.com/superradcompany/microsandbox) and [BoxLite](https://github.com/boxlite-ai/boxlite).
+
+**2. Containers and user-space kernels.** A container is a group of processes that the kernel keeps apart from the rest with namespaces and resource limits. A namespace gives the group its own copy of something the machine would otherwise share, such as the list of processes or the network, and a limit caps how much memory or processor time it may use. It starts fast and it is everywhere, but every container on a machine talks to the same kernel. Ordinary `runc` containers [all use](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/guides/secure-container.md) the Linux kernel of the host. One bug in the kernel or in the runtime and a process is out, as with [CVE-2024-21626](https://nvd.nist.gov/vuln/detail/CVE-2024-21626) in 2024, a flaw in runc that gave a container access to the host's files.
+
+A user-space kernel closes part of that gap. [gVisor](https://gvisor.dev/docs/) is an application kernel, written in Go, a memory-safe language, that runs in user space. It catches the system calls of the sandboxed program and answers them itself, so untrusted code never talks to the host kernel directly. The price is that fewer applications run unchanged and every system call costs more.
+
+A [system call](https://man7.org/linux/man-pages/man2/syscalls.2.html) is how a program asks the kernel for something, such as opening a file. User space is where ordinary programs run, outside the kernel. The part of gVisor that catches these calls is named the Sentry. It does the kernel's work for the program itself and does not pass the program's calls through to the host.
+
+Many products in this group are really a choice of boundary. [Kubernetes Agent Sandbox](https://github.com/kubernetes-sigs/agent-sandbox) is an orchestrator of sandboxes and leaves the isolation to gVisor or to [Kata Containers](https://github.com/kata-containers/kata-containers), which runs each container in a light virtual machine. [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) starts with plain containers and can be switched to gVisor, to Kata or to its own Firecracker runtime. Anthropic's [code execution tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool) runs the code in a container, and describes the isolation only as sandboxed and secure.
+
+[Kubernetes](https://kubernetes.io/docs/concepts/overview/) is an open-source system that runs containers across a group of machines and restarts the ones that fail. That work of starting and looking after many containers is called orchestration. So a tool that orchestrates sandboxes decides when and where each one runs, and leaves the walls between them to something else.
+
+**3. OS-level process sandboxing.** Here there is no virtual machine and no container image. The agent's commands run as ordinary processes on your machine, and the operating system itself is told what they may read, write and connect to. On macOS the mechanism is called Seatbelt. On Linux it is usually bubblewrap or Landlock.
+
+This is what coding agents use on your laptop. Anthropic's [sandbox runtime](https://github.com/anthropics/sandbox-runtime), a research preview built for Claude Code, relies on `sandbox-exec` on macOS and `bubblewrap` on Linux, and sends network traffic through a proxy that enforces a list of allowed domains. [Codex](https://learn.chatgpt.com/docs/sandboxing) uses Seatbelt on macOS and bubblewrap on Linux. [Strands Box](https://github.com/strands-agents/box) and [nono](https://github.com/nolabs-ai/nono) wrap an agent of your choice this way, in a sandbox provided by the operating system.
+
+Seatbelt is the sandbox framework built into macOS. [Bubblewrap](https://github.com/containers/bubblewrap) is a small Linux tool that runs a program in namespaces of its own, starting from an empty view of the files and adding only the folders you name. [Landlock](https://man7.org/linux/man-pages/man7/landlock.7.html) is part of the Linux kernel, and lets a program take rights away from itself and from everything it starts, on top of the usual file permissions.
+
+A [proxy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Proxy_servers_and_tunneling) is a server that sits between a program and the place it wants to reach and passes the requests on. In the sandbox runtime, a command cannot open connections to the outside by itself. Its requests go to the proxy, which lets through only the domains on the list, so an injected command cannot simply send your files wherever it likes.
+
+You can try it on a Mac in a minute. This profile allows everything, then takes away the network, one folder of secrets, and every write outside a project folder:
+
+```scheme
+(version 1)
+(allow default)
+
+; no network at all
+(deny network*)
+
+; the folder with the secrets cannot be read
+(deny file-read* (subpath "/private/tmp/sandbox-demo/home"))
+
+; writes are refused everywhere except the project folder
+(deny file-write* (subpath "/"))
+(allow file-write* (subpath "/private/tmp/sandbox-demo/project"))
+(allow file-write* (literal "/dev/null"))
+```
+
+Run a few commands under it from inside the project folder:
+
+```console
+$ sandbox-exec -f ../agent.sb cat notes.txt
+ship the release on Friday
+$ sandbox-exec -f ../agent.sb cat ../home/secrets.txt
+cat: ../home/secrets.txt: Operation not permitted
+$ sandbox-exec -f ../agent.sb sh -c "echo done > result.txt && cat result.txt"
+done
+$ sandbox-exec -f ../agent.sb sh -c "echo x > ../home/planted.txt"
+sh: ../home/planted.txt: Operation not permitted
+$ sandbox-exec -f ../agent.sb curl -sS -m 8 https://example.com
+curl: (6) Could not resolve host: example.com
+```
+
+The project file is readable, the secrets are not, nothing can be written outside the project, and the network is gone. The commands themselves are unchanged. The kernel refused the calls.
+
+Each line of the profile allows or denies one kind of action. `file-read*` covers reading, `file-write*` covers writing, `network*` covers the network, and `subpath` means a folder and everything inside it. In this run the later line that allows the project folder wins over the earlier one that refuses every write. The manual page on macOS marks `sandbox-exec` as deprecated, so treat this as a way to learn how the rules behave.
+
+The weakness of this level is that the boundary is thin. The process still shares your kernel and your account, and the rules only cover what was started under them. Claude Code's Bash sandbox [should not be counted on](https://code.claude.com/docs/en/sandboxing) as a security boundary. Its file tools run outside the sandbox, and so do its hooks. Hooks are [actions that you define](https://code.claude.com/docs/en/hooks), such as shell commands, and they run by themselves at set points while Claude Code works.
+
+**4. Language, Wasm and virtual filesystem sandboxes.** The lightest kind doesn't use the operating system at all. The isolation lives inside your own process, in an interpreter that simply has no way to reach the machine. [Monty](https://github.com/pydantic/monty) is a sandbox for running Python that an AI wrote, built in Rust with security as the aim. It runs a subset of Python in which there is no filesystem, no environment variable and no network, and code can only reach the host through functions you hand it. A new sandbox from a running pool starts in under a millisecond.
+
+An interpreter is a program that reads code and runs it directly, so it gets to decide which functions that code has. [WebAssembly](https://webassembly.org/), or Wasm, which [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/) met, is a compact code format that runs in a memory-safe sandbox. An in-memory or virtual filesystem is a set of files that a program keeps for itself, apart from the real disk. Environment variables, named values that a process starts with, are part of [chapter 9](/books/building-ai-agents-2027/secrets/).
+
+The others swap the interpreter for something else. [AgentVM](https://github.com/deepclause/agentvm) runs a Linux virtual machine compiled to Wasm inside a Node.js worker, and is still highly experimental. Vercel's [just-bash](https://github.com/vercel-labs/just-bash) is a pretend shell over an in-memory filesystem. Cloudflare's [Code Mode](https://developers.cloudflare.com/agents/tools/codemode/how-it-works/) runs model-written JavaScript in a fresh Worker with no network by default. [Node.js](https://nodejs.org/en/about) is a program that runs JavaScript outside a browser, and a Worker is a small program that runs on Cloudflare's own servers. Code mode, where the model writes a program instead of naming a tool, is in [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/).
+
+These are fast and cheap, and it pays to know what each one does not promise. Everything just-bash executes runs without the isolation of a VM. [Strands Shell](https://github.com/strands-agents/shell), an in-process shell, is a layer that mediates access and not a security sandbox. And one name you may meet in lists of sandboxes is not one. [AgentFS](https://github.com/tursodatabase/agentfs) is a filesystem for agents that keeps every change in a SQLite file, copy-on-write, so the real files stay untouched. It complements a sandbox such as Docker's and does not compete with it.
+
+[SQLite](https://sqlite.org/about.html) is a database that keeps everything in a single file, with no server to run. Copy-on-write means that the original is shared until somebody changes it, and only then is a copy made. So when an agent edits a file, the new version is kept in the database and the one on disk stays as it was.
+
+<DeckFig name="ag-sandbox-levels" />
+
+### Inside a virtual machine
+
+A virtual machine is a computer simulated in software. It boots a whole operating system of its own, called the guest, on top of a real computer, called the host. The program that runs the guests and controls what reaches the hardware is a virtual machine monitor, or [hypervisor](https://csrc.nist.gov/glossary/term/hypervisor). On Linux the kernel can do much of this work itself through a feature called KVM, short for Kernel-based Virtual Machine, and [Firecracker](https://github.com/firecracker-microvm/firecracker) builds its machines on it.
+
+A general-purpose virtual machine pretends to be a full PC, with many devices that a shell never touches. A microVM leaves most of them out. Firecracker drops the devices and functions a guest does not need, which saves memory, leaves less for an attacker to poke at and lets the machine start sooner.
+
+Some hosted products give each session a machine of its own and throw it away afterwards. AWS says that on AgentCore Runtime the whole microVM is [ended and its memory wiped](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html) when the session finishes, so that nothing is left behind for the next one.
+
+A virtual machine still costs more than a plain process, because each one carries a kernel and memory of its own. It is software, so it can have bugs.
+
+### Inside a container
+
+A container is not a small computer. It is an [ordinary process, shut off from the rest](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/), with its own files, its own view of processes and network, and limits on memory and processor time. Linux builds this out of parts.
+
+[Namespaces](https://man7.org/linux/man-pages/man7/namespaces.7.html) wrap something global so that a group of processes sees its own instance of it. There are kinds for process numbers, network devices, mount points (where disks and folders are attached), user IDs and host names, among others. [Control groups](https://man7.org/linux/man-pages/man7/cgroups.7.html), usually called cgroups, gather processes into groups and limit and count what they use. [Seccomp](https://man7.org/linux/man-pages/man2/seccomp.2.html) filters system calls, so a process can be stopped from asking the kernel for things it has no business asking for.
+
+A container starts from an image, a package of the files it needs that [does not change once built](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/). The program that does the setting up is often [runc](https://github.com/opencontainers/runc), a command line tool that creates and runs containers to the specification of the Open Container Initiative, a shared standard for them.
+
+Say two agent sessions run in two containers. Each sees a process list of its own and neither sees the other's files, yet both rest on one kernel and one runtime. A flaw in either could let a process out.
+
+## Which one to pick
+
+The level of isolation you need decides. Ask who wrote the code that will run, and what sits next to it.
+
+- **Small snippets that only call your own functions.** A language sandbox is enough and costs nearly nothing.
+- **Your own agent, on your own machine, in your own project.** OS-level sandboxing stops the common accidents and the lazy attacks with no setup.
+- **Code or agents you don't control, many tenants on one machine, or anything near production.** Give each session its own kernel.
+
+A [tenant](https://en.wikipedia.org/wiki/Multitenancy) here is one customer or team whose work shares a machine with that of others.
+
+In my opinion anything that falls under compliance rules, or that deals with critical infrastructure, should get the highest level, which today means a microVM. The lighter tools are built with that in mind. A Strands Shell instance is meant to run inside a container or a microVM when the workload has many tenants or may be hostile, and just-bash is meant to give way to a real sandbox when only a whole VM will do.
+
+One last thing. A sandbox limits the computer, not what you put into it. A token you pass in, or a network you leave open, is still there for whatever runs inside. [Chapter 9](/books/building-ai-agents-2027/secrets/) shows ways to keep a token out of the sandbox altogether.

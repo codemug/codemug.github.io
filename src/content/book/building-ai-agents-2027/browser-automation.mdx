@@ -1,0 +1,181 @@
+---
+title: "Browser automation"
+description: "How a model sees a page and acts on it, the layers under a browser tool, and what goes wrong."
+draft: false
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+The web fetch of [chapter 10](/books/building-ai-agents-2027/web-access/) does one thing. It asks for a link and reads what comes back. That covers an article or a page of documentation, and it stops working as soon as the web expects a person. One request can't sign in, press a button, fill in a form or wait for a result to load, and [chapter 10](/books/building-ai-agents-2027/web-access/) showed that a page which builds itself with JavaScript comes back empty.
+
+For those jobs the agent has to drive a real browser, the same kind of program you are reading this in. That is browser automation, and its best known tools were built for testing websites. [Playwright](https://github.com/microsoft/playwright) is a tool for automating and testing the web, and [Selenium](https://www.selenium.dev/documentation/overview/)'s WebDriver operates a browser the way a real user would, in order to run tests. An agent uses the same machinery.
+
+Here is what a real browser gives an agent that a fetch does not:
+
+- **It runs the page's JavaScript.** The agent gets the page a person would see, and not the empty shell that came over the wire.
+- **It waits.** Before Playwright clicks something, it [checks](https://playwright.dev/docs/actionability) that the element is visible, has stopped moving and is enabled, and it holds the click back until all of that is true.
+- **It remembers.** Cookies and local storage stay in place from one page to the next, so a site you signed in to stays signed in. Both are data that a site keeps in your browser, and the session cookie of [chapter 9](/books/building-ai-agents-2027/secrets/) is the one that keeps you signed in.
+- **It downloads files and keeps several tabs open.** Playwright calls each tab a [page](https://playwright.dev/docs/pages), and one browser can hold many.
+
+## The layers under a browser tool
+
+A browser tool for an agent sits on three layers. They are worth knowing, because every product in this area is some combination of them.
+
+**The browser, with no window.** A server has no screen to draw on, so the browser runs headless. Chrome's [headless mode](https://developer.chrome.com/docs/chromium/headless) is switched on with the `--headless` flag. It used to be a separate browser implementation that shipped inside the Chrome binary. Since Chrome 112 it is the same browser as the one on your desktop, which creates its windows and never shows them. The old implementation has lived on as a separate program, `chrome-headless-shell`, since Chrome 132.
+
+**A protocol to control it.** Something has to tell the browser what to do, and there are two families of protocol for that.
+
+The first is the [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/), or CDP. It is a JSON-based protocol that lets tools inspect, debug and profile Chrome and the other browsers built on the same engine. An engine is the part of a browser that turns HTML, CSS and the rest of a page into what is drawn on the screen, and the common ones are Blink, Gecko and WebKit. The messages travel over a WebSocket and are grouped into domains. `Page` loads and navigates, `DOM` reads and changes the document, `Network` watches the requests, `Runtime` runs JavaScript, `Input` sends mouse and keyboard events, and `Accessibility` returns the accessibility tree, which comes up below. A WebSocket is a connection that stays open and carries messages both ways, so the browser can send one without waiting to be asked. The DOM, short for Document Object Model, is the page as the browser holds it in memory, a tree of objects that a script can read and change.
+
+The second is [WebDriver](https://w3c.github.io/webdriver/), a protocol specified at the W3C that is neutral about platform and language. The W3C, the World Wide Web Consortium, is the body that publishes the standards of the web. In its classic form every command is one HTTP request that gets one HTTP response. In that strict exchange the browser can't report anything unless it is asked. A browser under its control sets a flag, `navigator.webdriver`, to true, and a page's own scripts can read that flag. [WebDriver BiDi](https://w3c.github.io/webdriver-bidi/) is the newer form. It adds a connection that works in both directions, so the browser can report events as they happen, and it is still a draft.
+
+**A library on top.** Nobody writes those messages by hand. [Playwright](https://playwright.dev/docs/browsers) drives Chromium, WebKit and Firefox through one API. Chromium is the open source browser that Chrome and Edge are built on, and WebKit is the engine under Safari. By default Playwright runs an open source Chromium build and not the Chrome installed on the machine, though it can also drive the branded Chrome and Edge. [Puppeteer](https://github.com/puppeteer/puppeteer) is a JavaScript library that controls Chrome or Firefox over CDP or WebDriver BiDi, and Selenium speaks WebDriver. The library adds the patience that a raw protocol lacks. Playwright's [locators](https://playwright.dev/docs/locators) are a good example. A locator describes an element, such as the button named Search, and it is looked up again each time it is used, so it still works after the page has redrawn itself.
+
+To see how little is underneath, here is the bottom layer with nothing on top of it. Start Chrome with a debugging port, and it picks a free port and prints an address:
+
+```bash
+chrome --headless=new --remote-debugging-port=0 --window-size=1280,900 --user-data-dir=/tmp/agent-profile about:blank
+# DevTools listening on ws://127.0.0.1:53577/devtools/browser/...
+```
+
+Then open a WebSocket to the page and send JSON. These are messages from a real session, with the two long ids cut short and a few requests left out. Lines marked `>>` were sent, and lines marked `<<` came back.
+
+```text
+>> {"id":1,"method":"Page.enable","params":{}}
+<< {"id":1,"result":{}}
+>> {"id":2,"method":"Page.navigate","params":{"url":"https://example.com"}}
+<< {"id":2,"result":{"frameId":"FB03...","loaderId":"A8E2...","isDownload":false}}
+<< {"method":"Page.loadEventFired","params":{"timestamp":1874833.407354}}
+>> {"id":3,"method":"Runtime.evaluate","params":{"expression":"document.title"}}
+<< {"id":3,"result":{"result":{"type":"string","value":"Example Domain"}}}
+>> {"id":8,"method":"Input.dispatchMouseEvent","params":{"type":"mousePressed","x":640,"y":738.28125,"button":"left","clickCount":1}}
+<< {"id":8,"result":{}}
+>> {"id":9,"method":"Input.dispatchMouseEvent","params":{"type":"mouseReleased","x":640,"y":738.28125,"button":"left","clickCount":1}}
+<< {"id":9,"result":{}}
+<< {"method":"Page.loadEventFired","params":{"timestamp":1874835.848341}}
+>> {"id":10,"method":"Runtime.evaluate","params":{"expression":"location.href"}}
+<< {"id":10,"result":{"result":{"type":"string","value":"https://www.iana.org/help/example-domains"}}}
+```
+
+In that session every request carries an id, and its answer carries the same id. The two messages with no id are events, things the browser reports without being asked, here a page that has finished loading. The click is a press and a release at a point, and the point came from asking the page where its link was. A tool that speaks CDP, however polished it is, is sending messages like these. A request that names a method and a reply that carries its id is also the pattern of the JSON-RPC messages in [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/).
+
+One more thing shows in that session. Nothing asked who was connecting. CDP gives access to [high-privilege capabilities](https://chromedevtools.github.io/devtools-protocol/) and takes for granted that whoever connects can be trusted. A tool that automates Chrome is meant to go through a supported product such as Puppeteer and not to connect to CDP directly. Attackers have [turned remote debugging](https://developer.chrome.com/blog/remote-debugging-port) into a way to take cookies out of people's browsers. Since Chrome 136 the debugging switches are ignored for your default profile, and they only work together with `--user-data-dir` pointing at some other directory. That is why the command above has one. The directory holds a browser profile, the cookies and logins included, so a separate one also keeps the agent's browser apart from your real one.
+
+<DeckFig name="ag-browser-stack" />
+
+## How a model sees a page
+
+A browser holds a page in several forms, and a tool has to pick which one the model gets. Here are four of them for one page, Wikipedia's article on sandboxes, in a window of 1280 by 900 pixels.
+
+| Form | Size | What it is |
+| --- | --- | --- |
+| HTML | 206,751 characters | the whole document, markup included |
+| Accessibility snapshot | 29,915 characters | 677 lines, among them 179 links and controls |
+| Visible text | 8,960 characters | the words and nothing else |
+| Screenshot | 273,878 bytes | a PNG of the part of the page that is in view |
+
+The HTML is the page as the browser holds it once its scripts have run, and it is larger than the 134,080 characters that the plain fetch of [chapter 10](/books/building-ai-agents-2027/web-access/) received.
+
+The second row is the one to know. Next to the document itself, a browser builds an [accessibility tree](https://developer.mozilla.org/en-US/docs/Glossary/Accessibility_tree). It exists so that assistive software, a screen reader for instance, can make sense of the page, and it often also says which actions an element allows, such as following a link or typing into a field. The browser builds it from the DOM. Each object in it has a role, which says what kind of thing it is, such as a button, a name to call it by, and where it applies a state, such as a checkbox that is ticked. Written out as text, the top of that Wikipedia page looks like this:
+
+```yaml
+- link "Jump to content":
+  - /url: "#bodyContent"
+- banner:
+  - navigation "Site":
+    - button "Main menu"
+  - link "Wikipedia The Free Encyclopedia":
+    - /url: /wiki/Main_Page
+    - img "Wikipedia"
+    - img "The Free Encyclopedia"
+  - search:
+    - searchbox "Search Wikipedia"
+    - button "Search"
+```
+
+That is Playwright's [ARIA snapshot](https://playwright.dev/docs/aria-snapshots). Each line is one element, with its role and the name a person would know it by. The styling and the scripts are gone, and what is left is what the page offers, which here is a link, a button and a search box.
+
+A text snapshot has three things going for it. It is small, a model that can't see images can read it, and it names its targets exactly. That is the design of [Playwright MCP](https://github.com/microsoft/playwright-mcp), which works from the accessibility tree and needs no vision model. [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/tool-reference.md) tells the model outright to take a snapshot in preference to a screenshot.
+
+A screenshot shows what the snapshot leaves out. Not every element of a page is exposed in the accessibility tree, and how the page looks is not in it at all. Playwright MCP keeps screenshots for that case. It has a vision capability that is off unless you ask for it, and with it the model can click at coordinates it reads off a picture, for elements the snapshot does not expose. The price is that the model has to be able to see, and that it points at a position where the snapshot would have given it a name.
+
+<DeckFig name="ag-page-forms" />
+
+## How a model acts on a page
+
+A model can say what it wants done in three ways, and they follow from what it was shown.
+
+**By reference.** The tool puts a short label on each element in the snapshot, and the model answers with a label. Three of the five tools in the table further down work this way. Here is the whole loop with [agent-browser](https://github.com/vercel-labs/agent-browser), a command line tool, on the example page from before, with two start-up notices left out:
+
+```console
+$ agent-browser open example.com
+✓ Example Domain
+  https://example.com/
+$ agent-browser snapshot -i
+- link "Learn more" [ref=e1]
+$ agent-browser click @e1
+✓ Done
+$ agent-browser get url
+https://www.iana.org/help/example-domains
+```
+
+The snapshot lists one link and calls it `e1`. The model asks for a click on `e1` and then looks at where it ended up. A reference is only good for the snapshot it came from. Once the page has navigated or changed, a new snapshot has to be taken before references are used again. So the rhythm of a browsing agent is look, act and look again.
+
+**By coordinates.** The model is shown a screenshot and answers with a point on it. That is the computer use of [chapter 12](/books/building-ai-agents-2027/computer-use/), and it works on anything that can be drawn.
+
+**By writing code.** The model writes a short program against the browser, and the tool runs it. [browser-use](https://github.com/browser-use/browser-use) works this way. The whole agent is a model, a Python session that stays open and CDP. Such a session is called a REPL, short for read, eval, print loop, which is another name for an interpreter that is used interactively. [Hermes Agent](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/browser.md) does the same with a tool called `browser_exec`. One call can then hold many steps, with a loop or a condition in it. The cost is that the model is now running code against your browser, and what browser-use does to keep secrets from the model is no sandbox, because the Python the model writes can still read them.
+
+## The tools you will meet
+
+| Tool | What it is | The model sees | The model acts with |
+| --- | --- | --- | --- |
+| [Playwright MCP](https://github.com/microsoft/playwright-mcp) | an MCP server from the Playwright project | an accessibility snapshot with a reference for each element | tools such as `browser_navigate`, `browser_click` and `browser_type` |
+| [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) | an MCP server and a CLI | a text snapshot with a `uid` for each element | `navigate_page`, `click` and `fill`, plus performance traces, network requests and console messages |
+| [agent-browser](https://github.com/vercel-labs/agent-browser) | a CLI written in Rust, with an MCP server as an option | a compact snapshot with references such as `@e1` | one shell command for each step |
+| [browser-use](https://github.com/browser-use/browser-use) | an open source browser agent | the output of the code it wrote | Python that it writes itself, over CDP |
+| [Stagehand](https://github.com/browserbase/stagehand) | an SDK from Browserbase | a trimmed accessibility tree | Playwright-style code mixed with `act`, `extract` and `observe`, which take plain language |
+
+Some of these are MCP servers and some are command line tools, and that difference matters more than it looks. An MCP server is a separate program that offers its tools to an agent over the protocol of [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/). An MCP server adds its tool definitions to every request, which is the cost [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/) described, and every snapshot it returns lands in the context. A CLI is used through the shell the agent already has, with a short instruction file, often called a skill, that teaches it the commands. Skills are the subject of [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/). Coding agents [increasingly favour](https://github.com/microsoft/playwright-mcp) a CLI with skills, because that route keeps large tool schemas and long accessibility trees out of the context, and Playwright has a separate [Playwright CLI](https://github.com/microsoft/playwright-cli) for them. MCP stays the better fit for long-running loops that gain from a browser that stays open and can be inspected.
+
+There is one measurement of this, and it comes from an interested party. Browser Use [ran](https://github.com/browser-use/browser-harness) one coding agent through 100 browsing tasks with four tools, its own among them. The mean scores came out between 56 and 61 out of 100, and no tool came out ahead on score. The input tokens did differ. The median task took 2.1 million with its own tool, 3.3 million with agent-browser, 4.4 million with Playwright MCP and 6.7 million with Chrome DevTools MCP. Its own tool and agent-browser ran as CLIs, and the other two ran as MCP servers.
+
+## Whose browser, and whose logins
+
+The hardest question in browser automation is not a technical one. It is which browser the agent gets, because a browser is where your signed-in life is. There are three answers.
+
+**A clean browser of its own.** The agent starts with no cookies and no logins. In Playwright this is a [browser context](https://playwright.dev/docs/browser-contexts), much like an incognito profile, quick to make and cut off from every other one. [OpenClaw](https://github.com/openclaw/openclaw/blob/main/docs/tools/browser.md) gives the agent a dedicated profile that is kept apart from your personal browser. Hermes Agent starts a headless Chromium of its own for each session.
+
+**A profile that remembers.** The agent signs in once and the logins stay. Playwright MCP runs with a persistent profile by default, and Playwright can save a signed-in state to a [file](https://playwright.dev/docs/auth) and load it again later.
+
+**Your own browser.** The agent works in the browser you use every day, signed in as you. Claude Code's [Chrome integration](https://code.claude.com/docs/en/chrome) does this through an extension. It shares your login state, works in a window you can watch, and stops to ask you when it meets a login page or a CAPTCHA. A CAPTCHA is the test from [chapter 10](/books/building-ai-agents-2027/web-access/) that tries to tell a person from a program. OpenClaw has a second profile, `user`, that attaches to your real Chrome session, and Hermes can work on a copy of your everyday profile if you switch that on.
+
+The third is the most useful and the most dangerous. An agent in your signed-in browser can do whatever you can do on every site you are signed in to, and the two identities of [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/) collapse into one. The site sees you. In my opinion an agent should start with the clean browser and move up only for a task that needs it.
+
+Passwords are their own problem, because anything typed through the model has been seen by the model. Two tools show a way round it. Hermes has a `browser_vault` tool that fills saved logins and one-time codes into the page while keeping them out of the conversation. Stagehand's example asks the model only where the email field is and then fills the field from ordinary code, so the model never sees the credentials.
+
+## Where the browser runs
+
+A browser is a heavy thing to run on a server. Take [Playwright in Docker](https://playwright.dev/docs/docker). Docker runs a program in a container, which [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) described as a group of processes that the kernel keeps apart from the rest of the machine. The image needs the browsers and their system dependencies. Chromium's own sandbox is switched off when the browser runs as root, so scraping calls for a separate user and a seccomp profile. Seccomp is the Linux filter on system calls from the same chapter. And unless the container is started with `--ipc=host`, Chromium may use up its memory and crash.
+
+That is why browsers are rented out. Browserbase and Cloudflare's Browser Run from [chapter 10](/books/building-ai-agents-2027/web-access/) are two such services, and [Steel](https://github.com/steel-dev/steel-browser) is an open source one. What they add on top of the browser is the bookkeeping. With Steel that means sessions that keep their cookies, a chain of proxies, a view of the session while it runs and a replay of it afterwards.
+
+## When the site offers tools itself
+
+Everything so far is an agent acting like a person, on pages built for people. [WebMCP](https://webmachinelearning.github.io/webmcp/) turns that round. It is a proposed JavaScript API that lets a page register tools of its own. Each one is a function with a description and a schema, the same shape as the tool definitions of [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/). An agent in the browser can then call, say, a tool that books a flight, and skip the clicking.
+
+It is early. The document is a draft report from the Web Machine Learning Community Group and is not a W3C standard, and Chrome offers it as an [early preview](https://developer.chrome.com/blog/webmcp-epp). The promise is that structured tools make an agent faster and more reliable than working the page's elements directly. Chrome DevTools MCP and Stagehand already have support for it. [Chapter 19](/books/building-ai-agents-2027/user-interfaces-beyond-chat/) comes back to WebMCP as one of the ways an agent meets an interface.
+
+## What goes wrong
+
+**The page talks back.** A browser makes the prompt injection of chapters [8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) and [10](/books/building-ai-agents-2027/web-access/) worse, because the agent now reads far more of the web and can act on what it reads. Prompt injection is text in what a model reads that it follows as an instruction, against what its user asked. Anthropic [tested](https://www.anthropic.com/news/claude-for-chrome) its Chrome extension with 123 cases that covered 29 attack scenarios. Without its safety measures the attacks worked 23.6% of the time, and with them 11.2%. One attack that worked, before the new defences were in place, was an email claiming that emails had to be deleted for security reasons. The agent deleted them without asking.
+
+Brave [showed](https://brave.com/blog/comet-prompt-injection/) the same weakness in Perplexity's Comet browser, where asking for a summary of a page was enough for part of that page to reach the model with nothing to mark it as untrusted. OpenAI [calls](https://openai.com/index/hardening-atlas-against-prompt-injection/) prompt injection a long-term security challenge that it expects to keep working on. The browser tool is not a line of defence either. Playwright MCP, for one, is [not a security boundary](https://github.com/microsoft/playwright-mcp).
+
+**It is not reliable yet.** On [WebArena](https://arxiv.org/abs/2307.13854), a set of long tasks of the kind people do on the web every day, the best agent in the 2023 paper finished 14.41% of them, against 78.24% for people. The numbers have climbed since, and they need reading with care. When [Online-Mind2Web](https://arxiv.org/abs/2504.01382) arrived, with 300 tasks on 136 websites, agents were being reported at close to 90% on an earlier benchmark. On its tasks even OpenAI's Operator reached only 61%. Operator is OpenAI's browsing agent, which runs in a remote browser that OpenAI provides.
+
+**The web still pushes back.** Every block from [chapter 10](/books/building-ai-agents-2027/web-access/) applies to a browser too. A Chromium started by Playwright reports `navigator.webdriver` as true and has `HeadlessChrome` in its user agent, so a site that wants to know can tell. The user agent is the header from that chapter in which a client names itself with every request. And a CAPTCHA stops an agent as surely as it stops a script. The honest way through is a person. Claude Code stops and asks, and OpenClaw has a hand-over that pauses the agent's input while you sign in or solve the challenge.
+
+In my opinion a browser should be the last tool an agent reaches for. If a fetch gets the page, use the fetch, and if the site has an API, use the API. A browser costs more tokens, more time and more risk than either. When the task does need one, give the agent a clean browser inside the sandbox of [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/), show it the page as text, and put an approval from [chapter 7](/books/building-ai-agents-2027/approvals/) in front of anything that buys, sends or deletes.

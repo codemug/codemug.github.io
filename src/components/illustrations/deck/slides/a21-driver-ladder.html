@@ -1,0 +1,111 @@
+<section class="slide" id="a21-driver-ladder" data-steps="4">
+  <p class="kicker reveal">the driver</p>
+  <p class="statement reveal">Where a driver sits, and the four rungs it climbs.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a21-driver-ladder-t a21-driver-ladder-d">
+      <title id="a21-driver-ladder-t">A driver between the agent harness and the operating system, and the four ways it tries to act, from the gentlest to the most disruptive</title>
+      <desc id="a21-driver-ladder-d">On the left five boxes are stacked from top to bottom, the model, the agent harness, the driver, the operating system and the apps. The driver is joined to a ladder on the right that has four rungs, numbered from the bottom. Rung one, element, acts on a named element in the background. Rung two, pixel, clicks at a point, still in the background. Rung three, page, acts on a browser tab over CDP. Rung four, foreground, raises the window, acts and puts the old app back. A driver sits between the agent harness and the operating system. It first acts on a named element, which it can check afterwards. If that is not enough it clicks at a point without raising the window. A browser tab is handled through the page itself. Only as a last resort does it bring the window to the front.</desc>
+      <defs>
+        <marker id="a21-driver-ladder-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+      </defs>
+
+      <!-- the chain on the left -->
+      <line class="cn plain" x1="150" y1="90" x2="150" y2="110"/>
+      <line class="cn plain" x1="150" y1="160" x2="150" y2="180"/>
+      <line class="cn plain" x1="150" y1="230" x2="150" y2="250"/>
+      <line class="cn plain" x1="150" y1="300" x2="150" y2="320"/>
+      <g class="stn">
+        <rect class="st" x="40" y="40" width="220" height="50" rx="12"/>
+        <text class="t22 ttl" x="150" y="73" text-anchor="middle">model</text>
+      </g>
+      <g class="stn">
+        <rect class="st" x="40" y="110" width="220" height="50" rx="12"/>
+        <text class="t22 ttl" x="150" y="143" text-anchor="middle">agent harness</text>
+      </g>
+      <g id="a21-driver-ladder-drv" class="stn">
+        <rect class="st" x="40" y="180" width="220" height="50" rx="12"/>
+        <text class="t22 ttl" x="150" y="213" text-anchor="middle">driver</text>
+      </g>
+      <g class="stn">
+        <rect class="st" x="40" y="250" width="220" height="50" rx="12"/>
+        <text class="t22 ttl" x="150" y="283" text-anchor="middle">the OS</text>
+      </g>
+      <g class="stn">
+        <rect class="st" x="40" y="320" width="220" height="50" rx="12"/>
+        <text class="t22 ttl" x="150" y="353" text-anchor="middle">apps</text>
+      </g>
+
+      <!-- the ladder on the right, rung 1 at the bottom -->
+      <line class="cn plain" x1="262" y1="205" x2="318" y2="205"/>
+      <rect class="cd" x="320" y="24" width="780" height="356" rx="14"/>
+      <text class="t20 dim" x="340" y="54">the action ladder, tried from the bottom up</text>
+      <g id="a21-driver-ladder-g4" class="chip">
+        <rect x="340" y="70" width="740" height="60" rx="10"/>
+        <text class="t22 ttl" x="360" y="108">4 foreground</text>
+        <text class="t20 note" x="550" y="107">raise the window, act, then put it back</text>
+      </g>
+      <g id="a21-driver-ladder-g3" class="chip">
+        <rect x="340" y="144" width="740" height="60" rx="10"/>
+        <text class="t22 ttl" x="360" y="182">3 page</text>
+        <text class="t20 note" x="550" y="181">a browser tab is driven through its page</text>
+      </g>
+      <g id="a21-driver-ladder-g2" class="chip">
+        <rect x="340" y="218" width="740" height="60" rx="10"/>
+        <text class="t22 ttl" x="360" y="256">2 pixel</text>
+        <text class="t20 note" x="550" y="255">click at a point, still in the background</text>
+      </g>
+      <g id="a21-driver-ladder-g1" class="chip">
+        <rect x="340" y="292" width="740" height="60" rx="10"/>
+        <text class="t22 ttl" x="360" y="330">1 element</text>
+        <text class="t20 note" x="550" y="329">act on a named element, in the background</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">a driver sits between the agent harness and the operating system</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">it first acts on a named element, which it can check afterwards</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">if that is not enough, it clicks at a point without raising the window</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">a browser tab is handled through the page itself</text>
+      <text class="cap" x="560" y="452" data-from="4">only as a last resort does it bring the window to the front</text>
+    </svg>
+  </div>
+
+  <style>
+    #a21-driver-ladder svg.diagram{width:100%;height:100%;max-width:none;}
+    #a21-driver-ladder text{font-family:var(--font-mono);}
+    #a21-driver-ladder .t20{font-size:20px;}
+    #a21-driver-ladder .t22{font-size:22px;font-weight:600;}
+    #a21-driver-ladder .dim{fill:var(--color-text-dim);}
+    #a21-driver-ladder .note{fill:var(--color-text-dim);}
+    #a21-driver-ladder .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a21-driver-ladder .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a21-driver-ladder .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a21-driver-ladder .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a21-driver-ladder .stn.now .ttl{fill:var(--color-accent);}
+    #a21-driver-ladder .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a21-driver-ladder-mn);}
+    #a21-driver-ladder .cn.plain{marker-end:none;}
+    #a21-driver-ladder .chip rect{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a21-driver-ladder .chip.now rect{stroke:var(--color-accent);stroke-width:3;fill:color-mix(in oklab,var(--color-accent) 12%,var(--color-surface-deep));}
+    #a21-driver-ladder .chip.now .ttl{fill:var(--color-accent);}
+    #a21-driver-ladder .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a21-driver-ladder [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a21-driver-ladder [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a21-driver-ladder';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var RUNGS = ['g1', 'g2', 'g3', 'g4'];
+      // state 0 lights the driver, states 1 to 4 light one rung each
+      function paint(n) {
+        $('drv').classList.toggle('now', n === 0);
+        RUNGS.forEach(function (name, i) { $(name).classList.toggle('now', n === i + 1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

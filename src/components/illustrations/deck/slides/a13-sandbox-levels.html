@@ -1,0 +1,109 @@
+<section class="slide" id="a13-sandbox-levels" data-steps="4">
+  <p class="kicker reveal">four boundaries</p>
+  <p class="statement reveal">What stands between the agent's code and your machine.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a13-sandbox-levels-t a13-sandbox-levels-d">
+      <title id="a13-sandbox-levels-t">Four sandbox technologies compared by what sits between the agent's code and the host kernel</title>
+      <desc id="a13-sandbox-levels-d">Four stacks stand side by side on one wide band labelled host kernel and hardware. In the first, a microVM, the agent's code sits on a guest kernel, which sits on a hypervisor, so the code has its own kernel. Firecracker is the example. In the second, a container, the agent's code sits on a layer of namespaces or gVisor directly above the shared host kernel. In the third, OS-level sandboxing, the agent's code sits straight on the host kernel with a dashed outline of rules from the operating system around it. Seatbelt and bubblewrap are the examples. In the fourth, an in-process sandbox, the agent's code sits inside an interpreter that sits inside your own application, in the same process. Monty is the example.</desc>
+
+      <!-- the shared floor -->
+      <rect class="floor" x="20" y="250" width="1080" height="56" rx="12"/>
+      <text class="t20 soft" x="560" y="285" text-anchor="middle">host kernel and hardware</text>
+
+      <!-- 1 microVM -->
+      <g id="a13-sandbox-levels-c1" class="col">
+        <text class="t20 ttl" x="145" y="44" text-anchor="middle">1 microVM</text>
+        <rect class="code" x="30" y="82" width="230" height="48" rx="10"/>
+        <text class="t20 codet" x="145" y="113" text-anchor="middle">agent's code</text>
+        <rect class="lay" x="30" y="138" width="230" height="48" rx="10"/>
+        <text class="t20 layt" x="145" y="169" text-anchor="middle">guest kernel</text>
+        <rect class="lay" x="30" y="194" width="230" height="48" rx="10"/>
+        <text class="t20 layt" x="145" y="225" text-anchor="middle">hypervisor</text>
+        <text class="t20 note" x="145" y="340" text-anchor="middle">its own kernel</text>
+        <text class="t20 dim" x="145" y="370" text-anchor="middle">Firecracker</text>
+      </g>
+
+      <!-- 2 container -->
+      <g id="a13-sandbox-levels-c2" class="col">
+        <text class="t20 ttl" x="415" y="44" text-anchor="middle">2 container</text>
+        <rect class="code" x="300" y="138" width="230" height="48" rx="10"/>
+        <text class="t20 codet" x="415" y="169" text-anchor="middle">agent's code</text>
+        <rect class="lay" x="300" y="194" width="230" height="48" rx="10"/>
+        <text class="t20 layt" x="415" y="225" text-anchor="middle">namespaces, gVisor</text>
+        <text class="t20 note" x="415" y="340" text-anchor="middle">shared kernel</text>
+        <text class="t20 dim" x="415" y="370" text-anchor="middle">runc, gVisor</text>
+      </g>
+
+      <!-- 3 OS-level -->
+      <g id="a13-sandbox-levels-c3" class="col">
+        <text class="t20 ttl" x="685" y="44" text-anchor="middle">3 OS-level</text>
+        <text class="t20 layt" x="685" y="170" text-anchor="middle">rules from the OS</text>
+        <rect class="rule" x="562" y="184" width="246" height="64" rx="14"/>
+        <rect class="code" x="570" y="194" width="230" height="48" rx="10"/>
+        <text class="t20 codet" x="685" y="225" text-anchor="middle">agent's code</text>
+        <text class="t20 note" x="685" y="340" text-anchor="middle">same kernel</text>
+        <text class="t20 dim" x="685" y="370" text-anchor="middle">Seatbelt, bubblewrap</text>
+      </g>
+
+      <!-- 4 in-process -->
+      <g id="a13-sandbox-levels-c4" class="col">
+        <text class="t20 ttl" x="955" y="44" text-anchor="middle">4 in-process</text>
+        <rect class="lay" x="840" y="82" width="230" height="160" rx="10"/>
+        <text class="t20 layt" x="955" y="112" text-anchor="middle">your app</text>
+        <rect class="lay" x="854" y="126" width="202" height="106" rx="10"/>
+        <text class="t20 layt" x="955" y="156" text-anchor="middle">interpreter</text>
+        <rect class="code" x="866" y="172" width="178" height="48" rx="10"/>
+        <text class="t20 codet" x="955" y="203" text-anchor="middle">agent's code</text>
+        <text class="t20 note" x="955" y="340" text-anchor="middle">same process</text>
+        <text class="t20 dim" x="955" y="370" text-anchor="middle">Monty</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">four ways to put a boundary between the agent's code and your machine</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">a microVM has its own kernel, so a break-out has to cross virtual hardware</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">a container shares the host kernel, and gVisor puts a user-space kernel in between</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">OS-level rules leave the process on your kernel and limit what it may open and call</text>
+      <text class="cap" x="560" y="452" data-from="4">a language sandbox runs the code in your own process, inside a closed interpreter</text>
+    </svg>
+  </div>
+
+  <style>
+    #a13-sandbox-levels svg.diagram{width:100%;height:100%;max-width:none;}
+    #a13-sandbox-levels text{font-family:var(--font-mono);}
+    #a13-sandbox-levels .t20{font-size:20px;}
+    #a13-sandbox-levels .dim{fill:var(--color-text-dim);}
+    #a13-sandbox-levels .soft{fill:var(--color-text-soft);}
+    #a13-sandbox-levels .floor{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2.5;}
+    #a13-sandbox-levels .col .ttl{fill:var(--color-text-soft);font-weight:600;transition:fill .5s;}
+    #a13-sandbox-levels .col .note{fill:var(--color-text-soft);transition:fill .5s;}
+    #a13-sandbox-levels .col .lay{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a13-sandbox-levels .col .layt{fill:var(--color-text-soft);transition:fill .5s;}
+    #a13-sandbox-levels .col .code{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a13-sandbox-levels .col .codet{fill:var(--color-text-soft);transition:fill .5s;}
+    #a13-sandbox-levels .col .rule{fill:none;stroke:var(--color-border-strong);stroke-width:2.5;stroke-dasharray:9 7;transition:stroke .5s;}
+    #a13-sandbox-levels .col.now .ttl,#a13-sandbox-levels .col.now .note{fill:var(--color-accent);}
+    #a13-sandbox-levels .col.now .lay{stroke:var(--color-accent);fill:color-mix(in oklab,var(--color-accent) 9%,var(--color-surface-deep));}
+    #a13-sandbox-levels .col.now .layt{fill:var(--color-accent);}
+    #a13-sandbox-levels .col.now .rule{stroke:var(--color-accent);stroke-width:3.5;}
+    #a13-sandbox-levels .col.now .code{stroke:var(--color-text);}
+    #a13-sandbox-levels .col.now .codet{fill:var(--color-text);}
+    #a13-sandbox-levels .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a13-sandbox-levels [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a13-sandbox-levels [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a13-sandbox-levels';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      function paint(n) {
+        ['c1', 'c2', 'c3', 'c4'].forEach(function (c, i) { $(c).classList.toggle('now', n === i + 1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

@@ -1,0 +1,81 @@
+<section class="slide" id="a46-integration-shape" data-steps="4">
+  <p class="kicker reveal">integrations</p>
+  <p class="statement reveal">Every system asks the same five things.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a46-integration-shape-t a46-integration-shape-d">
+      <title id="a46-integration-shape-t">The five questions that every integration answers</title>
+      <desc id="a46-integration-shape-d">Five rows from top to bottom, each with Slack's answer on the right. One, register an app, a bot or an integration. Two, hold tokens and secrets. Three, hear events through a socket, a webhook or polling. Four, be allowed, with a permission for each event. Five, act through an API call that has its own permission.</desc>
+
+      <g id="a46-integration-shape-k1" class="stn">
+        <rect class="st" x="40" y="20" width="1040" height="66" rx="16"/>
+        <text class="t22 ttl" x="62" y="61">1 register</text>
+        <text class="t20 acc" x="300" y="61">an app, a bot or an integration</text>
+        <text class="t20 dim" x="1058" y="61" text-anchor="end">a Slack app, a GitHub App</text>
+      </g>
+      <g id="a46-integration-shape-k2" class="stn">
+        <rect class="st" x="40" y="100" width="1040" height="66" rx="16"/>
+        <text class="t22 ttl" x="62" y="141">2 hold</text>
+        <text class="t20 acc" x="300" y="141">tokens and secrets</text>
+        <text class="t20 dim" x="1058" y="141" text-anchor="end">xoxb-, xapp-, a signing secret</text>
+      </g>
+      <g id="a46-integration-shape-k3" class="stn">
+        <rect class="st" x="40" y="180" width="1040" height="66" rx="16"/>
+        <text class="t22 ttl" x="62" y="221">3 hear</text>
+        <text class="t20 acc" x="300" y="221">a socket, a webhook or polling</text>
+        <text class="t20 dim" x="1058" y="221" text-anchor="end">app_mention</text>
+      </g>
+      <g id="a46-integration-shape-k4" class="stn">
+        <rect class="st" x="40" y="260" width="1040" height="66" rx="16"/>
+        <text class="t22 ttl" x="62" y="301">4 be allowed</text>
+        <text class="t20 acc" x="300" y="301">a permission for each event</text>
+        <text class="t20 dim" x="1058" y="301" text-anchor="end">app_mentions:read</text>
+      </g>
+      <g id="a46-integration-shape-k5" class="stn">
+        <rect class="st" x="40" y="340" width="1040" height="66" rx="16"/>
+        <text class="t22 ttl" x="62" y="381">5 act</text>
+        <text class="t20 acc" x="300" y="381">an API call and its permission</text>
+        <text class="t20 dim" x="1058" y="381" text-anchor="end">chat.postMessage, chat:write</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="462" data-from="0" data-until="1">nothing connects as itself, the system wants a named app first</text>
+      <text class="cap" x="560" y="462" data-from="1" data-until="2">the registration gives the code its tokens</text>
+      <text class="cap" x="560" y="462" data-from="2" data-until="3">the system tells the app that something happened</text>
+      <text class="cap" x="560" y="462" data-from="3" data-until="4">an event arrives only if the app holds the permission for it</text>
+      <text class="cap" x="560" y="462" data-from="4">the agent answers through the system's API</text>
+    </svg>
+  </div>
+
+  <style>
+    #a46-integration-shape svg.diagram{width:100%;height:100%;max-width:none;}
+    #a46-integration-shape text{font-family:var(--font-mono);}
+    #a46-integration-shape .t20{font-size:20px;}
+    #a46-integration-shape .t22{font-size:22px;font-weight:600;}
+    #a46-integration-shape .dim{fill:var(--color-text-dim);}
+    #a46-integration-shape .acc{fill:var(--color-text-soft);transition:fill .5s;}
+    #a46-integration-shape .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a46-integration-shape .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a46-integration-shape .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a46-integration-shape .stn.now .ttl{fill:var(--color-accent);}
+    #a46-integration-shape .stn.now .acc{fill:var(--color-accent);}
+    #a46-integration-shape .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a46-integration-shape [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a46-integration-shape [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a46-integration-shape';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var PARTS = ['k1', 'k2', 'k3', 'k4', 'k5'];
+      function paint(n) {
+        PARTS.forEach(function (name, index) { $(name).classList.toggle('now', index === n); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

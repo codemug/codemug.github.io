@@ -1,0 +1,232 @@
+---
+title: "More tools than fit in a prompt"
+description: "Two ways to give an agent hundreds of tools, loading them on demand or hiding them behind a few meta tools."
+draft: false
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+A long tool list costs tokens on every call, and past a point it blurs the model's choice between the tools that matter. The fix is to keep most definitions out of the prompt until the model needs them. The model learns that tools exist, and the full definition of a tool enters the prompt only when the task at hand calls for it.
+
+In the [Model Context Protocol](https://modelcontextprotocol.io/docs/develop/clients/client-best-practices) (MCP), the protocol most agents use to plug in tools, this is called progressive discovery, and [Anthropic](https://www.anthropic.com/engineering/code-execution-with-mcp) calls it progressive disclosure. Both names mean that the model first learns only that tools exist, and gets the full definition of one when the task needs it. The MCP project [suggests that clients switch to this](https://modelcontextprotocol.io/docs/develop/clients/client-best-practices) once definitions take a set share of the context window, such as 1% to 5%. There are two ways to build it.
+
+## Where the tools come from
+
+Many of an agent's tools are not written into the agent. They come from outside servers, and MCP is the shared way to connect them. Without it, every agent needs its own code for every service. With it, a service is wrapped once and any agent that speaks MCP can use it. [Anthropic published](https://www.anthropic.com/news/model-context-protocol) the protocol as an open standard in November 2024, and it now sits with the Linux Foundation's [Agentic AI Foundation](https://blog.modelcontextprotocol.io/posts/2025-12-09-mcp-joins-agentic-ai-foundation/).
+
+There are [three parties](https://modelcontextprotocol.io/docs/learn/architecture). The host is the AI application, such as an editor or a coding agent. A server is a program that offers tools, and it can offer data to read and ready-made prompts too. Inside the host, a separate client object talks to each server.
+
+The way messages travel is called the transport. A server can run on your own machine, where the host [starts it as a child process](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) and the two talk over its standard input and output. This is the stdio transport. Or the server runs elsewhere and takes web requests, which is the Streamable HTTP transport, often behind a login that [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/) covers.
+
+The messages are JSON-RPC, a plain format in which a request names a method and carries its parameters. `tools/list` asks a server what its tools are called, what they do and which arguments they take, written as a [JSON Schema](/books/building-ai-agents-2027/how-a-model-knows-its-tools/). `tools/call` runs one. A call for the weather looks like this, in MCP's own shape and trimmed:
+
+```json
+{"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+ "params": {"name": "get_weather", "arguments": {"city": "Lahore"}}}
+```
+
+The reply carries the same `id` and a list of `content` blocks, here one of text. The model sees none of this. The host puts the listed tools into the model's request in the provider's own shape, then turns the model's tool call into `tools/call`.
+
+Since the [2026-07-28 revision](https://modelcontextprotocol.io/specification/2026-07-28/changelog) the protocol is stateless, so each request says which version it speaks and what the client can do, in a `_meta` field (left out above). Older servers expect an `initialize` handshake first.
+
+Connect a host to a few servers and the tool list soon runs into the limits of [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/).
+
+## Approach 1: load tools on demand, then call them directly
+
+Look again at the requests in [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/). The tool list is a field in the request, and with the classic endpoints (OpenAI's [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) and, by default, Anthropic's [Messages API](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)) the server keeps nothing between calls. The agent sends the whole conversation and the whole tool list every time. So the tool list is not fixed for the life of a conversation. It is whatever the agent sends on this call, and the agent is free to send a different one on the next.
+
+The most popular way to use that freedom is to split the tools into named sets. The system prompt describes each set in a line, and the only tool registered at the start is one that loads a set. Here is the first call, written for the vLLM server from [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/):
+
+```jsonc
+{
+  "model": "Qwen/Qwen3.8-27B",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Load more tools with load_toolset. Sets: weather (current conditions and forecasts), calendar (events and invites), github (issues and pull requests)."
+    },
+    { "role": "user", "content": "What is the weather in Lahore?" }
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "load_toolset",
+        "description": "Load every tool in one named set so you can call them.",
+        "parameters": {
+          "type": "object",
+          "properties": { "name": { "type": "string" } },
+          "required": ["name"]
+        }
+      }
+    }
+  ]
+}
+```
+
+The model can't answer yet, but it can see that a weather set exists, so it asks for `load_toolset` with the name `weather`. The agent doesn't run anything downstream for this one. It looks the set up in its own catalogue and sends the next call with a longer tool list:
+
+```jsonc
+{
+  "model": "Qwen/Qwen3.8-27B",
+  "messages": [
+    // ...the system and user messages from the first call
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "call_1",
+          "type": "function",
+          "function": { "name": "load_toolset", "arguments": "{\"name\": \"weather\"}" }
+        }
+      ]
+    },
+    { "role": "tool", "tool_call_id": "call_1", "content": "Loaded 2 tools: get_weather, get_forecast" }
+  ],
+  "tools": [
+    // ...load_toolset, as before
+    {
+      "type": "function",
+      "function": {
+        "name": "get_weather",
+        "description": "Get the current weather for a city",
+        "parameters": {
+          "type": "object",
+          "properties": { "city": { "type": "string" } },
+          "required": ["city"]
+        }
+      }
+    }
+    // ...get_forecast
+  ]
+}
+```
+
+Now `get_weather` is a normal tool, and the model calls it by name exactly as it did in [chapter 1](/books/building-ai-agents-2027/the-agent-loop/). (These two requests are my own illustration of the pattern, in the Chat Completions shape. The set names and the `load_toolset` tool are made up.)
+
+<DeckFig name="ag-load-on-demand" />
+
+You can find this pattern in the tools you may already use:
+
+- [VS Code's Copilot agent mode](https://code.visualstudio.com/docs/agents/run/tools) groups tools into what it calls virtual tools once there are too many. Each group shows up as one tool whose name starts with `activate_`, and the groups [work like directories](https://github.blog/ai-and-ml/github-copilot/how-were-making-github-copilot-smarter-with-fewer-tools/) of related tools that the agent opens when it needs them. VS Code is a code editor, and Copilot is the AI assistant from GitHub that runs inside it.
+- [Goose](https://github.com/aaif-goose/goose/blob/main/documentation/docs/mcp/extension-manager-mcp.md) has an Extension Manager with two tools. `search_available_extensions` lists what exists, and `manage_extensions` turns one extension on or off in the middle of a session. Goose is an agent for coding and other work, used as a desktop app or in a terminal, and its extensions are its sets of tools.
+- The GitHub MCP server shipped the same idea as dynamic toolsets, with `list_available_toolsets`, `get_toolset_tools` and `enable_toolset`, and then [removed it](https://github.com/github/github-mcp-server/pull/2512) in v1.1.0 in May 2026. That server lets an agent read code and work with issues and pull requests.
+
+The model vendors have also built the pattern into their APIs, so the agent doesn't have to manage the list itself. In OpenAI's Responses API a set is called a namespace, and a [tool search](https://developers.openai.com/api/docs/guides/tools-tool-search) tool loads its members. The model sees only the name and description of the namespace until then:
+
+```jsonc
+{
+  "tools": [
+    {
+      "type": "namespace",
+      "name": "crm",
+      "description": "CRM tools for customer lookup and order management.",
+      "tools": [
+        {
+          "type": "function",
+          "name": "list_open_orders",
+          "description": "List open orders for a customer ID.",
+          "defer_loading": true,
+          "parameters": {
+            "type": "object",
+            "properties": { "customer_id": { "type": "string" } },
+            "required": ["customer_id"],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    { "type": "tool_search" }
+  ]
+}
+```
+
+Anthropic's [tool search tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) works per tool instead of per set. You put `defer_loading: true` on the long tail of definitions, the model searches when it needs something, and the API loads the matching definitions so the model can call them by their own names. [Claude Code](https://code.claude.com/docs/en/mcp) is built on this. It defers MCP tool definitions by default, and its `ToolSearch` tool loads the few that match a search. Claude Code is Anthropic's coding agent, which reads a codebase, edits files and runs commands.
+
+### How tool search works
+
+With tool search the provider does the searching and loading. The agent still sends every tool's full definition, and the deferred ones [stay out of what the model reads](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) until a search turns them up. Found tools are added to the conversation, and the model calls each one by its own name, so nothing about the call itself changes.
+
+In Anthropic's version the searching happens on Anthropic's servers. The model writes either a pattern or a query in plain words, ranked by BM25, a keyword-matching method that [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/) explains. The search looks at tool names, descriptions and argument names. It returns up to five tools unless the model asks for more, and one request can hold 10,000 deferred tools. One tool has to stay loaded, and that is usually the search tool.
+
+OpenAI [offers two modes](https://developers.openai.com/api/docs/guides/tools-tool-search). In one, its servers search the tools declared in the request. In the other, the program does the looking up and sends back what it found. When a single function is deferred, its name and description are visible from the start, so what is held back is mostly the parameter schema. OpenAI supports tool search from GPT-5.4 on.
+
+Both add what they load after everything already in the context. The earlier text stays the same, so the [prompt cache](/books/building-ai-agents-2027/prompts-and-templating/) keeps working. The weak point is the search itself, because a tool with a vague name and description can be missed.
+
+## Approach 2: meta tools only
+
+The second approach never changes the tool list at all. The model only ever sees a few fixed tools whose job is to reach the others. They are called meta tools:
+
+- `find_tool` searches the catalogue of all tools, by keywords or by meaning, and returns the best matches. A search by meaning can match a tool that shares no words with the query, and [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/) covers it.
+- `get_tool` returns the description and the argument schema of one tool.
+- `call_tool` runs any tool by name with the arguments given, and returns its result.
+
+The real tools are never registered with the model, so their definitions cost nothing until one is looked up. The request carries the same three definitions on every call, however many tools sit behind them:
+
+```jsonc
+{
+  "model": "Qwen/Qwen3.8-27B",
+  "messages": [{ "role": "user", "content": "What is the weather in Lahore?" }],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "find_tool",
+        "description": "Search the tool catalogue. Returns the names and one-line descriptions of the best matches.",
+        "parameters": {
+          "type": "object",
+          "properties": { "query": { "type": "string" } },
+          "required": ["query"]
+        }
+      }
+    },
+    // ...get_tool, which takes a tool name
+    {
+      "type": "function",
+      "function": {
+        "name": "call_tool",
+        "description": "Run any tool from the catalogue by name.",
+        "parameters": {
+          "type": "object",
+          "properties": { "name": { "type": "string" }, "arguments": { "type": "object" } },
+          "required": ["name", "arguments"]
+        }
+      }
+    }
+  ]
+}
+```
+
+The loop then takes three tool calls to do what one did before. This is the shape of the exchange, with made-up data:
+
+```text
+model asks      find_tool({"query": "current weather for a city"})
+agent returns   [{"name": "get_weather", "description": "Get the current weather for a city"}]
+
+model asks      get_tool({"name": "get_weather"})
+agent returns   {"name": "get_weather", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}
+
+model asks      call_tool({"name": "get_weather", "arguments": {"city": "Lahore"}})
+agent returns   {"temp_c": 18, "condition": "haze"}
+```
+
+<DeckFig name="ag-meta-tools" />
+
+[Hermes Agent](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/tool-search.md) has exactly this three-tool shape. When its Tool Search feature is active, MCP and plugin tools are replaced in the model's tool list by three bridge tools, `tool_search`, `tool_describe` and `tool_call`. A plugin is an add-on that brings extra tools, and [chapter 18](/books/building-ai-agents-2027/the-agent-as-the-interface/) covers them. ToolHive's [MCP Optimizer](https://docs.stacklok.com/toolhive/guides-vmcp/optimizer) does it with two, `find_tool` and `call_tool`, from a gateway that sits in front of the real tool servers. I use the same pattern in [Primer](https://primerhq.github.io/docs/toolsets/toolsets-system/), where `search__search_tools` searches the catalogue and `system__call_tool` calls whatever it finds.
+
+ToolHive is an open-source platform for running and managing MCP servers. A gateway is one server that stands between the agent and many tool servers. The agent connects to it once, and it passes each call on to the right server behind it, which also makes it a natural place to shorten the list the agent sees.
+
+There is also a variant where the model writes code instead of naming a tool. [Cloudflare's MCP server](https://github.com/cloudflare/mcp) covers the whole Cloudflare API this way. Its two main tools, `search` and `execute`, each take a piece of JavaScript. This is often called code mode. The model writes a short program that finds tools or calls them, and the program runs in a sandbox, a walled-off place to run code. Only what it prints or returns goes back to the model. It suits very large APIs, but it [needs a safe place to run that code](https://www.anthropic.com/engineering/code-execution-with-mcp), which [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/) covers.
+
+## Which one to pick
+
+Approach 1 keeps tool calls normal. The model calls `get_weather` with its real arguments, so the inference API can check them against the tool's schema. In approach 2 the API only ever sees `call_tool` with an object inside. All the provider ever gets to see is a plain `tool_call.arguments` object, so the agent has to [validate the arguments itself](https://github.com/NousResearch/hermes-agent/blob/main/apps/docs/content/en/user-guide/features/tool-search.md) before it runs anything.
+
+Approach 2 pays that back in a different place. Providers cache the start of a prompt that they have seen before, and the tool list sits at the start. A list that never changes keeps that cache warm, while a list that grows partway through a conversation can throw it away. The tool search that the APIs have built in does not have this problem, because it adds the definitions it finds after everything else in the context and leaves the cached start alone. An agent that manages the list itself has [two options](https://modelcontextprotocol.io/docs/develop/clients/client-best-practices). Either place the definitions you discover later after the cache breakpoint, or keep one fixed `call_tool({name, args})` meta tool and send every call through it, so that the list of tools stays the same. A cache breakpoint is a [mark in the request](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) that ends the part to be cached.
+
+Both approaches cost extra round trips, because a search or a load happens before the real call. The numbers that have been published say it is worth it on tokens. [Anthropic](https://www.anthropic.com/engineering/advanced-tool-use) reports that its tool search tool cuts token use by 85%, and that accuracy rose too, from 49% to 74% on Opus 4, and on Opus 4.5 from 79.5% up to 88.1%. The cost shows up in time. [Speakeasy](https://www.speakeasy.com/blog/how-we-reduced-token-usage-by-100x-dynamic-toolsets-v2), whose dynamic toolsets used three meta tools (`search_tools`, `describe_tools` and `execute_tool`), measured about 50% more execution time than with a static tool list. [Speakeasy](https://www.speakeasy.com/) is a company that sells a gateway which sits in front of MCP servers.
+
+A small agent needs neither. GitHub's assistant also runs in a terminal, as Copilot CLI. [Copilot CLI](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/tool-search) draws the line at about 30 tools, and below that the savings are not worth the trouble. Past that, loading on demand is the gentler step because the model still makes ordinary tool calls, and meta tools suit a catalogue that is too big or changes too often to load in sets.

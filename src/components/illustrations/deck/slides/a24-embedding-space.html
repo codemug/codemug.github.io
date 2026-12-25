@@ -1,0 +1,88 @@
+<section class="slide" id="a24-embedding-space" data-steps="3">
+  <p class="kicker reveal">semantic search</p>
+  <p class="statement reveal">A text becomes a direction.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a24-embedding-space-t a24-embedding-space-d">
+      <title id="a24-embedding-space-t">A question and three sections of documents drawn as vectors, with the cosine similarity of each section to the question</title>
+      <desc id="a24-embedding-space-d">Four arrows start from one point. The arrow for the question, how long do we keep old copies of the data, points up and to the right. The arrow for the section restore-backup, Limits, is closest to it, with a similarity of 0.756. The arrow for the section access-requests, Expiry, is further away at 0.636. The arrow for the section glossary, Canary, is furthest at 0.424 and falls below a threshold of 0.5. An embedding model turns the question into a vector. Every section of every document was turned into a vector beforehand. The smaller the angle between two vectors, the closer their meanings. The nearest sections are returned, and the ones under the threshold are left out.</desc>
+      <defs>
+        <marker id="a24-embedding-space-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+        <marker id="a24-embedding-space-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-muted)"/></marker>
+      </defs>
+
+      <!-- the origin sits at (200, 400). The angles are the real ones, 40.9, 50.5 and 64.9 degrees from the question -->
+      <circle class="dot" cx="200" cy="400" r="6"/>
+
+      <!-- the question, at 62 degrees above the horizontal -->
+      <line class="vec q" x1="200" y1="400" x2="350" y2="118"/>
+      <text class="t20 acc" x="366" y="112">the question</text>
+      <text class="t20 dim" x="366" y="140">how long do we keep old copies of the data?</text>
+
+      <!-- restore-backup > Limits, 40.9 degrees away, at 21.1 degrees -->
+      <g id="a24-embedding-space-v1" class="doc" data-from="1">
+        <line class="vec" x1="200" y1="400" x2="498" y2="285"/>
+        <text class="t20 lbl" x="514" y="286">restore-backup &gt; Limits</text>
+        <text class="t22 num" x="850" y="286" data-from="2">0.756</text>
+      </g>
+      <!-- access-requests > Expiry, 50.5 degrees away, at 11.5 degrees -->
+      <g id="a24-embedding-space-v2" class="doc" data-from="1">
+        <line class="vec" x1="200" y1="400" x2="514" y2="336"/>
+        <text class="t20 lbl" x="530" y="340">access-requests &gt; Expiry</text>
+        <text class="t22 num" x="850" y="340" data-from="2">0.636</text>
+      </g>
+      <!-- glossary > Canary, 64.9 degrees away, at -2.9 degrees -->
+      <g id="a24-embedding-space-v3" class="doc" data-from="1">
+        <line class="vec" x1="200" y1="400" x2="520" y2="416"/>
+        <text class="t20 lbl" x="536" y="420">glossary &gt; Canary</text>
+        <text class="t22 num" x="850" y="420" data-from="2">0.424</text>
+      </g>
+
+      <!-- the threshold -->
+      <line class="thr" x1="500" y1="378" x2="1080" y2="378" data-from="3"/>
+      <text class="t20 dim" x="1090" y="370" text-anchor="end" data-from="3">threshold 0.5</text>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="484" data-from="0" data-until="1">an embedding model turns the question into a vector</text>
+      <text class="cap" x="560" y="484" data-from="1" data-until="2">every section of every document was turned into a vector beforehand</text>
+      <text class="cap" x="560" y="484" data-from="2" data-until="3">the smaller the angle between two vectors, the closer their meanings</text>
+      <text class="cap" x="560" y="484" data-from="3">the nearest sections are returned, and the ones under the threshold are left out</text>
+    </svg>
+  </div>
+
+  <style>
+    #a24-embedding-space svg.diagram{width:100%;height:100%;max-width:none;}
+    #a24-embedding-space text{font-family:var(--font-mono);}
+    #a24-embedding-space .t20{font-size:20px;}
+    #a24-embedding-space .t22{font-size:22px;font-weight:600;}
+    #a24-embedding-space .dim{fill:var(--color-text-dim);}
+    #a24-embedding-space .acc{fill:var(--color-accent);}
+    #a24-embedding-space .dot{fill:var(--color-text-muted);}
+    #a24-embedding-space .vec{stroke:var(--color-text-muted);stroke-width:3;stroke-linecap:round;marker-end:url(#a24-embedding-space-mn);transition:stroke .5s;}
+    #a24-embedding-space .vec.q{stroke:var(--color-accent);stroke-width:4;marker-end:url(#a24-embedding-space-ma);}
+    #a24-embedding-space .lbl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a24-embedding-space .num{fill:var(--color-text-soft);transition:fill .5s;}
+    #a24-embedding-space .doc.now .lbl,#a24-embedding-space .doc.now .num{fill:var(--color-accent);}
+    #a24-embedding-space .doc.out .lbl,#a24-embedding-space .doc.out .num{fill:var(--color-text-dim);}
+    #a24-embedding-space .thr{stroke:var(--color-text-muted);stroke-width:2;stroke-dasharray:6 8;}
+    #a24-embedding-space .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a24-embedding-space [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a24-embedding-space [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a24-embedding-space';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // state 2 marks the nearest section, state 3 also greys out the one under the threshold
+      function paint(n) {
+        $('v1').classList.toggle('now', n >= 2);
+        $('v3').classList.toggle('out', n === 3);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

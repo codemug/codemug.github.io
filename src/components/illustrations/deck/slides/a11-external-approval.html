@@ -1,0 +1,118 @@
+<section class="slide" id="a11-external-approval" data-steps="4">
+  <p class="kicker reveal">external approval</p>
+  <p class="statement reveal">Opening the link decides nothing. The button does.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a11-external-approval-t a11-external-approval-d">
+      <title id="a11-external-approval-t">An approval by email and webhook, where only a button press on the approval page decides</title>
+      <desc id="a11-external-approval-d">Three boxes in a row. The agent on the left, the approver's mailbox with its mail scanner in the middle, and the approver, who is the manager, on the right. The agent needs an approval for a call to create_cluster. It parks the call and emails the approver a link that carries a secret token. A mail scanner opens the link with a GET request first, and nothing is decided, because a GET only shows a page. The approver then opens the link, signs in and sees an approval page with the exact call, create_cluster with 12 nodes at 4300 US dollars a month, and two buttons, Approve and Deny. Pressing Approve sends a POST request to the agent, the decision is recorded and the parked run resumes.</desc>
+      <defs>
+        <marker id="a11-external-approval-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a11-external-approval-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+        <marker id="a11-external-approval-mb" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--amb)"/></marker>
+      </defs>
+
+      <!-- lanes between the three parties -->
+      <line id="a11-external-approval-e1" class="cn" x1="266" y1="72" x2="439" y2="72"/>
+      <line id="a11-external-approval-g1" class="cn amber" x1="439" y1="112" x2="266" y2="112"/>
+      <line id="a11-external-approval-m1" class="cn" x1="681" y1="92" x2="854" y2="92"/>
+
+      <text class="t20 acc" x="352" y="56" text-anchor="middle" data-from="1" data-until="2">email + link</text>
+      <text class="t20 amb" x="352" y="142" text-anchor="middle" data-from="2" data-until="3">scanner GET</text>
+      <text class="t20 acc" x="768" y="76" text-anchor="middle" data-from="3" data-until="4">opens link</text>
+
+      <!-- the three parties -->
+      <g id="a11-external-approval-agt" class="stn">
+        <rect class="st" x="30" y="36" width="230" height="112" rx="16"/>
+        <text class="t22 ttl" x="145" y="86" text-anchor="middle">agent</text>
+        <text class="t20 dim" x="145" y="118" text-anchor="middle" data-from="0" data-until="1">needs an approval</text>
+        <text class="t20 dim" x="145" y="118" text-anchor="middle" data-from="1" data-until="4">run is parked</text>
+        <text class="t20 acc" x="145" y="118" text-anchor="middle" data-from="4">run resumes</text>
+      </g>
+      <g id="a11-external-approval-mail" class="stn">
+        <rect class="st" x="445" y="36" width="230" height="112" rx="16"/>
+        <text class="t22 ttl" x="560" y="86" text-anchor="middle">mailbox</text>
+        <text class="t20 dim" x="560" y="118" text-anchor="middle">and its scanner</text>
+      </g>
+      <g id="a11-external-approval-apr" class="stn">
+        <rect class="st" x="860" y="36" width="230" height="112" rx="16"/>
+        <text class="t22 ttl" x="975" y="86" text-anchor="middle">approver</text>
+        <text class="t20 dim" x="975" y="118" text-anchor="middle">the manager</text>
+      </g>
+
+      <!-- the approval page behind the link -->
+      <g data-from="3">
+        <rect class="cd" x="330" y="206" width="470" height="178" rx="14"/>
+        <text class="t20 dim" x="350" y="238">approval page, after sign-in</text>
+        <text class="t22 acc" x="350" y="274">create_cluster</text>
+        <text class="t20 soft" x="350" y="304">nodes: 12, cost: 4300 USD a month</text>
+        <g id="a11-external-approval-yes" class="btn">
+          <rect x="350" y="322" width="140" height="44" rx="8"/>
+          <text class="t20" x="420" y="351" text-anchor="middle">Approve</text>
+        </g>
+        <g class="btn">
+          <rect x="506" y="322" width="110" height="44" rx="8"/>
+          <text class="t20" x="561" y="351" text-anchor="middle">Deny</text>
+        </g>
+      </g>
+      <path id="a11-external-approval-p1" class="cn" d="M975,154 V296 H808" data-from="3"/>
+      <text class="t20 acc" x="990" y="236" data-from="3" data-until="4">signs in</text>
+      <path id="a11-external-approval-p2" class="cn" d="M324,344 H145 V156" data-from="4"/>
+      <text class="t20 acc" x="234" y="330" text-anchor="middle" data-from="4">POST approve</text>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">creating a cluster needs the manager's approval, and the manager is not in the chat</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">the agent parks the call and emails the approver a link that carries a secret token</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">a mail scanner opens the link first and nothing happens, a GET only shows a page</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">the approver opens the link, signs in and sees the exact call and its arguments</text>
+      <text class="cap" x="560" y="452" data-from="4">a button press sends a POST, the decision is recorded and the run resumes</text>
+    </svg>
+  </div>
+
+  <style>
+    #a11-external-approval svg.diagram{width:100%;height:100%;max-width:none;}
+    #a11-external-approval text{font-family:var(--font-mono);}
+    #a11-external-approval{--amb:color-mix(in oklab,#f59e0b 80%,var(--color-text));}
+    #a11-external-approval .t20{font-size:20px;}
+    #a11-external-approval .t22{font-size:22px;font-weight:600;}
+    #a11-external-approval .dim{fill:var(--color-text-dim);}
+    #a11-external-approval .soft{fill:var(--color-text-soft);}
+    #a11-external-approval .acc{fill:var(--color-accent);}
+    #a11-external-approval .amb{fill:var(--amb);}
+    #a11-external-approval .cd{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2;}
+    #a11-external-approval .stn{transition:opacity .5s;}
+    #a11-external-approval .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a11-external-approval .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a11-external-approval .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a11-external-approval .stn.now .ttl{fill:var(--color-accent);}
+    #a11-external-approval .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#a11-external-approval-mn);transition:stroke .5s;}
+    #a11-external-approval .cn.act{stroke:var(--color-accent);marker-end:url(#a11-external-approval-ma);}
+    #a11-external-approval .cn.amber.act{stroke:var(--amb);marker-end:url(#a11-external-approval-mb);}
+    #a11-external-approval .btn rect{fill:var(--color-surface-deep);stroke:var(--color-text-muted);stroke-width:2;transition:stroke .5s,fill .5s;}
+    #a11-external-approval .btn text{fill:var(--color-text-soft);transition:fill .5s;}
+    #a11-external-approval .btn.now rect{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 14%,var(--color-surface-deep));}
+    #a11-external-approval .btn.now text{fill:var(--color-accent);}
+    #a11-external-approval .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a11-external-approval [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a11-external-approval [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a11-external-approval';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      // the party doing the work in each state, and the lanes in use
+      var NOW = ['agt', 'agt', 'mail', 'apr', 'agt'];
+      var ACT = { e1: [1], g1: [2], m1: [3], p1: [3], p2: [4] };
+      function paint(n) {
+        ['agt', 'mail', 'apr'].forEach(function (k) { $(k).classList.toggle('now', NOW[n] === k); });
+        Object.keys(ACT).forEach(function (k) { $(k).classList.toggle('act', ACT[k].indexOf(n) > -1); });
+        $('yes').classList.toggle('now', n === 4);
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>

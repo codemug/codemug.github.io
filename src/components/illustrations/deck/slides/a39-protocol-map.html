@@ -1,0 +1,101 @@
+<section class="slide" id="a39-protocol-map" data-steps="4">
+  <p class="kicker reveal">protocols</p>
+  <p class="statement reveal">One agent, four directions.</p>
+  <div class="stage reveal">
+    <svg class="diagram" viewBox="0 0 1120 520" role="img" aria-labelledby="a39-protocol-map-t a39-protocol-map-d">
+      <title id="a39-protocol-map-t">What each protocol connects an agent to</title>
+      <desc id="a39-protocol-map-d">An agent box on the left is joined to four lanes on the right. The first lane is tools and data, reached through MCP, with tool calls that give one answer each. The second lane is the user's screen, reached through AG-UI and A2UI, with events and a described interface. The third lane is another agent, reached through A2A, with tasks that take time and may ask back. The fourth lane is a shop or a paid API, reached through Agentic Commerce, UCP, AP2 and x402, with a checkout, a mandate and a payment. MCP connects an agent to its own tools and data. AG-UI and A2UI connect it to its user's screen. A2A hands a task to an agent that somebody else runs. Four more protocols cover shopping, consent and payment. The first two came in earlier chapters, and the last two are new here.</desc>
+      <defs>
+        <marker id="a39-protocol-map-mn" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-text-faint)"/></marker>
+        <marker id="a39-protocol-map-ma" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto-start-reverse"><path d="M0,0 L13,7 L0,14 z" fill="var(--color-accent)"/></marker>
+      </defs>
+
+      <line id="a39-protocol-map-l1" class="cn" x1="236" y1="200" x2="474" y2="70"/>
+      <line id="a39-protocol-map-l2" class="cn" x1="236" y1="216" x2="474" y2="168"/>
+      <line id="a39-protocol-map-l3" class="cn" x1="236" y1="232" x2="474" y2="266"/>
+      <line id="a39-protocol-map-l4" class="cn" x1="236" y1="248" x2="474" y2="364"/>
+
+      <g id="a39-protocol-map-agt" class="stn">
+        <rect class="st" x="40" y="172" width="190" height="104" rx="16"/>
+        <text class="t22 ttl" x="135" y="232" text-anchor="middle">agent</text>
+      </g>
+
+      <g id="a39-protocol-map-k1" class="stn">
+        <rect class="st" x="480" y="28" width="620" height="86" rx="16"/>
+        <text class="t22 ttl" x="502" y="64">tools and data</text>
+        <text class="t20 dim" x="1078" y="64" text-anchor="end">MCP</text>
+        <text class="t20 dim" x="502" y="96">tool calls, one answer each</text>
+      </g>
+      <g id="a39-protocol-map-k2" class="stn">
+        <rect class="st" x="480" y="126" width="620" height="86" rx="16"/>
+        <text class="t22 ttl" x="502" y="162">the user's screen</text>
+        <text class="t20 dim" x="1078" y="162" text-anchor="end">AG-UI, A2UI</text>
+        <text class="t20 dim" x="502" y="194">events, and a described interface</text>
+      </g>
+      <g id="a39-protocol-map-k3" class="stn">
+        <rect class="st" x="480" y="224" width="620" height="86" rx="16"/>
+        <text class="t22 ttl" x="502" y="260">another agent</text>
+        <text class="t20 dim" x="1078" y="260" text-anchor="end">A2A</text>
+        <text class="t20 dim" x="502" y="292">tasks that take time and may ask back</text>
+      </g>
+      <g id="a39-protocol-map-k4" class="stn">
+        <rect class="st" x="480" y="322" width="620" height="86" rx="16"/>
+        <text class="t22 ttl" x="502" y="358">a shop or API</text>
+        <text class="t20 dim" x="1078" y="358" text-anchor="end">Agentic Commerce, UCP, AP2, x402</text>
+        <text class="t20 dim" x="502" y="390">a checkout, a mandate, a payment</text>
+      </g>
+
+      <g data-from="4">
+        <text class="t20 acc" x="1078" y="96" text-anchor="end">chapter 4</text>
+        <text class="t20 acc" x="1078" y="194" text-anchor="end">chapter 18</text>
+        <text class="t20 acc" x="1078" y="292" text-anchor="end">new here</text>
+        <text class="t20 acc" x="1078" y="390" text-anchor="end">new here</text>
+      </g>
+
+      <!-- one caption per state -->
+      <text class="cap" x="560" y="452" data-from="0" data-until="1">MCP connects an agent to its own tools and data</text>
+      <text class="cap" x="560" y="452" data-from="1" data-until="2">AG-UI and A2UI connect it to its user's screen</text>
+      <text class="cap" x="560" y="452" data-from="2" data-until="3">A2A hands a task to an agent that somebody else runs</text>
+      <text class="cap" x="560" y="452" data-from="3" data-until="4">four more protocols cover shopping, consent and payment</text>
+      <text class="cap" x="560" y="452" data-from="4">the first two came in earlier chapters, the last two are new here</text>
+    </svg>
+  </div>
+
+  <style>
+    #a39-protocol-map svg.diagram{width:100%;height:100%;max-width:none;}
+    #a39-protocol-map text{font-family:var(--font-mono);}
+    #a39-protocol-map .t20{font-size:20px;}
+    #a39-protocol-map .t22{font-size:22px;font-weight:600;}
+    #a39-protocol-map .dim{fill:var(--color-text-dim);}
+    #a39-protocol-map .acc{fill:var(--color-accent);}
+    #a39-protocol-map .st{fill:var(--color-surface-deep);stroke:var(--color-border-strong);stroke-width:2.5;transition:stroke .5s,fill .5s;}
+    #a39-protocol-map .ttl{fill:var(--color-text-soft);transition:fill .5s;}
+    #a39-protocol-map .stn.now .st{stroke:var(--color-accent);stroke-width:4;fill:color-mix(in oklab,var(--color-accent) 8%,var(--color-surface-deep));}
+    #a39-protocol-map .stn.now .ttl{fill:var(--color-accent);}
+    #a39-protocol-map .cn{fill:none;stroke:var(--color-text-faint);stroke-width:3;stroke-linecap:round;marker-end:url(#a39-protocol-map-mn);transition:stroke .5s;}
+    #a39-protocol-map .cn.act{stroke:var(--color-accent);marker-end:url(#a39-protocol-map-ma);}
+    #a39-protocol-map .cap{font-size:20px;text-anchor:middle;fill:var(--color-text-muted);}
+    #a39-protocol-map [data-from]{opacity:0;transition:opacity .5s ease;}
+    #a39-protocol-map [data-from].on{opacity:1;}
+  </style>
+
+  <script>
+    (function () {
+      var ID = 'a39-protocol-map';
+      function $(s) { return document.getElementById(ID + '-' + s); }
+      var NOW = [['agt', 'k1'], ['agt', 'k2'], ['agt', 'k3'], ['agt', 'k4'], ['k3', 'k4']];
+      var ACT = [['l1'], ['l2'], ['l3'], ['l4'], ['l3', 'l4']];
+      var PARTS = ['agt', 'k1', 'k2', 'k3', 'k4'];
+      var LANES = ['l1', 'l2', 'l3', 'l4'];
+      function paint(n) {
+        PARTS.forEach(function (name) { $(name).classList.toggle('now', NOW[n].indexOf(name) > -1); });
+        LANES.forEach(function (name) { $(name).classList.toggle('act', ACT[n].indexOf(name) > -1); });
+      }
+      paint(0);
+      Deck.slide(ID, {
+        enter: function () { paint(0); },
+        step: function (n) { paint(n); }
+      });
+    })();
+  </script>
+</section>
