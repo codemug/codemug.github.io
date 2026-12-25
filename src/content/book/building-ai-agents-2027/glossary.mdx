@@ -20,7 +20,7 @@ This glossary lists the terms that come up in more than one chapter. Each entry 
 - **API key.** A secret string that identifies your account to a service and lets a program use it. See [chapter 9](/books/building-ai-agents-2027/secrets/).
 - **Attention.** The step in a model where each token takes in information from the other tokens. See [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/).
 - **Auto mode.** A permission mode of Claude Code in which a classifier model checks every action before it runs and blocks the risky ones. See [chapter 7](/books/building-ai-agents-2027/approvals/).
-- **Benchmark.** A public set of tasks, put to everybody's agents in the same way, so that models and harnesses can be compared. See [chapter 22](/books/building-ai-agents-2027/benchmarks-and-the-state-of-the-field/).
+- **Benchmark.** A public set of tasks, put to everybody's agents in the same way, so that models and harnesses can be compared. See [chapter 24](/books/building-ai-agents-2027/benchmarks-and-the-state-of-the-field/).
 - **BM25.** The usual formula that ranks documents by how well their words match a query. See [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/).
 - **CAPTCHA.** A test that tries to tell people from programs. See [chapter 10](/books/building-ai-agents-2027/web-access/).
 - **Cedar.** A policy language in which each statement permits or forbids, and the answer is allow or deny. See [chapter 7](/books/building-ai-agents-2027/approvals/).
@@ -47,11 +47,11 @@ This glossary lists the terms that come up in more than one chapter. Each entry 
 - **Edge.** In a graph, the rule that says which node runs next. See [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/).
 - **Embedding.** A list of numbers that stands for the meaning of a text. See [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/).
 - **Environment variable.** A `name=value` setting that a process carries and its children copy. See [chapter 9](/books/building-ai-agents-2027/secrets/).
-- **Eval.** A test that gives an AI system an input and grades what comes out. See [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Eval.** A test that gives an AI system an input and grades what comes out. See [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 - **Gate.** A step that holds a run until a condition is met or a person answers. See [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/).
 - **Gateway.** One server that sits between agents and many tool servers and passes calls through. See [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/).
 - **Glob.** A file name pattern using characters such as `*` and `?`. See [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/).
-- **Grader.** The logic that scores one aspect of a trial. See [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Grader.** The logic that scores one aspect of a trial. See [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 - **grep.** A command that finds lines matching a pattern. See [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/).
 - **Harness.** Everything in an agent apart from the model, which means the program that calls the model and runs its tool calls. See [chapter 1](/books/building-ai-agents-2027/the-agent-loop/).
 - **Headless.** Said of a browser that runs without showing a window, as it has to on a server with no screen. See [chapter 11](/books/building-ai-agents-2027/browser-automation/).
@@ -65,10 +65,11 @@ This glossary lists the terms that come up in more than one chapter. Each entry 
 - **JSON.** A text format for data made of named fields and lists. See [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/).
 - **JSON Schema.** A description, itself in JSON, of which fields a piece of JSON has and what types they are. See [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/).
 - **JSON-RPC.** A plain message format in which a request names a method and the reply carries the same id. See [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/).
-- **Judge.** A second model that reads an output against a rubric, for work that code cannot assess. See [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Judge.** A second model that reads an output against a rubric, for work that code cannot assess. See [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 - **KV cache.** The memory where a server keeps the work done on each token it has read. See [chapter 2](/books/building-ai-agents-2027/prompts-and-templating/).
 - **Large language model (LLM).** A model with very many numbers, trained on large amounts of text, that writes text one token at a time. See [chapter 1](/books/building-ai-agents-2027/the-agent-loop/).
 - **Lethal trifecta.** Private data, untrusted content and a way to send data out, held by one agent. See [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/).
+- **Long polling.** A request that the server holds open until it has something to send, so that the caller hears of an event without a public address. See [chapter 21](/books/building-ai-agents-2027/integrating-with-chat-platforms/).
 - **Loop engineering.** Designing the system that prompts the agent, so that a person no longer types each turn. See [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/).
 - **MCP.** The Model Context Protocol, the open standard through which an AI application connects to outside tools and data. See [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/).
 - **MCP Apps.** An official extension of MCP in which a tool ships an interactive page and the host shows it inside the chat, in a sandbox. See [chapter 19](/books/building-ai-agents-2027/user-interfaces-beyond-chat/).
@@ -84,7 +85,7 @@ This glossary lists the terms that come up in more than one chapter. Each entry 
 - **OAuth 2.0.** A standard that lets an application act for a user with a limited token instead of the user's password. See [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/).
 - **Open-weight model.** A model whose weights are published, so that anyone can download it and run it. See [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/).
 - **OpenID Connect.** A layer on OAuth 2.0 that gives the application a signed statement of who the user is. See [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/).
-- **OpenTelemetry.** An open and vendor-neutral way for programs to report what they do, in traces made of timed steps called spans. See [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **OpenTelemetry.** An open and vendor-neutral way for programs to report what they do, in traces made of timed steps called spans. See [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 - **Operator.** The person who runs and configures a system, who may not be its user.
 - **Orchestrator.** A model that splits a task, hands out the parts and combines the results. See [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/).
 - **Origin.** The scheme, host name and port of a web address. See [chapter 19](/books/building-ai-agents-2027/user-interfaces-beyond-chat/).
@@ -108,7 +109,7 @@ This glossary lists the terms that come up in more than one chapter. Each entry 
 - **Responses API.** OpenAI's newer request shape, which can also keep the conversation on the server. See [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/).
 - **Round trip.** One exchange in which a request goes out and a reply comes back.
 - **Router.** A step that sorts an input and sends it to the matching follow-up. See [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/).
-- **Rubric.** A written list of the points a piece of work is scored on. See [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Rubric.** A written list of the points a piece of work is scored on. See [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 
 ## S to Z
 
@@ -120,14 +121,15 @@ This glossary lists the terms that come up in more than one chapter. Each entry 
 - **Server-sent events.** A plain way for a server to keep sending messages after a single request, each one a few lines of text. See [chapter 19](/books/building-ai-agents-2027/user-interfaces-beyond-chat/).
 - **Session.** One conversation with an agent, together with its saved history. See [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/).
 - **Shell.** A program that runs commands typed as text or read from a script. See [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/).
+- **Signature.** A value worked out from a message and a key, which lets the receiver check who sent the message and that it was not changed. See [chapter 22](/books/building-ai-agents-2027/integrating-with-work-systems/).
 - **Skill.** A folder of instructions and files that an agent loads when a task matches its description. See [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/).
-- **Span.** One timed step inside a trace. See [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Span.** One timed step inside a trace. See [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 - **stdio.** A transport in which the host starts the server as a child process and talks over its input and output. See [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/).
 - **Strict mode.** A setting that holds a tool call to the exact shape its schema describes. See [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/).
 - **Subagent.** An agent that another agent starts for one part of a job, with a context window of its own. See [chapter 17](/books/building-ai-agents-2027/loops-graphs-and-workflows/).
 - **System call.** A program's request to the kernel. See [chapter 8](/books/building-ai-agents-2027/computer-access-and-sandboxing/).
 - **System prompt.** The standing instructions sent ahead of the conversation on every call. See [chapter 2](/books/building-ai-agents-2027/prompts-and-templating/).
-- **Task.** In an evaluation, one test, with its inputs and the criteria for success. See [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Task.** In an evaluation, one test, with its inputs and the criteria for success. See [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 - **Template.** A text with holes that are filled in at the moment of the call. See [chapter 2](/books/building-ai-agents-2027/prompts-and-templating/).
 - **Template engine.** A library that fills the holes in a text and can keep, drop or repeat parts. See [chapter 2](/books/building-ai-agents-2027/prompts-and-templating/).
 - **Token.** A word, part of a word, space or punctuation mark, the unit a model reads and writes. See [chapter 1](/books/building-ai-agents-2027/the-agent-loop/).
@@ -136,11 +138,11 @@ This glossary lists the terms that come up in more than one chapter. Each entry 
 - **Tool call.** A model's request, by name and with arguments, for the program to run one of its tools. See [chapter 1](/books/building-ai-agents-2027/the-agent-loop/).
 - **Tool definition.** The name, description and argument list that tell a model about one tool. See [chapter 3](/books/building-ai-agents-2027/how-a-model-knows-its-tools/).
 - **Tool result.** The output of a tool, sent back to the model with the id of the request it answers. See [chapter 1](/books/building-ai-agents-2027/the-agent-loop/).
-- **Trace.** A record of the steps that one request or one run went through. See [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Trace.** A record of the steps that one request or one run went through. See [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 - **Training.** Setting the numbers in a model by showing it text and correcting its guesses. See [chapter 1](/books/building-ai-agents-2027/the-agent-loop/).
-- **Transcript.** The full record of a trial, with every message, tool call and result in it. Trace and trajectory are other names for it. See [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Transcript.** The full record of a trial, with every message, tool call and result in it. Trace and trajectory are other names for it. See [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 - **Transport.** The way messages travel between an MCP client and a server. See [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/).
-- **Trial.** One attempt at a task in an evaluation. See [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Trial.** One attempt at a task in an evaluation. See [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 - **Trigger.** A saved rule that says which event should wake the agent and what it should do then. See [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/).
 - **Vault.** A store that holds secrets and controls and records who reads them. See [chapter 9](/books/building-ai-agents-2027/secrets/).
 - **Vector.** A list of numbers, here the output of an embedding model. See [chapter 15](/books/building-ai-agents-2027/document-storage-and-search/).

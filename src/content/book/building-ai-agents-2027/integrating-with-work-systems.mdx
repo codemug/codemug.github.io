@@ -1,0 +1,492 @@
+---
+title: "Integrating with work systems"
+description: "How to connect an agent to mail, files, records, issue trackers and customer systems, and the rules that hold in every one of them."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+The chat platforms of [chapter 21](/books/building-ai-agents-2027/integrating-with-chat-platforms/) are where people talk. The systems here are where the work is kept, in mailboxes, spreadsheets, wikis, issue trackers and customer databases. The five questions are the same, and so is the order of the answers.
+
+Two things change. In a chat somebody addresses the agent, and the event says so. A work system has no such event. What arrives is the news that something changed. A mail came in, a row was added or an issue moved, and the agent has to work out whether that concerns it. And nearly every arrangement here has an end date. A token, a watch or a subscription lasts an hour, a day or a week, and the agent has to renew it in time. One that is not renewed fails quietly. The agent stops hearing anything, and no error shows up.
+
+<DeckFig name="ag-renewals" />
+
+The last three sections apply to the chat platforms of [chapter 21](/books/building-ai-agents-2027/integrating-with-chat-platforms/) as much as to the systems here.
+
+## Gmail
+
+Mail has no channels and no mentions. The event is that a message arrived, and the agent's work is to read it, decide what it is and answer, file or forward it. Of all the systems here Gmail is the most demanding to connect, because reading somebody's mail is the widest permission there is.
+
+**What you register.** A [Google Cloud project](https://developers.google.com/workspace/gmail/api/quickstart/python) with the Gmail API switched on, an OAuth consent screen and an OAuth client. The consent screen is where the scopes are listed, and the client is what a person signs in through. When the client is created there is now a tick box for an app that is an AI agent acting for its users.
+
+**What the code holds.** The client's secret, in a file that the quickstart calls `credentials.json`, and for each person who signed in a pair of tokens, one for access and one for refreshing it. When the first has expired, the library uses the second to fetch a fresh one.
+
+**The scopes.** Google sorts its scopes into three classes, and for Gmail nearly everything useful is in the two strict ones.
+
+| Scope | It allows | Class |
+| --- | --- | --- |
+| `gmail.send` | sending mail as the user | sensitive |
+| `gmail.readonly` | reading messages and settings | restricted |
+| `gmail.compose` | managing drafts and sending | restricted |
+| `gmail.modify` | reading, writing and sending, without permanent deletion | restricted |
+| `https://mail.google.com/` | everything, including permanent deletion | restricted |
+
+A restricted scope means that an app offered outside your own organisation has to pass Google's verification, which for these scopes includes a security assessment. An agent for the accounts of your own organisation is set up for an internal audience and is not offered to anybody outside, which is one more reason to start there.
+
+**How events arrive.** Gmail does not call a webhook of yours. It publishes to Cloud Pub/Sub, Google's message queue, on a topic that you create, and the queue delivers to you. The steps are in the [push guide](https://developers.google.com/workspace/gmail/api/guides/push). Create a topic, allow Gmail to publish to it, and call `users.watch` for the mailbox. The watch runs out. It has to be called again at least every 7 days, and Google's advice is to call it once a day.
+
+The notification says very little. It carries the address of the mailbox and a number, the history ID, and no message. The agent then asks `history.list` what has changed since the last history ID it knows, and fetches those messages. The book's example takes the sample notification from the guide and decodes it.
+
+```python
+def read_push(body: dict) -> dict:
+    """Return what a Gmail push notification says: the mailbox and its new history ID."""
+    data = body["message"]["data"]
+    padded = data + "=" * (-len(data) % 4)
+    return json.loads(base64.urlsafe_b64decode(padded))
+```
+
+```text
+{'emailAddress': 'user@example.com', 'historyId': '1234567890'}
+```
+
+The queue expects an acknowledgement for every notification and sends it again later if none comes. Google also says that a notification can, in rare cases, arrive late or not at all, so an agent that must not miss mail should ask `history.list` on a timer as well.
+
+**How the agent acts.** It [sends](https://developers.google.com/workspace/gmail/api/guides/sending) with `messages.send`, which takes a whole message in MIME format, encoded as base64url, in a field called `raw`. An answer lands in the same thread only if the subject matches and the headers `References` and `In-Reply-To` are set as the mail standard asks. Labels are added and removed with `modify`.
+
+**Made for agents.** Gmail has a [remote MCP server](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server). Through it an agent searches threads, reads messages, writes drafts, sends, and manages labels and filters, with the same rights as the user it acts for. It needs the AI agent kind of OAuth client mentioned above. It covers acting but not the arrival of mail, which is still the job of the watch.
+
+**Good for.**
+
+- Sorting a shared inbox, which means labelling each message and passing it to the right person.
+- Writing a draft answer for a person to check and send. With `gmail.compose` the agent can do exactly that.
+- Pulling the facts out of invoices, bookings or forms that arrive by mail and writing them into another system.
+
+## Google Sheets, Drive and Calendar
+
+These three sit behind the same Google Cloud project as Gmail, and they stand near the top of the count in [chapter 21](/books/building-ai-agents-2027/integrating-with-chat-platforms/) for a plain reason. A spreadsheet is the database of most small teams, and reading and appending rows is already most of what an agent has to do there.
+
+**What you register.** The project and the API for each product. Then one of two kinds of [credential](https://developers.google.com/workspace/guides/create-credentials), and the choice is about whose data the agent touches.
+
+- An **OAuth client** acts as a person who signed in, and sees what that person sees.
+- A **service account** is an identity of its own with a key file. It sees only what has been shared with it, such as one spreadsheet. With domain-wide delegation, which an administrator has to grant, it can also act for users.
+
+For an agent that keeps a few sheets up to date the service account is the smaller door. Share the sheets with it and it can reach nothing else.
+
+**The scopes.** These are the scopes from Google's [list](https://developers.google.com/identity/protocols/oauth2/scopes) that an agent usually needs.
+
+| Scope | It allows |
+| --- | --- |
+| `spreadsheets.readonly` | reading all the user's spreadsheets |
+| `spreadsheets` | reading and changing all the user's spreadsheets |
+| `drive.file` | only the files that are used with this app |
+| `drive` | all the user's files |
+| `calendar.events` | reading and changing events on all the user's calendars |
+| `calendar` | everything on all calendars the user can reach, including sharing and deleting them |
+
+`drive.file` is the one to look at first. It gives the app only the files a person chose to use with it, which is the opposite of handing over the whole drive.
+
+**How events arrive.** [Drive](https://developers.google.com/workspace/drive/api/guides/push) and [Calendar](https://developers.google.com/workspace/calendar/api/guides/push) both push to a webhook of yours through a *notification channel*, which the code opens by calling `watch` on a file, on the change log of a drive or on a calendar's events.
+
+| Channel | It reports | Longest life |
+| --- | --- | --- |
+| `files.watch` | a change to one file | 1 day |
+| `changes.watch` | any change in a user's drive | 1 week |
+| `events.watch` | a change to the events of one calendar | not given in the guide |
+
+A channel cannot be renewed. Before it runs out the code opens a new one, and a Drive channel opened with no expiry lasts one hour. Each notification is an HTTPS POST with headers that start with `X-Goog-`. `X-Goog-Resource-State` says what happened, and `X-Goog-Channel-Token` carries a value that you chose when you opened the channel. Checking that value is how the receiver knows the notification belongs to a channel it made. As with Gmail the notification does not hold the change, so the agent asks the API what is new.
+
+Sheets has no push of its own. An agent learns that a sheet changed by watching the file through Drive, or by reading the sheet on a timer.
+
+**How the agent acts.** It reads a range of cells with `spreadsheets.values.get`, adds rows with `spreadsheets.values.append` and creates a calendar event with `events.insert`. Calls over a project's quota are answered with the status 429 or 403.
+
+**Made for agents.** Google runs [remote MCP servers](https://developers.google.com/workspace/guides/configure-mcp-servers) for Workspace, one for each product, among them Sheets, Docs, Slides, Drive, Calendar, Tasks and Chat. On the standard tier they need no billing account and allow 5,000 requests a day for each project and product.
+
+**Good for.**
+
+- A log that people can read. The agent appends one row for each thing it did.
+- A queue that people fill in. Each new row is a task, and the agent writes the result into the next column.
+- Scheduling, where the agent reads free time from a calendar and creates the event.
+
+## Microsoft Outlook
+
+Outlook is reached through Microsoft Graph, the one API in front of Microsoft 365. The shape is the same as Gmail's, a subscription that expires and a notification that points at the change, and the names are different.
+
+**What you register.** An [app registration](https://learn.microsoft.com/en-us/graph/auth-register-app-v2) in Microsoft Entra, the directory of the organisation. It gets a credential, which is a certificate or a client secret. Microsoft recommends the certificate, and a client secret lives for two years at most.
+
+**The permissions.** Graph has every permission in [two forms](https://learn.microsoft.com/en-us/graph/permissions-overview), and the difference is the most important decision here.
+
+- A **delegated** permission lets the app act as the person who signed in, inside what that person may do.
+- An **application** permission lets the app act with no person signed in. `Mail.Read` as an application permission means reading the mail in every mailbox of the organisation. Only an administrator can grant it.
+
+| Permission | It allows |
+| --- | --- |
+| `Mail.Read` | reading mail, and receiving notifications about it |
+| `Mail.ReadWrite` | reading and changing mail |
+| `Mail.Send` | sending mail |
+| `Calendars.ReadWrite` | reading and changing calendars |
+
+**How events arrive.** The app [creates a subscription](https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks) that names a resource, such as the messages of one mailbox, and a public HTTPS address. Graph first sends a validation token to that address and the app has to send it straight back, which proves that the address is the app's. The subscription also holds a value called `clientState`, of up to 128 characters, that Graph repeats in every notification, and the app compares it with the one it set.
+
+A subscription to Outlook mail, events or contacts lasts [10,080 minutes](https://learn.microsoft.com/en-us/graph/api/resources/subscription), which is just under seven days, and then has to be renewed. One that asks for the changed data to be included lasts under a day. Graph can warn the app at a second address when a subscription needs attention or when notifications were missed, and it keeps trying to deliver a notification for up to four hours.
+
+**How the agent acts.** It answers a message with the [reply action](https://learn.microsoft.com/en-us/graph/api/message-reply) and sends a new one with `sendMail`. Both need `Mail.Send`. When the app calls too often, Graph answers with the status 429 and a `Retry-After` header that says how long to wait.
+
+**Good for.** The same work as with Gmail, in an organisation that runs on Microsoft 365. It is also the usual partner of an agent in Microsoft Teams, which [chapter 21](/books/building-ai-agents-2027/integrating-with-chat-platforms/) covers, because both are registered in the same Entra directory.
+
+## Notion
+
+Notion holds a team's pages and its small databases, so an agent there reads and writes knowledge. An integration is not somebody people chat with in Notion. They leave a comment or change a page, and the agent hears about it.
+
+**What you register.** An integration, which Notion now calls a *connection*, made in the integrations dashboard. The kind described here is an internal connection. Two settings decide what it can do. It is given *capabilities*, which are to read content, to update content, to insert content, to read comments, to insert comments and to read information about users. The two for comments are [off until somebody switches them on](https://developers.notion.com/reference/update-a-comment). And it sees no page at all until somebody connects it to one, through Add connections in the page's menu. A page that was never connected does not exist for the integration, which makes Notion one of the easier systems to keep an agent small in. An agent offered to other workspaces is made as a public connection instead and signs people in with OAuth.
+
+**What the code holds.** The integration's API key, and for webhooks a verification token. Notion sends that token to the webhook's address in the first request, when the subscription is verified, and the code has to keep it.
+
+**How events arrive.** As a webhook to a public address. Each delivery carries the header `X-Notion-Signature`, which holds `sha256=` followed by the HMAC-SHA256 of the raw body, keyed with the verification token. Notion [tries a delivery up to eight times](https://developers.notion.com/reference/webhooks/comment-created), and each one says in a field which attempt it is. Notion's JavaScript SDK has a function for the check, and its README shows a receiver. It was not run for the book.
+
+```ts
+import { verifyWebhookSignature } from "@notionhq/client"
+
+const verificationToken = process.env.NOTION_WEBHOOK_VERIFICATION_TOKEN
+if (!verificationToken) {
+  throw new Error("Missing webhook verification token")
+}
+
+// Express example. Use the raw body: parsing and re-serializing JSON
+// can change its bytes and invalidate the signature.
+app.post(
+  "/notion-webhook",
+  express.text({ type: "application/json" }),
+  async (req, res) => {
+    const body: unknown = req.body
+    if (typeof body !== "string") {
+      return res.status(400).send("expected a raw text body")
+    }
+    const ok = await verifyWebhookSignature({
+      body,
+      signature: req.header("x-notion-signature"),
+      verificationToken,
+    })
+    if (!ok) {
+      return res.status(401).send("invalid signature")
+    }
+
+    const event: unknown = JSON.parse(body)
+    // Validate the event's shape before using its fields.
+    res.status(200).send("ok")
+  }
+)
+```
+
+The comment about the raw body applies to every signed webhook, whichever system sends it. The signature was made over the exact bytes that were sent. A framework that parses the JSON and writes it out again may change the spacing or the order of the keys, and the check then fails on a request that is real.
+
+**The events.** The SDK's [type definitions](https://github.com/makenotion/notion-sdk-js/blob/main/src/api-endpoints/webhooks.ts) name them. These are the ones an agent usually wants.
+
+| Event | It fires when |
+| --- | --- |
+| `page.created` | a page is made |
+| `page.content_updated` | the text of a page changes |
+| `page.properties_updated` | a property of a page changes, such as its status in a database |
+| `comment.created` | somebody comments on a page |
+| `data_source.content_updated` | rows are added to or changed in a database |
+| `data_source.schema_updated` | the columns of a database change |
+
+**How the agent acts.** Through the [SDK](https://github.com/makenotion/notion-sdk-js) or the REST API under it. It reads a page as Markdown with `pages.retrieveMarkdown`, queries a database with `dataSources.query`, and answers a person by creating a comment with `POST /v1/comments`, which needs the capability to insert comments. When Notion answers with a 429 because calls came too fast, the SDK tries again by itself, twice by default.
+
+**Made for agents.** Notion runs a [hosted MCP server](https://github.com/makenotion/notion-mcp-server) at `mcp.notion.com/mcp`. It signs each person in with OAuth and gives the agent that person's rights in Notion, so no API key is handed out and no page has to be shared by hand. Notion says the server was built to give agents faster results with fewer tokens.
+
+**Good for.**
+
+- Answering a comment on a page, with the page as the context.
+- Keeping a database of tasks or records up to date from what happens in other systems.
+- Writing the first draft of a page, such as meeting notes or a weekly report, for people to edit.
+
+## Airtable
+
+Airtable is a database that looks like a spreadsheet, and for many teams it is the system of record for customers, orders or content. An agent reads rows, adds rows and changes fields.
+
+**What you register.** Nothing like an app. A person makes a [personal access token](https://github.com/Airtable/airtable-mcp-cli) in their Airtable account, and the agent's code holds it. A token carries its scopes and the bases it was made for, so it can be kept to one base. An agent that is offered to other people signs them in with [OAuth](https://airtable.com/developers/web/api/oauth-reference) instead.
+
+**The scopes.**
+
+| Scope | It allows |
+| --- | --- |
+| `data.records:read` | reading records |
+| `data.records:write` | creating and changing records |
+| `schema.bases:read` | listing bases |
+| `webhook:manage` | creating and refreshing webhooks |
+
+**How events arrive.** There are two ways, and the plain one is to ask. n8n's own Airtable trigger, the one behind the workflows counted in [chapter 21](/books/building-ai-agents-2027/integrating-with-chat-platforms/), [polls](https://github.com/n8n-io/n8n/blob/master/packages/nodes-base/nodes/Airtable/AirtableTrigger.node.ts). It reads the table on a schedule and uses a field that holds the created time or the last modified time to find the rows that are new. That needs such a field in the table and nothing more.
+
+The other way is a [webhook](https://airtable.com/developers/web/api/webhooks-overview). The agent creates one with `POST /v0/bases/{baseId}/webhooks`, which needs the scope `webhook:manage`. The request names an address and a specification of the changes that count, such as one table or one view, and a kind of data. `tableData` stands for records and the values in their cells, and `tableFields` and `tableMetadata` for the structure of the table. Airtable answers with a secret for checking notifications. It is shown once and cannot be read again.
+
+A notification says very little, as in Gmail. It holds the ID of the base, the ID of the webhook and a time. The agent then reads the changes with `GET /v0/bases/{baseId}/webhooks/{webhookId}/payloads`, at most 50 at a time, and keeps the cursor from each answer for the next call.
+
+Each notification carries the header `X-Airtable-Content-MAC`. Its value is `hmac-sha256=` followed by the HMAC-SHA256 over the body in hex, and the key is the secret after it has been decoded from base64. The receiver answers with the status 200 or 204 and sends no body. A notification that fails, or that takes longer than 25 seconds, is tried again up to 13 times, and after that Airtable switches notifications off for the webhook.
+
+A webhook has an end date too. A [refresh call](https://airtable.com/developers/web/api/refresh-a-webhook) moves it to seven days from the call, and so does every read of the payloads. An agent that keeps reading therefore keeps its webhook alive. A webhook that is neither read nor refreshed is switched off when its end date comes.
+
+**How the agent acts.** It creates records with `POST /v0/{baseId}/{tableIdOrName}` and changes one with `PATCH /v0/{baseId}/{tableIdOrName}/{recordId}`, which needs `data.records:write` and the role of an editor on the base. The method matters here. A PUT to the same address clears every field that the request does not name.
+
+**Made for agents.** Airtable runs an official [MCP server](https://github.com/Airtable/skills) at `mcp.airtable.com/mcp`, and this is the way it now points agents to. Around it Airtable publishes a [command line tool](https://github.com/Airtable/airtable-mcp-cli) that finds its commands from that server while it runs, and a set of skills for coding agents. The tool will only talk to HTTPS addresses on `*.airtable.com`, so that a token cannot be sent to some other server by a mistaken or planted instruction. Airtable marks it as experimental and warns that its commands may change without notice.
+
+**Good for.**
+
+- A queue of work in a table, where each new row is a task and the agent writes back the result and a status.
+- Cleaning records, which means filling in missing fields and marking duplicates for a person to merge.
+- Answering questions about the data in a base for people who would not write a formula.
+
+## GitHub
+
+On GitHub the conversation is a pull request or an issue, and the agent takes part by commenting. There is no chat window and no way to mention an app as such. What arrives is the news that something changed.
+
+**What you register.** A [GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app), made in the developer settings of a personal account or of an organisation. The form asks for a name, the address that events are sent to, a secret for signing them, the permissions the app wants and the events it subscribes to. The app then has to be installed on an account or on chosen repositories before it can do anything there.
+
+**What the code holds.** Three things from the app's settings page, which are the app ID, a private key in a PEM file and the webhook secret. The private key is not sent to GitHub with each call. The code uses it to sign a short JSON web token, and trades that for an [installation access token](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app). The app acts with that token, and it expires after one hour. GitHub's SDK, Octokit, fetches a new one when it does.
+
+**How events arrive.** Only as a webhook, an HTTPS request to a public address. Each one names its event in the header `X-GitHub-Event` and is signed in the header `X-Hub-Signature-256`, which holds `sha256=` followed by an HMAC-SHA256 over the body, keyed with the webhook secret. The receiver has [10 seconds](https://docs.github.com/en/webhooks/using-webhooks/handling-failed-webhook-deliveries) to answer. Here GitHub differs from Slack in a way that matters. It does not try a failed delivery again by itself. A delivery that was missed stays missed until somebody, or a script, asks for it to be sent again, which is possible for three days.
+
+**The events, and the permission for each.** On GitHub the permission decides which events the app may subscribe to at all.
+
+| Event | It fires when | Repository permission |
+| --- | --- | --- |
+| [`issues`](https://docs.github.com/en/webhooks/webhook-events-and-payloads#issues) | an issue is opened, edited, closed, labelled or assigned | Issues, read |
+| [`issue_comment`](https://docs.github.com/en/webhooks/webhook-events-and-payloads#issue_comment) | somebody comments on a pull request or an issue, or edits or deletes a comment | Issues, read |
+| [`pull_request`](https://docs.github.com/en/webhooks/webhook-events-and-payloads#pull_request) | a pull request is opened, updated, closed or merged | Pull requests, read |
+| [`pull_request_review_comment`](https://docs.github.com/en/webhooks/webhook-events-and-payloads#pull_request_review_comment) | somebody comments on a line of a pull request's diff | Pull requests, read |
+| [`push`](https://docs.github.com/en/webhooks/webhook-events-and-payloads#push) | commits are pushed to a branch | Contents, read |
+
+Since there is no mention event, an agent that should answer when it is named subscribes to `issue_comment` and looks for its name in the comment's text. It also has to skip the comments it wrote itself, or it will answer its own answer.
+
+**How the agent acts.** It [posts a comment](https://docs.github.com/en/rest/issues/comments) with `POST /repos/{owner}/{repo}/issues/{issue_number}/comments`. The same call works for a pull request, because every pull request is also an issue. It needs write access under the Issues or the Pull requests permission, so an agent that reads issues and answers them asks for Issues, read and write. This is the handler from GitHub's own [tutorial](https://docs.github.com/en/apps/creating-github-apps/writing-code-for-a-github-app/building-a-github-app-that-responds-to-webhook-events), which comments on every new pull request. It is shown without the set-up around it and was not run for the book.
+
+```javascript
+async function handlePullRequestOpened({octokit, payload}) {
+  console.log(`Received a pull request event for #${payload.pull_request.number}`);
+  try {
+    await octokit.request("POST /repos/{owner}/{repo}/issues/{issue_number}/comments", {
+      owner: payload.repository.owner.login,
+      repo: payload.repository.name,
+      issue_number: payload.pull_request.number,
+      body: messageForNewPRs,
+      headers: {
+        "x-github-api-version": "2026-03-10",
+      },
+    });
+  } catch (error) {
+    if (error.response) {
+      console.error(`Error! Status: ${error.response.status}. Message: ${error.response.data.message}`)
+    }
+    console.error(error)
+  }
+};
+
+app.webhooks.on("pull_request.opened", handlePullRequestOpened);
+```
+
+An app's calls are limited to 5,000 an hour for each installation, and 15,000 where the installation belongs to an organisation on GitHub Enterprise Cloud.
+
+**Made for agents.** GitHub has its own coding agent, and an issue can be [assigned to it](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-on-github) like to a person. It works on the task, opens a pull request and asks for a review. [Automations](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/create-automations) start it on a schedule or on events in a repository, and one detail there matters if your own app is in the same repository. Labels, assignments, closures, comments and reviews that an app made do not start an automation, whatever the app's permissions are. A [remote MCP server](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-with-mcp) lets an agent in another tool start a session of that coding agent.
+
+**Good for.**
+
+- Sorting new issues, which means adding labels, asking for the missing details and pointing to duplicates.
+- Answering a question in a pull request when a comment names the agent.
+- A first review of each new pull request.
+- Looking into a failed build and writing what it found on the pull request.
+
+## Jira
+
+Jira is where the work is written down as issues, and an agent there mostly reacts to an issue being created or changed, and writes comments.
+
+**What you register.** There are three ways in, and which one fits depends on who the agent is for.
+
+- An **API token** belongs to one Atlassian account and is sent with HTTP basic authentication. It is the short way for an agent that one company runs against its own Jira. Tokens made since December 2024 [expire after a year](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/) unless another period is set.
+- An [**OAuth 2.0 app**](https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/), which Atlassian calls 3LO, is made in the developer console and acts for a user who agreed to it. This is what Atlassian asks for when the agent is offered to other companies. It says that an app which collects its customers' API tokens breaks its security requirements.
+- A **Forge app** runs on Atlassian's own platform, and its authentication is part of the framework.
+
+**How events arrive.** As a [webhook](https://developer.atlassian.com/cloud/jira/platform/webhooks/), and there are two kinds. An administrator can create one in Jira's settings. An OAuth app can register one through the REST API with `POST /rest/api/3/webhook`, and a webhook made that way [expires after 30 days](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-webhooks/) unless the app extends it, which adds another 30 days each time. An OAuth app may hold five webhooks for each user on a site.
+
+Jira tries a failed delivery up to five more times, each one 5 to 15 minutes later than the last. Every delivery carries the header `X-Atlassian-Webhook-Identifier`, and a repeated one also carries `X-Atlassian-Webhook-Retry`, so the receiver can tell that it has seen an event before. An administrator's webhook can be given a secret, and Jira then signs each delivery in the header `X-Hub-Signature`, in the form `sha256=` followed by the HMAC of the body. Deliveries to an OAuth app are checked through a signed token in the `Authorization` header.
+
+**The events, and what each needs.**
+
+| Event | It fires when | What it takes |
+| --- | --- | --- |
+| `jira:issue_created` | an issue is created | an administrator's webhook, or an OAuth app's webhook, which needs the scopes `read:jira-work` and `manage:jira-webhook` |
+| `jira:issue_updated` | an issue is changed | the same |
+| `comment_created` | a comment is added to an issue | the same |
+
+A webhook is registered together with a query in JQL, Jira's query language, and fires only for the issues that the query matches. That is the way to keep an agent to one project or one kind of issue.
+
+**How the agent acts.** It [adds a comment](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-comments/) with `POST /rest/api/3/issue/{issueIdOrKey}/comment`. An OAuth app needs the scope `write:jira-work` for it, and the account it acts for needs the project permissions to browse the project and to add comments. Jira's rate limits are counted in points for the work an app does each hour, and a call over the limit gets the status 429.
+
+**Made for agents.** Atlassian has agents of its own under the name [Rovo](https://www.atlassian.com/software/rovo), and a [remote MCP server](https://www.atlassian.com/platform/mcp) through which an agent in another product reads and changes the work in Jira and Confluence.
+
+**Good for.**
+
+- Reading each new issue and filling in what is missing, such as a component, a priority or a link to a similar issue.
+- Answering in a comment when an issue changes to a state that the agent is responsible for.
+- Writing the summary of a long issue for somebody who joins late.
+
+## HubSpot
+
+HubSpot is a customer database with the marketing, sales and support tools of a company around it. An agent there reacts to a new contact, a deal that moved or a ticket that was opened, and writes notes and updates back.
+
+**What you register.** An app, described in a configuration file. Its `distribution` setting says who may install it, and for an agent that one company runs on its own account the value is [private](https://developers.hubspot.com/docs/apps/developer-platform/build-apps/app-configuration). Such an app can authenticate with a static token and skip OAuth. Every app lists its scopes, and the person who installs it has to grant them.
+
+**What the code holds.** The access token and the app's secret. The secret is used to check that a webhook came from HubSpot.
+
+**How events arrive.** As a [webhook](https://developers.hubspot.com/docs/api-reference/latest/webhooks/guide). Subscriptions belong to the app and not to one account, and the app sets one address that HubSpot posts to. Events come in batches and in no promised order. HubSpot waits five seconds for an answer, and tries a failed batch up to 10 more times over the next 24 hours.
+
+A delivery is signed in the header `X-HubSpot-Signature-v3`. It is an HMAC-SHA256, in base64, over four things joined together, which are the request method, the full address, the body and the value of the header `X-HubSpot-Request-Timestamp`. The key is the app's secret, and a request with a timestamp more than five minutes old is to be refused. Older signature headers are still sent beside it. The oldest of them is a plain SHA-256 of the secret and the body with no HMAC, and a receiver should not rely on it.
+
+**The events, and the scope for each.**
+
+| Event | It fires when | Scope |
+| --- | --- | --- |
+| `contact.creation` | a contact is created | `crm.objects.contacts.read` |
+| `contact.propertyChange` | a named property of a contact changes | `crm.objects.contacts.read` |
+| `deal.creation` | a deal is created | `crm.objects.deals.read` |
+| `deal.propertyChange` | a named property of a deal changes | `crm.objects.deals.read` |
+| `ticket.creation` | a ticket is created | `tickets` |
+| `ticket.propertyChange` | a named property of a ticket changes | `tickets` |
+
+The property change events are the useful ones. An agent that should act when a deal reaches a certain stage subscribes to a change of the stage property alone and hears nothing else. The notification carries the ID of the object and not the object, so the agent reads the record next.
+
+**How the agent acts.** Through the CRM API at `api.hubapi.com`. It adds a note to a record with `POST /crm/objects/2026-09/notes` and creates a contact with `POST /crm/objects/2026-09/contacts`, which needs `crm.objects.contacts.write`. A private app on the smaller plans may make [100 calls in 10 seconds](https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines), and the account as a whole 250,000 a day. A call over the limit gets the status 429.
+
+**Made for agents.** HubSpot runs a [remote MCP server](https://developers.hubspot.com/docs/build-with-ai/remote-mcp-server) at `mcp.hubspot.com`. A person signs in with OAuth, and the agent then reads and changes contacts, companies, deals and tickets with that person's rights. What it does is written to the account's audit log under both the person and the connector, so there is a record of what the agent changed and for whom.
+
+**Good for.**
+
+- Looking up a new contact's company and filling in the record.
+- Writing a summary of the mail and calls with a customer as a note on the deal.
+- Sorting new tickets by product and urgency.
+
+## Salesforce
+
+Salesforce is a customer system as well. The events described here arrive through a streaming API that the agent's program connects to.
+
+**What you register.** An [external client app](https://developer.salesforce.com/docs/platform/sfdx-dev/guide/sfdx-dev-auth-eca.html), made in Setup with its OAuth settings switched on. Older guides say connected app. Salesforce stopped the creation of new connected apps in its Spring 2026 release, and the ones that exist keep working. The usual OAuth scopes are `api`, for calling the APIs, and `refresh_token`, for staying signed in. An agent on a server signs in with the [JWT bearer flow](https://developer.salesforce.com/docs/platform/sfdx-dev/guide/sfdx-dev-auth-jwt-flow.html), in which the request is signed with a certificate and nobody has to log in through a browser.
+
+**How events arrive.** Through the [Pub/Sub API](https://developer.salesforce.com/docs/platform/pub-sub-api/guide/intro.html). The agent's program opens a connection to Salesforce and keeps it open, and events flow down it. The protocol is gRPC over HTTP/2 with binary messages, where the other systems use JSON over plain HTTP. As with Slack's Socket Mode, the program calls out and needs no public address.
+
+An event is a change to a record, and it reaches the program only for objects that an administrator switched on for Change Data Capture. The program asks for a number of events, works through them and asks for more, which keeps a slow agent from being flooded.
+
+| Channel | It carries | What it takes |
+| --- | --- | --- |
+| `/data/ChangeEvents` | changes to every object that is switched on | Change Data Capture on for the objects, and a user with the API Enabled permission |
+| `/data/AccountChangeEvent` | changes to one standard object, here accounts | the same |
+| `/event/EventName__e` | a custom event that the company's own code publishes | the same |
+
+**How the agent acts.** Through the [REST API](https://developer.salesforce.com/docs/platform/api-rest/guide/intro-rest-resources.html), on resources under `/services/data/`, with POST to create a record and PATCH to change one. API access comes with the Developer, Enterprise, Unlimited and Performance editions and is an add-on for the Professional edition.
+
+**Made for agents.** Salesforce's own agents go by the name Agentforce. For an agent of your own the door is the [hosted MCP servers](https://developer.salesforce.com/blogs/2026/04/salesforce-hosted-mcp-servers-are-now-generally-available), which became generally available in April 2026 for the Enterprise edition and above. Each one is an address that Salesforce runs and that offers the company's data, flows and code to an MCP client. Every call runs as the signed-in user, with no shared service account in between.
+
+**Good for.**
+
+- Reacting to a change in an opportunity or a case, such as writing the next steps when a stage changes.
+- Keeping records in step with another system.
+- Answering questions about accounts for people in sales who are in Slack and not in Salesforce.
+
+## Checking that an event is real
+
+A webhook address is public, so anybody who finds it can post to it. If the agent acts on whatever arrives, a made-up request is a way to make it act. Every system that calls you therefore gives you a way to tell its requests from others, and they come in three strengths.
+
+| How the request is proved | Who uses it | What it proves |
+| --- | --- | --- |
+| A signature made with a private key that only the sender has | Discord, Microsoft Teams | the sender, and that the content was not changed. The key you hold cannot be used to forge a request |
+| A signature made with a secret that both sides hold | Slack, GitHub, WhatsApp, Notion, HubSpot, Jira, Airtable | the same, as long as the secret stays secret |
+| A value that you chose and the sender repeats | Telegram, Google Drive and Calendar, Microsoft Graph | that the sender knows the value. Nothing about the content |
+
+The middle row is the common one, and it is short to write. This is the check for Slack from the book's example.
+
+```python
+def slack(signing_secret: str, timestamp: str, body: bytes, signature: str, now: float | None = None) -> bool:
+    """X-Slack-Signature: 'v0=' + hex HMAC-SHA256 of 'v0:<timestamp>:<body>', and a timestamp that is recent."""
+    if abs((time.time() if now is None else now) - int(timestamp)) > FIVE_MINUTES:
+        return False
+    base = b"v0:" + timestamp.encode() + b":" + body
+    expected = "v0=" + hmac.new(signing_secret.encode(), base, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+```
+
+GitHub, WhatsApp, Jira and Notion sign the body alone and write the result in the same form, so one function serves all four.
+
+```python
+def hub_signature(secret: str, body: bytes, header: str) -> bool:
+    method, _, received = header.partition("=")
+    if method != "sha256":
+        return False
+    expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, received)
+```
+
+Three details in these few lines are where such checks go wrong.
+
+- **The body is the raw bytes.** The signature was made over exactly what was sent. A body that was parsed and written out again may differ by a space, and then a real request fails the check.
+- **The comparison is `compare_digest`.** A plain `==` stops at the first character that differs, and the time it takes tells an attacker how much of a guess was right.
+- **The timestamp is part of it.** A signature stays valid for ever unless the time is signed too and checked. Slack and HubSpot sign a timestamp, which is why an old request can be refused. GitHub and Jira sign the body without a timestamp, so there the receiver has to remember which deliveries it has seen.
+
+Slack, GitHub and Jira publish a request with its correct signature for testing. The book's functions were run against those, and against requests that were changed after signing.
+
+```text
+ok   Slack, the documented request: accepted
+ok   Slack, one byte of the body changed: refused
+ok   Slack, the same request an hour later: refused
+ok   GitHub, the documented request: accepted
+ok   GitHub, another secret: refused
+ok   Jira, the documented request: accepted
+ok   Jira, a header that names another hash: refused
+ok   HubSpot, signed here: accepted
+ok   HubSpot, sent to another address: refused
+ok   HubSpot, six minutes old: refused
+ok   Airtable, signed here: accepted
+ok   Airtable, another webhook's ID in the body: refused
+ok   Discord, signed here: accepted
+ok   Discord, another timestamp: refused
+ok   Discord, a signature that is not hex: refused
+ok   a shared value that matches: accepted
+ok   a shared value that is missing: refused
+17 of 17 checks passed
+```
+
+In practice the vendor's SDK does this check, as Bolt did in the Slack example of [chapter 21](/books/building-ai-agents-2027/integrating-with-chat-platforms/). The function is here so that you know what the SDK is doing, and what to write when there is no SDK.
+
+## Six rules that hold in every system
+
+**Answer first, work afterwards.** Slack and Discord wait three seconds for an answer, HubSpot five, GitHub ten and Teams fifteen. An agent takes longer than any of these. The receiver should confirm that it got the event, put it in a queue and let the agent work from the queue. Where the system has a way to say that the answer is coming, use it. Slack has the session status, Discord the deferred response, Teams the status line of a stream.
+
+**Expect the same event twice.** Slack tries a failed delivery three more times, Jira five, HubSpot ten and Airtable thirteen, and WhatsApp keeps trying for seven days. A slow answer counts as a failure. Without a record of which events it has handled, the agent answers a person twice or creates a record twice. Several systems give each event an ID for this purpose. GitHub is the exception the other way. It does not try again at all, so an event that was missed has to be asked for.
+
+**Never answer yourself.** The agent's own message is also a message, and in most systems it comes back as an event. An agent that answers every message in a channel answers its own answer, and then that one. Bolt drops the app's own messages before they reach a handler, a case that the Slack example of [chapter 21](/books/building-ai-agents-2027/integrating-with-chat-platforms/) ran, and Teams does not deliver what other agents and bots wrote. Elsewhere the check is yours to write, and it is one line that compares the author of the event with the agent's own ID.
+
+**Ask for the narrowest permission.** In nearly every section there was a small door and a wide one. Slack has mentions and direct messages against the whole history of a channel. Google has `drive.file` against `drive`. Microsoft has a delegated permission against an application permission, and Notion has single pages against a whole workspace. Whatever the agent can read can end up in a prompt, and from there in an answer to somebody who should not see it. The wide door also has to be approved by an administrator, or reviewed by the vendor, which the narrow one often does not.
+
+**Remember who is asking.** The agent holds one set of rights, and the people who call it hold different ones. In a channel, anybody can ask the agent for something that the agent may read and they may not. This is the problem of two identities from [chapter 6](/books/building-ai-agents-2027/identity-and-access-control/), and it is sharpest here, because every event names a person. Several of the vendors' MCP servers answer it by signing each person in, so that the agent acts with that person's rights. An agent with its own token has to check for itself.
+
+**Treat what arrives as text from outside.** A message in Slack, a mail and the body of an issue are written by somebody else, and they go into the prompt. [Chapter 10](/books/building-ai-agents-2027/web-access/) describes how a web page can carry instructions meant for the agent. A mail can do the same, and anybody can send a mail. An agent that reads mail and can also send it needs the approval gate of [chapter 7](/books/building-ai-agents-2027/approvals/) in front of the sending.
+
+## What MCP changes, and what it does not
+
+Almost every section of these two chapters ended with an MCP server that the vendor runs. Slack, GitHub, Atlassian, Notion, Airtable, HubSpot, Salesforce and Google all have one. For the fifth of the five questions, how the agent acts, they are now often the shortest way. A person signs in with OAuth, and the agent gets tools that work with that person's rights.
+
+They do not answer the third question. An MCP server offers tools and waits to be called. Telling the agent that somebody mentioned it, or that a mail came in, is still the work of the app, the scopes and the events that these two chapters describe. A system that is only a place where the agent works can be reached through MCP alone. A system that is the place where people call the agent cannot.
+
+## The work systems side by side
+
+| System | Events arrive by | The request is proved by | Smallest useful permission | Made for agents |
+| --- | --- | --- | --- | --- |
+| [Gmail](https://developers.google.com/workspace/gmail/api/guides) | a Pub/Sub topic, renewed every 7 days | Cloud Pub/Sub, which delivers it | `gmail.readonly` to read, `gmail.send` to send | an MCP server |
+| [Google Sheets, Drive and Calendar](https://developers.google.com/workspace) | webhooks through channels that expire | a value you chose | `drive.file`, or a service account that a file is shared with | MCP servers |
+| [Microsoft Outlook](https://learn.microsoft.com/en-us/graph/overview) | webhooks through a subscription of under 7 days | a value you chose | delegated `Mail.Read` | Copilot connectors, which bring outside data in |
+| [Notion](https://github.com/makenotion/notion-sdk-js) | webhooks | a signature with a shared secret | the pages it was connected to | a hosted MCP server |
+| [Airtable](https://github.com/Airtable/skills) | polling, or webhooks that are refreshed for seven days at a time | a signature with a shared secret | `data.records:read`, for one base | an MCP server |
+| [GitHub](https://docs.github.com/en/apps) | webhooks, never sent twice | a signature with a shared secret | Issues, read and write | a coding agent, an MCP server |
+| [Jira](https://developer.atlassian.com/cloud/jira/platform/) | webhooks, and an app's expire after 30 days | a signature with a shared secret, or a signed token | `read:jira-work`, `write:jira-work` | Rovo, an MCP server |
+| [HubSpot](https://developers.hubspot.com/docs) | webhooks | a signature with a shared secret | `crm.objects.contacts.read` | a hosted MCP server |
+| [Salesforce](https://developer.salesforce.com/docs) | a stream the program opens | the program's own sign-in | `api`, and Change Data Capture on one object | hosted MCP servers |

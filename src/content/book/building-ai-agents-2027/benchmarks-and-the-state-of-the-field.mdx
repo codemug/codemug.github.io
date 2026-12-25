@@ -4,7 +4,7 @@ description: "The public benchmarks worth knowing, why a score on one is not an 
 draft: true
 ---
 
-An evaluation of your own agent, as [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/) built it, answers one question, which is whether your agent does your tasks. A benchmark puts the same tasks to everybody's agents, so that models and harnesses can be compared with each other.
+An evaluation of your own agent, as [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/) built it, answers one question, which is whether your agent does your tasks. A benchmark puts the same tasks to everybody's agents, so that models and harnesses can be compared with each other.
 
 ## Benchmarks
 
@@ -20,7 +20,7 @@ A benchmark is a public suite with a public leaderboard. These are the ones wort
 | [METR's time horizon](https://metr.org/time-horizons/) | complete tasks of growing length | the length of task, in human working time, at which it succeeds half the time |
 | [GDPval](https://openai.com/index/gdpval/) | produce real work products from 44 occupations | experts who compare it blind with a professional's work |
 
-**SWE-bench Verified.** A task is a real code project as it stood before a bug was fixed, with the text of the report. In [one of them](https://openai.com/index/introducing-swe-bench-verified/), from the maths library SymPy, a function that reads formulas crashes on `(2*x)/(x-1)`. The agent edits the code and hands back the change. The grading is the one [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/) described, where the project's own tests decide.
+**SWE-bench Verified.** A task is a real code project as it stood before a bug was fixed, with the text of the report. In [one of them](https://openai.com/index/introducing-swe-bench-verified/), from the maths library SymPy, a function that reads formulas crashes on `(2*x)/(x-1)`. The agent edits the code and hands back the change. The grading is the one [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/) described, where the project's own tests decide.
 
 **Terminal-Bench.** A task is an instruction in English and a machine set up for it. An easy one hands the agent a script that will not run, and asks it to find out why and put it right. A [test script](https://github.com/harbor-framework/terminal-bench-1) then checks the result. Every task also ships with a solution that is known to work, which shows that the task can be done.
 
@@ -46,7 +46,7 @@ A score on one of these is still not an eval of your agent, and the reasons are 
 - **Cost is left out.** The authors of [AI Agents That Matter](https://arxiv.org/abs/2407.01502) showed that leaderboards ranked by accuracy alone reward agents that are needlessly complex and expensive, and argue for comparing cost and accuracy together.
 - **The harness counts.** A leaderboard entry is a model in one scaffold. The same model in another scaffold gets another score.
 - **Benchmarks disagree.** A [review from December 2026](https://arxiv.org/abs/2612.26529) counted well over a hundred benchmarks for the safety and security of agents and found that their rankings of the same systems show almost no agreement.
-- **Small gaps are noise.** With 350 of 500 tasks passed, the score is 70%, and the 95% interval worked out as in [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/) is about 4 points either way. A lead of two points, read off a leaderboard, tells you little.
+- **Small gaps are noise.** With 350 of 500 tasks passed, the score is 70%, and the 95% interval worked out as in [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/) is about 4 points either way. A lead of two points, read off a leaderboard, tells you little.
 
 So read a public score as a rough guide to what a model can do, and measure your own agent on your own tasks.
 
@@ -168,7 +168,7 @@ The tracing platforms, such as Langfuse and LangSmith, join the two halves of th
 
 The field is moving fast, and the papers of December 2026 show where. These are the directions that stand out.
 
-- **Grading everything.** Decision models and trajectory models are cheap enough to score every trace in production, where a large judge could only afford a sample. Both are kinds of grader from [chapter 21](/books/building-ai-agents-2027/building-an-evaluation/).
+- **Grading everything.** Decision models and trajectory models are cheap enough to score every trace in production, where a large judge could only afford a sample. Both are kinds of grader from [chapter 23](/books/building-ai-agents-2027/building-an-evaluation/).
 - **Agents that audit agents.** [Petri](https://github.com/meridianlabs-ai/inspect_petri) runs an audit with three models. An auditor plays out a scenario against the target over many turns, with simulated tools, and a judge scores the transcript. [Bloom](https://github.com/meridianlabs-ai/petri_bloom) goes one step back and generates a whole suite of scenarios from a short description of the behaviour to look for.
 - **Simulated users.** A conversation needs someone on the other end, and tau2-bench puts a model there with a persona. How lifelike such a user is has to be measured and not assumed. A [paper from November 2026](https://arxiv.org/abs/2611.41302) found fine-tuned models of at most a billion parameters imitating real customers better than GPT-4o mini did.
 - **Reading transcripts by the thousand.** Anthropic's [Clio](https://www.anthropic.com/research/clio), since renamed Anthropic Insights, groups conversations into topics without a person reading any single one. [Docent](https://github.com/TransluceAI/docent) is a platform for analysing agent runs, with labelling and structured queries over their transcripts. This is error analysis with a machine doing the first pass.

@@ -1335,5 +1335,33 @@
     "kicker": "history",
     "statement": "Nine years, six steps.",
     "notes": "SAY: This is how agents came about, in six steps. First, by 2020, a model that does a new task from a few examples in its prompt. In 2022 a model that reasons, acts and reads the result, which is the loop, and ChatGPT. In 2023 tools become part of the API, and the first test on real software issues. In 2024 a model gets a screen to work on and a standard way to reach data. In 2025 agents for daily work arrive and the protocols move to a foundation. And in 2026 the work gets its names, agentic engineering among them."
+  },
+  "a46-integration-shape": {
+    "steps": 4,
+    "tool": "none",
+    "kicker": "integrations",
+    "statement": "Every system asks the same five things.",
+    "notes": "SAY: Whatever the system is, connecting an agent to it means the same five things. You register an app, a bot or an integration. Your code holds the tokens that come out of that. The system tells the app when something happens. The event only arrives if the app holds the permission for it. And the agent answers through the system's API. On the right are Slack's answers."
+  },
+  "a47-event-paths": {
+    "steps": 2,
+    "tool": "none",
+    "kicker": "integrations",
+    "statement": "An event has three ways to reach an agent.",
+    "notes": "SAY: There are only three ways. The agent opens a connection and events come down it, so nothing has to be exposed. Or the system calls a public address of yours, and then every request has to be checked. Or the agent asks on a timer, which is simple and slow."
+  },
+  "a48-slack-mention": {
+    "steps": 3,
+    "tool": "none",
+    "kicker": "slack",
+    "statement": "One mention, four messages.",
+    "notes": "SAY: This is one mention in Slack over Socket Mode. The app opens the socket with its app-level token. Slack sends the app_mention event, which the app receives because it holds the scope for it. The app confirms at once. Then the agent runs, and the answer goes into the thread with chat.postMessage and the bot token."
+  },
+  "a49-renewals": {
+    "steps": 5,
+    "tool": "none",
+    "kicker": "integrations",
+    "statement": "Everything here runs out.",
+    "notes": "SAY: Nearly every arrangement with a work system has an end date. A GitHub installation token lasts one hour. A Drive channel on a file lasts a day. A Gmail watch lasts seven days, and a Graph subscription to mail a little less. A webhook that an app registered in Jira lasts thirty days. An Atlassian API token lasts a year. What is not renewed fails quietly."
   }
 }

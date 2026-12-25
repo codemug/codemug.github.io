@@ -26,7 +26,7 @@
     },
     {
       "title": "Control flow and interfaces",
-      "blurb": "The shape around the loop, and the faces an agent shows to people and to other agents. These chapters cover loops, graphs and workflows, agents that configure themselves, interfaces that go beyond a chat box, and the protocols agents use with each other."
+      "blurb": "The shape around the loop, and the faces an agent shows to people and to other agents. These chapters cover loops, graphs and workflows, agents that configure themselves, interfaces that go beyond a chat box, the protocols agents use with each other, and the products an agent is connected to, from Slack to mail."
     },
     {
       "title": "Evaluation",
@@ -116,6 +116,14 @@
     },
     {
       "slug": "protocols-between-agents",
+      "part": 6
+    },
+    {
+      "slug": "integrating-with-chat-platforms",
+      "part": 6
+    },
+    {
+      "slug": "integrating-with-work-systems",
       "part": 6
     },
     {

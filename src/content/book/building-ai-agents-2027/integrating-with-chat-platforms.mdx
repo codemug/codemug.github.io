@@ -1,0 +1,409 @@
+---
+title: "Integrating with chat platforms"
+description: "How to put an agent inside Slack, Telegram, WhatsApp, Discord and Microsoft Teams, with the permission each event needs."
+draft: true
+---
+
+import DeckRuntime from "../../../components/illustrations/deck/DeckRuntime.astro";
+import DeckFig from "../../../components/illustrations/deck/DeckFig.astro";
+
+<DeckRuntime />
+
+An agent that people have to visit gets used less than one that is already where they are. Most of a team's day is spent in a handful of products, a chat, a mailbox, a tracker of issues and a database of customers, and the work that an agent could take over starts there, as a message, a new ticket or a changed record. This chapter is about connecting an agent to those products, so that a person can call it from inside them and so that it can act inside them.
+
+The products differ a great deal, and still every one of them asks the same five things of you. This chapter and the next go through fourteen systems with those five questions. This one takes the five where people talk to an agent, and takes Slack all the way down to code that runs. [Chapter 22](/books/building-ai-agents-2027/integrating-with-work-systems/) takes the nine where the work is kept.
+
+## Which systems, and why these
+
+There are thousands of products with an API. To pick the ones that matter, this chapter leans on n8n, an open workflow tool whose whole business is connecting such products. Its [repository](https://github.com/n8n-io/n8n) holds about 300 built-in integrations, which it calls nodes, and people publish the workflows they build with it. A published workflow names the nodes it uses, so the nodes can be counted. For this chapter each node's name was looked up in GitHub's code search, and the number of public files that contain it was written down. The numbers are rough. Code search does not cover every file, and a file is not a user. They are good enough to rank by.
+
+| System | Public files that use it | What an agent does there |
+| --- | --- | --- |
+| Google Sheets | 150,000 | reads and adds rows |
+| Gmail | 111,000 | reads, sorts and answers mail |
+| Telegram | 108,000 | talks to one person or a group |
+| Slack | 84,000 | talks to a team, in channels and threads |
+| Google Drive | 75,000 | reads and files documents |
+| Notion | 42,000 | reads and writes pages and small databases |
+| Airtable | 42,000 | reads and changes records |
+| WhatsApp | 31,000 | talks to customers |
+| Google Calendar | 25,000 | reads and makes appointments |
+| HubSpot | 17,000 | reacts to contacts, deals and tickets |
+| Microsoft Outlook | 17,000 | reads, sorts and answers mail |
+| GitHub | 17,000 | comments on pull requests and issues |
+| Discord | 15,000 | talks to a community |
+| Jira | 9,000 | reacts to issues and comments on them |
+| Microsoft Teams | 6,000 | talks to a team |
+| Salesforce | 5,000 | reacts to changes in customer records |
+
+Fourteen of the sixteen rows are simply the systems at the top of the count that are either a place to talk to an agent or a place where it works. Sheets, Drive and Calendar share one section because they share one set-up. Microsoft Teams and Salesforce stand low in the count and are here all the same, because in large companies they are what Slack and HubSpot are in small ones, and people who publish their n8n workflows are mostly not large companies. Some things that rank high were left out. Databases such as Postgres are not somebody else's product in the sense meant here, and Shopify, YouTube and WordPress are places where content and orders are, not places where an agent is called.
+
+## The same five questions
+
+Whatever the system, connecting an agent to it means answering five questions, and every section of the two chapters answers them in the same order.
+
+1. **What do you register?** Nothing connects as itself. The system wants an app, a bot or an integration to exist first, with a name and an owner.
+2. **What does the code hold?** The tokens, keys and secrets that come out of that registration. [Chapter 9](/books/building-ai-agents-2027/secrets/) is about keeping them away from the model.
+3. **How do events arrive?** A person mentioning the agent, a new mail or a changed record is an *event*, and the system has to get it to the agent somehow. This is the event source of [chapter 5](/books/building-ai-agents-2027/what-a-tool-call-can-be/), seen from the other end.
+4. **Which permission does each event need?** Systems hand out rights in small pieces, called scopes, permissions or intents. An event arrives only if the app holds the piece that covers it.
+5. **How does the agent act?** The call that posts the answer or changes the record, and the permission for that.
+
+There is a sixth question by now, which is whether the system built anything for agents in particular. In 2026 most of them have.
+
+<DeckFig name="ag-integration-shape" />
+
+## Three ways an event reaches the agent
+
+The third question has only three answers, and knowing them makes every section below shorter.
+
+**The agent opens a connection and keeps it open.** The system sends events down it. Nothing on the agent's side has to be reachable from the internet, so this works from a laptop and from behind a company firewall. Slack's Socket Mode, Discord's Gateway and Salesforce's Pub/Sub API work like this.
+
+**The system calls a web address of yours.** This is a *webhook*. The agent needs a public HTTPS address, and it has to check that each request really comes from the system, because anybody can send a request to a public address. Most systems work like this, among them GitHub, Jira, WhatsApp, Notion and HubSpot.
+
+**The agent asks.** It calls the system on a timer, or holds a request open until there is news, which is called long polling. Telegram offers this, and for a table in Airtable it is the plain way.
+
+Two more things are common to many systems. A notification often does not carry the change. Gmail, Google Drive and Microsoft Graph say only that something changed, and the agent then has to ask what. And the arrangement often runs out. A Gmail watch lasts seven days, a Graph subscription a little less, and a webhook that an app registered in Jira thirty, so an agent that does not renew them stops hearing anything without an error ever showing up.
+
+<DeckFig name="ag-event-paths" />
+
+## Slack
+
+Slack is where most teams put their first agent, because people can call it in the place where the work is already being discussed. It is also the system with the most to say about agents. It can tell an agent that somebody addressed it, it lets the agent answer in the same thread, and it has a set of calls made for agents. So it gets the longest section here, and the other systems are then described by how they differ from it.
+
+### The app
+
+A program never connects to Slack as itself. What connects is an *app*, a record in Slack that holds a name, a list of permissions and a list of the events it wants to hear about. You make one on the [app settings pages](https://docs.slack.dev/app-management/quickstart-app-settings) in four steps.
+
+1. Create the app and pick the workspace it is developed in.
+2. Under OAuth and Permissions, add the permissions it needs. Slack calls a permission a *scope*.
+3. Install the app into the workspace. This is the moment a person reads the list of scopes and approves it.
+4. Under Event Subscriptions, switch events on and name the ones the app wants.
+
+The same settings can be written down in one file, the [app manifest](https://docs.slack.dev/app-manifests), and an app can be created by pasting one. A manifest is the quickest way to see how scopes and events belong together, so here is the manifest for the example that follows. It was written from Slack's [manifest reference](https://docs.slack.dev/reference/app-manifest) and has not been loaded into a workspace.
+
+```yaml
+display_information:
+  name: Desk agent
+features:
+  bot_user:
+    display_name: desk-agent
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - im:history
+      - chat:write
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+      - message.im
+  socket_mode_enabled: true
+```
+
+It asks for three scopes and two events. The agent may hear when it is mentioned, may read direct messages sent to it, and may post. It may not read the channels it sits in, and that is on purpose.
+
+### Two tokens
+
+The code holds two [tokens](https://docs.slack.dev/authentication/tokens), and they do different jobs.
+
+- The **bot token** starts with `xoxb-`. It stands for the app's bot user in one workspace, and the code sends it with every call to Slack's Web API, such as the call that posts a message. It can do what the bot scopes allow and nothing more. You find it on the OAuth and Permissions page once the app is installed.
+- The **app-level token** starts with `xapp-`. It stands for the app as a whole, and its usual job is to open the connection that events arrive on. You make it on the Basic Information page and give it the scope `connections:write`.
+
+A third secret, the **signing secret**, matters only when events come over HTTP, which is the second of the two ways below.
+
+### A socket or a request URL
+
+Slack delivers the same events in two ways, and the choice decides what the agent's machine has to expose.
+
+With [Socket Mode](https://docs.slack.dev/apis/events-api/using-socket-mode) the app calls Slack. It asks for a WebSocket address with the method `apps.connections.open`, using the app-level token, and the events then arrive on that connection. Nothing has to be reachable from the internet, so the agent can run on a laptop or behind a company firewall. The address is not fixed. Slack refreshes a connection every few hours, an app may hold up to 10 at once, and the app confirms each event by sending back its `envelope_id`. The price is that an app in Socket Mode cannot be listed in the public Slack Marketplace, which does not matter for an agent that one company runs for itself.
+
+With the [HTTP Events API](https://docs.slack.dev/apis/events-api) Slack calls the app. You give Slack a Request URL, Slack sends a [challenge](https://docs.slack.dev/apis/events-api/using-http-request-urls) to it to see that the address is yours, and from then on every event is an HTTP POST to that address.
+
+- **Check the signature.** Every request carries the header `X-Slack-Signature`. It is an HMAC-SHA256 over the version string `v0`, the timestamp from the header `X-Slack-Request-Timestamp` and the raw body, keyed with the signing secret. The app [computes the same value and compares](https://docs.slack.dev/authentication/verifying-requests-from-slack), and turns away a request whose timestamp is more than about five minutes old, because that may be an old request sent again by somebody else.
+- **Answer within three seconds.** The app has to return a 2xx status that fast. If it does not, Slack counts the delivery as failed and tries up to three more times, the first almost at once, the second after a minute and the third after five.
+
+Three seconds is far less than an agent needs. The rule over HTTP is therefore to acknowledge first and do the work afterwards. An agent that works first gets the same event again while it is still thinking, and answers the person twice.
+
+### The events an agent needs, and the scope for each
+
+An app receives an event only if it subscribed to it and holds the scope that the event's reference page names.
+
+| Event | It fires when | Scope |
+| --- | --- | --- |
+| [`app_mention`](https://docs.slack.dev/reference/events/app_mention) | somebody mentions the app, in a conversation it is in or one it is then invited to | `app_mentions:read` |
+| [`message.im`](https://docs.slack.dev/reference/events/message.im) | somebody writes to the app in a direct message | `im:history` |
+| [`message.channels`](https://docs.slack.dev/reference/events/message.channels) | anybody posts in a public channel the app is in | `channels:history` |
+| [`message.groups`](https://docs.slack.dev/reference/events/message.groups) | anybody posts in a private channel the app is in | `groups:history` |
+| [`message.mpim`](https://docs.slack.dev/reference/events/message.mpim) | anybody posts in a direct message with several people that the app is in | `mpim:history` |
+| [`reaction_added`](https://docs.slack.dev/reference/events/reaction_added) | somebody adds an emoji reaction | `reactions:read` |
+| [`app_home_opened`](https://docs.slack.dev/reference/events/app_home_opened) | somebody opens the app's own page | none |
+| [`agent_session_stopped`](https://docs.slack.dev/reference/events/agent_session_stopped) | somebody presses stop while the agent is working | `chat:write` |
+
+Two things a person does are not events at all. A click on a button in one of the agent's messages arrives as an [interaction payload](https://docs.slack.dev/interactivity/handling-user-interaction) of the type `block_actions`, and a [slash command](https://docs.slack.dev/interactivity/implementing-slash-commands) arrives as a payload of its own. Over Socket Mode both come down the same connection as the events. Over HTTP each has its own Request URL, and the same three seconds apply.
+
+The first two rows are enough for most agents. The three `message` rows for channels are a different matter, because they hand the agent every message in every channel it is added to. An agent that reads all of that has to store or throw away a great deal that was never meant for it. Slack's own [guide to agents in shared channels](https://docs.slack.dev/ai/building-for-multiplayer) says to answer when addressed, which means acting on `app_mention` and not on every message, and to reply in a thread.
+
+<DeckFig name="ag-slack-mention" />
+
+### The code
+
+Slack's own framework for Python is Bolt. Its [guide to a first app](https://docs.slack.dev/tools/bolt-python/creating-an-app) starts from this file, which is all it takes to connect over Socket Mode with the two tokens.
+
+```python
+import os
+from slack_bolt import App
+from slack_bolt.adapter.socket_mode import SocketModeHandler
+
+# Initializes your app with your bot token and socket mode handler
+app = App(token=os.environ.get("SLACK_BOT_TOKEN"))
+
+# Start your app
+if __name__ == "__main__":
+    SocketModeHandler(app, os.environ["SLACK_APP_TOKEN"]).start()
+```
+
+An agent adds its handlers to that, one for each event in the manifest. The two below are the book's own. The first takes the text of a mention, gives it to the agent and posts the answer in a thread under the message that asked. The second does the same for a direct message. `run_agent` stands for the loop of [chapter 1](/books/building-ai-agents-2027/the-agent-loop/), and here it only repeats the question.
+
+```python
+@app.event("app_mention")
+def answer_mention(event, say):
+    answer = run_agent(event["text"])
+    # Answer in a thread under the message that mentioned the app.
+    say(text=answer, thread_ts=event.get("thread_ts", event["ts"]))
+
+@app.event("message")
+def answer_direct_message(event, say):
+    # message.im: a direct message to the app. Edits and other subtypes are left alone.
+    if event.get("channel_type") == "im" and "subtype" not in event:
+        say(text=run_agent(event["text"]))
+```
+
+Connecting this to a real workspace needs an account, so it was not run that way for the book. What was run is the same app without a workspace. The script takes the sample `app_mention` event from Slack's reference page, signs it with a made-up signing secret in the way described above, and hands it to the app as Slack's servers would over HTTP. The app's calls to Slack go to a small stand-in on the same machine that records them. This is the event.
+
+```json
+{
+    "type": "app_mention",
+    "user": "U061F7AUR",
+    "text": "<@U0LAN0Z89> is it everything a river should be?",
+    "ts": "1515449522.000016",
+    "channel": "C123ABC456",
+    "event_ts": "1515449522000016"
+}
+```
+
+And this is what the run printed. The first block is the call the handler made to `chat.postMessage`.
+
+```text
+signed event: HTTP 200, chat.postMessage calls: 1
+{
+  "channel": "C123ABC456",
+  "text": "You asked: is it everything a river should be?",
+  "thread_ts": "1515449522.000016",
+  "team_id": "T123ABC456"
+}
+event signed with another secret: HTTP 401, chat.postMessage calls: 1
+direct message from a person: HTTP 200, chat.postMessage calls: 2
+direct message from the app itself: HTTP 200, chat.postMessage calls: 2
+5 checks passed
+```
+
+The answer went to the channel the question came from, as a reply under it. The second delivery is the same event signed with a different secret. Bolt refused it with a 401 before a handler ran, so the count of posted messages stayed at one. The last two lines are a direct message, sent once by a person and once with the app's own bot user as its author. The person got an answer. The app's own message was accepted and then dropped by Bolt before it reached the handler, which is what keeps an agent from answering itself.
+
+### Answering
+
+The agent answers with the Web API, and each call needs a bot scope too.
+
+- [`chat.postMessage`](https://docs.slack.dev/reference/methods/chat.postMessage) posts a message and needs `chat:write`. Passing `thread_ts` makes it a reply in a thread. With that scope alone the app can post only in conversations it is a member of.
+- [`chat.update`](https://docs.slack.dev/reference/methods/chat.update) changes a message the app posted earlier, with the same scope. It is the simple way to replace a line that says the agent is working with the answer.
+- A file goes up in two calls, [`files.getUploadURLExternal`](https://docs.slack.dev/reference/methods/files.getUploadURLExternal) and `files.completeUploadExternal`, which need `files:write`. The older single call, `files.upload`, is deprecated.
+
+Slack lets an app post about one message a second into a channel. It cuts a message off above 40,000 characters and advises keeping the text under 4,000, which a long answer from a model passes easily. Split it, or put the long part in a file.
+
+### What Slack built for agents
+
+Slack has a layer on top of all this for [apps that are agents](https://docs.slack.dev/ai/). An app is declared an agent in its settings, which adds the scope `assistant:write`, gives it an entry in Slack's top bar and labels it as an agent wherever it appears. Four parts of that layer change how the code is written.
+
+**Sessions.** A conversation with the agent is a [session](https://docs.slack.dev/ai/agent-sessions) with a status, which is one of processing, active, suspended and closed. The app sets it with `agents.sessions.setStatus`. While the status is processing, Slack shows that the agent is working, and it adds a stop button if the app subscribed to `agent_session_stopped`. The status does not clear when the answer is posted. The app has to set it to active itself, and a session left in processing times out after an hour.
+
+**Streaming.** An answer can appear [while the model writes it](https://docs.slack.dev/ai/developing-agents). Three methods do this, `chat.startStream`, `chat.appendStream` and `chat.stopStream`, and Bolt wraps them in one helper. A stream may stay open for 10 minutes at most. Slack's advice is to stream when the model is slow to write but done within that time, and to post a normal message when the work runs longer. This is the example from Slack's guide.
+
+```python
+from slack_bolt import SayStream
+
+def handle_message(say_stream: SayStream):
+    """Stream a response to a message."""
+    streamer = say_stream()
+    streamer.append(markdown_text="Here's my response...")
+    streamer.append(markdown_text="And here's more...")
+    streamer.stop()
+```
+
+**Suggested prompts.** When somebody opens a conversation with the agent, the app can offer a few ready questions with `assistant.threads.setSuggestedPrompts`. They are shown above the conversation, and a prompt that is clicked arrives as an ordinary `message.im` event.
+
+**Context.** A question in Slack is usually about something in Slack. For that the agent can [search the workspace](https://docs.slack.dev/ai/agent-context-management) with `assistant.search.context`, which covers messages, files, channels and canvases. With a bot token the call needs an `action_token` taken from the event that started the work, so the search is tied to something a person just did.
+
+Two dates matter if you read older examples. The place where these conversations happen moved into the app's Messages tab on [30 June 2026](https://docs.slack.dev/changelog/2026/06/30/agent-messages-tab). The earlier design, which the manifest calls `assistant_view`, reaches its [deprecation in February 2027](https://docs.slack.dev/ai/migrating-to-agent-messaging), and its methods `assistant.threads.setStatus` and `assistant.threads.setTitle` give way to the session methods above. Some of these features need a paid Slack plan, although the settings show them on every plan. Slack's developer programme gives out a sandbox workspace that has them.
+
+Slack also meets agents from the other side, through MCP, the protocol of [chapter 4](/books/building-ai-agents-2027/more-tools-than-fit-in-a-prompt/). The [Slack MCP server](https://docs.slack.dev/ai/slack-mcp-server) lets an agent that lives somewhere else search channels, read and send messages and work with canvases, and a workspace admin approves each client that connects to it. The [Slackbot MCP client](https://docs.slack.dev/ai/slackbot-mcp-client) goes the opposite way. It connects your MCP server to Slack's own assistant, which then calls your tools when a person's request needs them.
+
+### When Slack is the right front door
+
+- **An agent that a whole team shares.** Somebody asks in a channel, the answer is in the thread, and everybody else can read it, correct it or carry on from it.
+- **Approvals.** The agent posts what it is about to do with two buttons, and the click comes back as a `block_actions` payload. This is the approval gate of [chapter 7](/books/building-ai-agents-2027/approvals/) with Slack as its screen.
+- **Alerts that somebody can question.** A monitoring system posts into a channel, and the agent, mentioned under the alert, looks into it and reports in the same thread.
+- **A private assistant.** In a direct message the agent works for one person, and the session features above make it feel like a chat product.
+
+## Telegram
+
+Telegram ranks third in the count above, ahead of Slack, and the reason shows as soon as you connect to it. There is no app to register, no list of scopes and no OAuth. There is one token.
+
+**What you register.** A bot. Its token comes out of a chat with an account called BotFather, which is how n8n's own Telegram credential [tells its users](https://github.com/n8n-io/n8n/blob/master/packages/nodes-base/credentials/TelegramApi.credentials.ts) to get one.
+
+**What the code holds.** The token, which has the bot's ID, a colon and a secret part of at least 24 characters. n8n builds the address of every call from `https://api.telegram.org/bot` followed by the token, so the token is part of the address. Addresses end up in logs, and a log line that holds the address of a call to Telegram holds the key to the bot.
+
+**How events arrive.** Telegram calls an event an *update*, and a bot can receive updates by polling or by a webhook, never both. The facts below are read from the [source code](https://github.com/tdlib/telegram-bot-api) of the Bot API server, which Telegram publishes.
+
+- **Long polling.** The bot calls `getUpdates` and the server holds the request open until there is something to send, for up to 50 seconds. A call returns up to 100 updates, and the `offset` parameter tells the server which ones the bot has already seen. Nothing has to be reachable from outside. Only one copy of the bot may poll. A second copy is stopped, and the error says why.
+- **A webhook.** The bot calls `setWebhook` with an HTTPS address, on port 443, 80, 88 or 8443, and Telegram posts each update to it. While a webhook is set, `getUpdates` is refused with the status 409.
+
+The server does not sign the requests it sends to a webhook. What it offers in place of a signature is a secret token. The bot passes `secret_token` to `setWebhook`, a string of up to 256 characters from the base64url set, which is letters, digits, hyphens and underscores, and Telegram sends it back in the header `X-Telegram-Bot-Api-Secret-Token` of every request. The receiver compares the two. This is weaker than the signatures that Slack and most other systems use. It proves that the sender knows the secret. It says nothing about whether the body is what Telegram sent.
+
+**The updates.** A bot's token is its only credential, and no scopes come with it, so nothing has to be granted for an update. The bot chooses what it wants with the `allowed_updates` parameter of either method. The second column says what the server's code puts into each one.
+
+| Update | What it carries |
+| --- | --- |
+| `message` | a message |
+| `edited_message` | a message again, after it was edited |
+| `callback_query` | the `callback_data` of a button that the bot put under a message |
+| `message_reaction` | the old and the new reactions on a message |
+| `my_chat_member` | the bot's old and new membership of a chat |
+| `business_message` | a message with the ID of a business connection |
+| `stopped_message_generation` | the ID of a draft, described under the last heading of this section |
+
+What stands in for a permission is one setting on the bot. The answer to the method `getMe` has a field named `can_read_all_group_messages`. An agent in a group should have it set to false and should check it at start-up.
+
+**How the agent acts.** With `sendMessage` and `editMessageText`, whose names say what they do, with `sendChatAction`, which can show the bot as typing, and with `answerCallbackQuery`, which answers the press of a button. When calls come too fast the server answers with the status 429 and says how many seconds to wait.
+
+**Made for agents.** The current server has two methods for an answer that is still being written, `sendMessageDraft` and `sendRichMessageDraft`. A draft has a `draft_id` and a parameter named `can_stop`, and the update `stopped_message_generation` brings the ID of a draft back to the bot. Read together, the names describe the same pair that Slack's sessions give an agent, text that appears while the model writes and a way for the person to stop it.
+
+**Good for.**
+
+- A personal agent. One person, one chat, and no administrator to ask.
+- An agent that reports, with buttons under the message for the next step. The press comes back as a `callback_query`, which makes it a small approval screen.
+- A small team's helper in a group chat.
+
+## WhatsApp
+
+On WhatsApp the agent talks to customers and not to colleagues. A business has a phone number, people write to it, and the agent answers through Meta's Cloud API. Meta sets the rules for that conversation more tightly than any other system here.
+
+**What you register.** A [Meta app](https://developers.facebook.com/docs/whatsapp/cloud-api/get-started) whose use case is WhatsApp, tied to a business portfolio. When you start, Meta creates a test account and a test phone number for you, so the first message can be sent before a real number is connected.
+
+**What the code holds.** An access token and the app secret. The token on the set-up page expires quickly. For a server you make a *system user* in the business settings and generate a token for it, with the permissions `whatsapp_business_messaging` and `whatsapp_business_management`. The app secret is used to check webhooks.
+
+**How events arrive.** Only as webhooks, to an HTTPS address with a valid certificate. A self-signed one is not supported. Setting the address up is a [handshake](https://developers.facebook.com/docs/whatsapp/webhooks). Meta sends a GET request with three parameters, `hub.mode`, `hub.verify_token` and `hub.challenge`. The app compares the verify token with the string it chose earlier and, if they match, answers with the challenge.
+
+Every delivery after that is a POST signed in the header `X-Hub-Signature-256`, which holds `sha256=` followed by an HMAC-SHA256 over the body, keyed with the app secret. When a delivery fails, Meta tries again at once and then a few more times over the next seven days. The receiver therefore has to recognise a message it has already handled.
+
+| Webhook field | It reports | Permission |
+| --- | --- | --- |
+| `messages` | a message from a person, and the delivery status of the messages the business sent | `whatsapp_business_messaging` |
+| the other fields | changes to the account, such as alerts and capability updates | `whatsapp_business_management` |
+
+**How the agent acts.** It sends with `POST /{phone-number-id}/messages`, with the token as a bearer token. What it may send depends on a clock.
+
+- When a person writes to the business, a **24-hour customer service window** opens, and each further message from that person starts the 24 hours again. Inside the window the agent may answer in free text.
+- Outside the window the business may send only a **template message**, a text that Meta approved beforehand.
+
+For an agent this means that it can answer and cannot start. An agent that should remind a customer of something next week needs a template for that reminder.
+
+A number may send one message every six seconds to the same person and 80 a second in total. While the agent works it can show a typing indicator and mark the person's message as read, and those two are the signs of progress the API gives it.
+
+**Made for agents.** Meta has an agent of its own, the Meta Business Agent. It answers customers from the knowledge a business gives it and can call the business's APIs. It is a product of Meta's that a business configures and pays for. Your own agent does not go through it. It uses the webhook and the send call above. The two can share a number, and a thread control call passes a conversation from one to the other.
+
+**Good for.**
+
+- Answering customers' questions about orders, bookings and opening hours.
+- Taking a request in, asking for what is missing and passing it to a person with the details in order.
+- Sending an approved notice, such as a delivery time, and handling the reply.
+
+## Discord
+
+Discord looks like Slack from the outside, with servers where Slack has workspaces and a bot that sits in channels. Underneath it makes one thing much stricter, which is the right to read what people write.
+
+**What you register.** An app in Discord's [developer portal](https://docs.discord.com/developers/quick-start/getting-started). A new app has a bot user from the start. When it is installed into a server it asks for the scopes `bot` and `applications.commands`, and for the permissions the bot user should have there, such as sending messages.
+
+**What the code holds.** The bot token, which is shown once on the Bot page and goes into the header `Authorization: Bot <token>` of every call. For interactions over HTTP it also needs the app's public key, which is not a secret.
+
+**How events arrive.** Over the [Gateway](https://docs.discord.com/developers/events/gateway), a WebSocket that the bot opens, as with Slack's Socket Mode. When it connects, the bot names its *intents*. An intent is a group of events, and Discord sends only the groups that were named.
+
+| Event | It fires when | Intent |
+| --- | --- | --- |
+| `MESSAGE_CREATE` | a message is posted in a server or in a private chat with the bot | `GUILD_MESSAGES` in a server, `DIRECT_MESSAGES` in a private chat |
+| `MESSAGE_REACTION_ADD` | a message gets a new reaction | `GUILD_MESSAGE_REACTIONS` or `DIRECT_MESSAGE_REACTIONS` |
+| `INTERACTION_CREATE` | somebody uses a command of the app, or a button or a form in one of its messages | none |
+
+The intent that matters most is not in the table. Receiving `MESSAGE_CREATE` does not mean receiving the text. Without the intent `MESSAGE_CONTENT` the fields that hold the content of a message arrive empty. That intent is *privileged*. It is switched on in the portal, an app in 100 or more servers has to be verified and have the intent approved, and Discord reviews the access again once more than 10,000 people can see the app. Some content is exempt, and the exemptions include the two cases an agent needs. The text is always there in a direct message to the bot and in a message that mentions it. So an agent that answers when it is addressed needs no privileged intent at all.
+
+**Interactions.** A slash command or a button click is an [interaction](https://docs.discord.com/developers/interactions/overview), and an app receives interactions in one of two ways and never both. By default they come over the Gateway. If the app sets an Interactions Endpoint URL they come as HTTPS requests to it, and then the app does not need the Gateway for them. Each such request carries the headers `X-Signature-Ed25519` and `X-Signature-Timestamp`. The signature is made with Discord's private key over the timestamp followed by the body, and the app checks it with its public key and answers 401 when it does not fit. This is not an HMAC with a shared secret, as with the other systems. Nobody who learns the public key can forge a request with it.
+
+An interaction has to get a first answer [within three seconds](https://docs.discord.com/developers/interactions/receiving-and-responding), or its token stops working. Discord has an answer made for work that takes longer. The app replies with a *deferred* response, the person sees that the bot is thinking, and the app then has 15 minutes to put the real answer in its place by editing it.
+
+**How the agent acts.** It answers an interaction with `POST /interactions/<interaction_id>/<interaction_token>/callback` and later edits that answer with `PATCH /webhooks/<application_id>/<interaction_token>/messages/@original`. It posts an ordinary [message](https://docs.discord.com/developers/resources/message) with `POST /channels/{channel.id}/messages`, for which the bot needs the permission `SEND_MESSAGES` in that channel. A message holds up to 2,000 characters, half of what Slack advises, so a long answer has to be cut into several. Discord keeps no SDK of its own and points to libraries from its community, such as discord.py and discord.js.
+
+**Made for agents.** Nothing in particular. The deferred response and the edit are what an agent uses to show that it is working and then to answer.
+
+**Good for.**
+
+- Communities and open source projects, where the people who ask are already there.
+- A support bot that answers when it is mentioned and hands over to a person in the same thread.
+- Slash commands for fixed tasks, with the agent behind them for the free text.
+
+## Microsoft Teams
+
+Teams is to companies on Microsoft 365 what Slack is elsewhere, and an agent in it does the same job. The differences are that events come as HTTPS requests, that the request is checked with a signed token and not with a shared secret, and that Microsoft's SDK does most of this for you.
+
+**What you register.** An agent, with the Teams developer command line or in the Developer Portal for Teams. One command, `teams app create`, [does all of it](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/registering-agent-teams-platform). It makes an app registration in Microsoft Entra, registers the agent's address with the service that carries messages between Teams and agents, writes a starter app manifest and saves the credentials in a local `.env` file. The command does this without the Azure portal. The manifest says where the agent may be used, in private chats, in group chats or in the channels of a team.
+
+**What the code holds.** Three values, which the SDK reads from the [environment](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/configure-agent-runtime-authentication) as `CLIENT_ID`, `CLIENT_SECRET` and `TENANT_ID`. An agent hosted in Azure can use a managed identity in place of the secret, and then holds no secret at all.
+
+**How events arrive.** As HTTPS requests to one address of the agent, by convention `/api/messages`. Teams sends each event as an *activity*. Each request carries a bearer token in its `Authorization` header, a JSON web token signed by Microsoft. [The SDK checks](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/incoming-request-authentication) the signature against Microsoft's published keys, the issuer, and that the token was made out to this agent's ID, before any handler runs. When an activity keeps the agent busy for longer than 15 seconds, Teams sends it again, so the agent has to expect the same message twice.
+
+**The activities, and what each needs.**
+
+| Activity | It arrives when | What it takes |
+| --- | --- | --- |
+| `message` | somebody writes to the agent in a private chat | the agent is installed for that person |
+| `message` | somebody mentions the agent in a channel or a group chat | nothing more, once the agent is installed there |
+| `message` | anybody writes anything in a channel | the permission `ChannelMessage.Read.Group` |
+| `message` | anybody writes anything in a group chat | the permission `ChatMessage.Read.Chat` |
+| `messageReaction` | somebody reacts to a message | none |
+| `adaptiveCard/action` | somebody clicks a button on a card | none |
+| `conversationUpdate` | people, or the agent itself, are added to a conversation | none |
+| `installationUpdate` | the agent is installed or removed | none |
+
+The third and fourth rows are the counterpart of Slack's channel history scopes, and Teams treats them more strictly. By default an agent in a channel or a group chat [receives only the messages that mention it](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/channel-messages-with-rsc). To receive the rest it declares those two permissions in its manifest, under `authorization.permissions.resourceSpecific`, and the owner of the team or the chat has to agree when the app is installed. Microsoft calls this resource-specific consent, because the consent covers one team or one chat and not the whole organisation. Even then the agent is never sent what other agents and bots wrote.
+
+**How the agent acts.** In the handler, through the context it is given. This is the smallest handler in Microsoft's [guide](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/activities-handlers), for the Python SDK. It was not run for the book.
+
+```python
+@app.on_message
+async def handle_message(ctx: ActivityContext[MessageActivity]):
+    await ctx.send(f"You said: {ctx.activity.text}")
+```
+
+**Made for agents.** Teams can [stream](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/streaming-ux) an answer. The agent first sends short status lines that say what it is doing, and then the text in pieces as the model writes it. The SDK spaces the pieces about half a second apart, so the code can pass them on as they come. A stream may run for 10 minutes, the same limit as in Slack. Past that the SDK keeps collecting the text and writes it into the message when the code finalises the answer. The SDK itself belongs to a family that Microsoft built for agents and that takes the place of the older Bot Framework SDK. The same agent can be offered in Microsoft 365 Copilot as well as in Teams.
+
+**Good for.** Everything in the list for Slack, in an organisation that runs on Microsoft 365. An agent in Teams is also close to the mail and the calendars of the same people, which [chapter 22](/books/building-ai-agents-2027/integrating-with-work-systems/) reaches through Microsoft Graph, with an app in the same Entra directory.
+
+## The chat platforms side by side
+
+The five differ most in how much an agent may read without being addressed, and in what they give it to show that it is working. Two things that every one of them needs are left for [chapter 22](/books/building-ai-agents-2027/integrating-with-work-systems/), because the work systems need them as well. They are a way to check that an event is real, and a way to cope with the same event arriving twice.
+
+| System | Events arrive by | The request is proved by | Smallest useful permission | Made for agents |
+| --- | --- | --- | --- | --- |
+| [Slack](https://docs.slack.dev/) | a socket the app opens, or webhooks | a signature with a shared secret | `app_mentions:read`, `im:history`, `chat:write` | sessions, streaming, an MCP server |
+| [Telegram](https://github.com/tdlib/telegram-bot-api) | long polling, or a webhook | a secret value in a header | only the token | message drafts that can be stopped |
+| [WhatsApp](https://developers.facebook.com/docs/whatsapp/cloud-api) | webhooks | a signature with a shared secret | `whatsapp_business_messaging` | Meta's own agent product |
+| [Discord](https://docs.discord.com/developers/intro) | a socket the bot opens, or webhooks for interactions | a signature with a private key | `GUILD_MESSAGES` and `DIRECT_MESSAGES`, and no privileged intent if it answers mentions and direct messages | deferred answers |
+| [Microsoft Teams](https://learn.microsoft.com/en-us/microsoftteams/platform/) | webhooks | a signed token | none beyond being installed, if it answers mentions | streaming, an SDK for agents |

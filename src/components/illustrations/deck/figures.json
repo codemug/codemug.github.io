@@ -1344,6 +1344,42 @@
     },
     "dwell": 4500
   },
+  "ag-integration-shape": {
+    "slides": [
+      "a46-integration-shape"
+    ],
+    "captions": {
+      "a46-integration-shape": "The five questions that every integration answers, with Slack's answers on the right. (Simplified. Each system has its own names for these things.)"
+    },
+    "dwell": 4500
+  },
+  "ag-event-paths": {
+    "slides": [
+      "a47-event-paths"
+    ],
+    "captions": {
+      "a47-event-paths": "The three ways an event gets from a system to an agent, and what each one costs. (Simplified. Some systems offer two of them.)"
+    },
+    "dwell": 4500
+  },
+  "ag-slack-mention": {
+    "slides": [
+      "a48-slack-mention"
+    ],
+    "captions": {
+      "a48-slack-mention": "One mention in Slack, from the socket to the answer in the thread. (Socket Mode. Over HTTP the event is a signed request, and the confirmation is the HTTP status.)"
+    },
+    "dwell": 4500
+  },
+  "ag-renewals": {
+    "slides": [
+      "a49-renewals"
+    ],
+    "captions": {
+      "a49-renewals": "How long each arrangement in this chapter lasts before it has to be renewed, from the shortest to the longest. (Each number is the vendor's own. The token on GitHub is renewed by its SDK, the others by your code.)"
+    },
+    "dwell": 4500
+  },
   "ag-eval-loop": {
     "slides": [
       "a36-eval-loop"
