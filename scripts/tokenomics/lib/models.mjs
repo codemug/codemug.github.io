@@ -11,6 +11,13 @@ const ORDER = [
   "muse-spark-open",
   "nemotron-3.5-super-vl",
   "gemma-4-31b",
+  // Added 2026-12-25, after the first seven so the page's default and the article's worked numbers stay as they are.
+  "qwen4-35b-a3b",
+  "muse-glimmer-1.5-30b",
+  "glm-5.4",
+  "hy4.1-flash",
+  "nemochonk-nano-95b",
+  "nemochonk-flash-422b",
 ];
 
 const BIT_KEYS = ["4", "8", "16"];
@@ -63,7 +70,7 @@ function toModel(x) {
   };
 }
 
-// Build all seven model records in contract order.
+// Build every model record in contract order.
 export function buildModels() {
   const seeds = readSeed("models_focus.json");
   if (!Array.isArray(seeds)) fail(["models_focus.json: expected a JSON array"]);

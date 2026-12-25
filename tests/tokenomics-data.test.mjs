@@ -48,17 +48,20 @@ test("build exits 0 and writes all six files", () => {
   assert.match(report, /exit 0|tokenomics build ->/);
 });
 
-test("models.json: the seven contract ids with 4/8/16-bit checkpoints", () => {
+test("models.json: the thirteen contract ids, the first seven unchanged and in place, with 4/8/16-bit checkpoints", () => {
   assert.deepEqual(
     models.map((m) => m.id),
-    ["qwen3.8-27b", "qwen3.8-flash-next", "kimi-k3.1-pro", "deepseek-v4.1-flash", "muse-spark-open", "nemotron-3.5-super-vl", "gemma-4-31b"],
+    [
+      "qwen3.8-27b", "qwen3.8-flash-next", "kimi-k3.1-pro", "deepseek-v4.1-flash", "muse-spark-open", "nemotron-3.5-super-vl", "gemma-4-31b",
+      "qwen4-35b-a3b", "muse-glimmer-1.5-30b", "glm-5.4", "hy4.1-flash", "nemochonk-nano-95b", "nemochonk-flash-422b",
+    ],
   );
   for (const m of models) {
     assert.deepEqual(Object.keys(m.checkpoints).sort(), ["16", "4", "8"], `model ${m.id} checkpoint keys`);
   }
 });
 
-test("api_prices: the three claude ids and the seven expected reference prices", () => {
+test("api_prices: the three claude ids and the thirteen expected reference prices", () => {
   assert.deepEqual(
     apiPrices.filter((r) => r.group === "claude").map((r) => r.id).sort(),
     ["Anthropic:claude-fable-5-1", "Anthropic:claude-opus-5-5", "Anthropic:claude-sonnet-5-5"],
@@ -71,6 +74,13 @@ test("api_prices: the three claude ids and the seven expected reference prices",
     "ref:muse-spark-open": [1.25, 0.15, 4.25],
     "ref:nemotron-3.5-super-vl": [0.15, 0.02, 0.5],
     "ref:gemma-4-31b": [0.15, 0.06, 0.4],
+    // maker prices, except Muse Glimmer (no maker API: the median of four hosts) and Hy4.1 (the maker's endpoint on OpenRouter)
+    "ref:qwen4-35b-a3b": [0.06, 0.006, 0.36],
+    "ref:muse-glimmer-1.5-30b": [0.3, 0.04, 1.2],
+    "ref:glm-5.4": [1.4, 0.26, 4.4],
+    "ref:hy4.1-flash": [0.035, 0.0015, 0.1405],
+    "ref:nemochonk-nano-95b": [0.105, 0.0125, 0.3],
+    "ref:nemochonk-flash-422b": [0.21, 0.025, 0.6],
   };
   for (const [id, [input, cached, output]] of Object.entries(expected)) {
     const r = apiPrices.find((x) => x.id === id);
@@ -80,6 +90,22 @@ test("api_prices: the three claude ids and the seven expected reference prices",
     assert.equal(r.input, input, `${id} input`);
     assert.equal(r.cachedInput, cached, `${id} cachedInput`);
     assert.equal(r.output, output, `${id} output`);
+  }
+});
+
+test("every model row is consistent: sizes grow with the bit width, estimates are marked, and it has a like-for-like price", () => {
+  for (const m of models) {
+    const [c4, c8, c16] = ["4", "8", "16"].map((b) => m.checkpoints[b]);
+    assert.ok(c4.sizeGb <= c8.sizeGb && c8.sizeGb <= c16.sizeGb, `${m.id}: checkpoint sizes are not ordered`);
+    for (const c of [c4, c8, c16]) {
+      assert.equal(c.estimated, c.repo == null, `${m.id}: estimated must mean no published checkpoint`);
+      assert.ok(c.readGbNonrouted > 0 && c.readGbRouted >= 0, `${m.id}: weights read per step`);
+    }
+    assert.ok(m.A > 0 && m.A <= m.P, `${m.id}: active parameters within the total`);
+    assert.equal(m.kvBf16, 2 * m.kvFp8, `${m.id}: BF16 KV is twice the FP8 KV`);
+    assert.ok(Number.isInteger(m.kvFp8) && m.kvFp8 > 0 && m.S >= 0 && m.L > 0, `${m.id}: KV bytes, fixed bytes and layers`);
+    assert.equal(m.E > 1, m.checkpoints["16"].readGbRouted > 0, `${m.id}: only a model with routed experts reads routed weights`);
+    assert.ok(apiPrices.some((p) => p.id === `ref:${m.id}` && p.linkedModelId === m.id), `${m.id}: no reference price`);
   }
 });
 

@@ -4278,5 +4278,939 @@
       "https://recipes.vllm.ai/Google/gemma-4-31B-it.json"
     ],
     "captured": "2026-11-09"
+  },
+  {
+    "id": "qwen4-35b-a3b",
+    "name": "Qwen4 35B A3B",
+    "hf_repo": "Qwen/Qwen4-35B-A3B",
+    "release_date": "2026-12-03",
+    "release_date_kind": "hf_repo_created",
+    "license": "apache-2.0",
+    "context_max": 1048576,
+    "total_params_b": 35.038,
+    "active_params_b": 3.832,
+    "active_matmul_params_b": 3.323,
+    "all_params_b_incl_vision_mtp_lookup": 56.823,
+    "params_source": "derived from safetensors headers; vendor says 35B with 3B activated, plus 20B n-gram embedding and 2B MTP",
+    "params_b_by_part": {
+      "dense": 1.682,
+      "shared": 0.126,
+      "routed": 32.212,
+      "embed": 0.509,
+      "lm_head": 0.509,
+      "lookup": 20.48,
+      "vision": 0.447,
+      "audio": 0.0,
+      "mtp": 0.859
+    },
+    "moe": {
+      "E_routed": 256,
+      "k_per_token": 8,
+      "shared_experts": 1,
+      "dense": false
+    },
+    "arch": {
+      "num_layers": 40,
+      "hidden_size": 2048,
+      "num_attention_heads": 16,
+      "num_kv_heads": 2,
+      "head_dim": 256,
+      "attention_type": "hybrid_linear (Gated DeltaNet x30 + QSA sparse attention x10)",
+      "full_attention_layers": 10,
+      "sliding_window": null,
+      "mtp_layers": 1,
+      "linear_attention_state_bytes_per_seq": {
+        "fp32_state": 64389120,
+        "bf16_state": null
+      }
+    },
+    "kv_bytes_per_token": {
+      "fp8": 11520,
+      "bf16": 23040,
+      "kind": "derived",
+      "formula": "10 QSA layers x (2 x 2 KV heads x 256 + 128 raw indexer key, per token as in the Qwen3.8 Flash Next row); fixed 30 GDN x (32 x 128 x 128 x 4 B + 3 x 8,192 x 2 B). The model also has a native NVFP4 KV cache, smaller than the FP8 counted here"
+    },
+    "fixed_bytes_per_seq": {
+      "fp8_kv_fp32_state": 64389120,
+      "bf16_kv": 64389120
+    },
+    "kv_bytes_32k_request_fp8": 441876480,
+    "dp_attention_recommended": false,
+    "dp_attention_note": "recipe default is tensor parallel (vLLM recipes.vllm.ai recommended_command, B300, TP1). With 2 KV heads, TP above 2 replicates the KV cache",
+    "m1_inputs": {
+      "P": 35038000000.0,
+      "A": 3832000000.0,
+      "E": 256,
+      "k": 8,
+      "L": 40,
+      "kv_fp8": 11520,
+      "S": 64389120,
+      "h_kv": 2,
+      "dpa": false
+    },
+    "checkpoints_by_bits": {
+      "4": {
+        "repo": "nvidia/Qwen4-35B-A3B-NVFP4",
+        "format": "NVFP4 (ModelOpt MIXED_PRECISION)",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 46.88,
+        "source_url": "https://huggingface.co/api/models/nvidia/Qwen4-35B-A3B-NVFP4?blobs=true",
+        "bits_per_weight_all": 6.6,
+        "bits_per_weight_text": 10.7,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 56.823B, text = 35.038B",
+        "text_resident_gb": 23.77,
+        "gb_by_role": {
+          "dense": 3.365,
+          "shared": 0.252,
+          "routed": 18.12,
+          "embed": 1.017,
+          "lm_head": 1.017,
+          "lookup": 20.48,
+          "vision": 0.893,
+          "audio": 0.0,
+          "mtp": 1.717
+        },
+        "read_per_step_gb_b1": 5.2,
+        "nonrouted_read_gb": 4.634,
+        "routed_gb": 18.12,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded",
+        "higher_precision_tensors": "routed experts NVFP4; n-gram table FP8; dense, embedding and lm_head BF16"
+      },
+      "8": {
+        "repo": "Qwen/Qwen4-35B-A3B-FP8",
+        "format": "FP8 (routed experts and n-gram table)",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 60.17,
+        "source_url": "https://huggingface.co/api/models/Qwen/Qwen4-35B-A3B-FP8?blobs=true",
+        "bits_per_weight_all": 8.47,
+        "bits_per_weight_text": 13.74,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 56.823B, text = 35.038B",
+        "text_resident_gb": 37.871,
+        "gb_by_role": {
+          "dense": 3.365,
+          "shared": 0.252,
+          "routed": 32.22,
+          "embed": 1.017,
+          "lm_head": 1.017,
+          "lookup": 20.48,
+          "vision": 0.893,
+          "audio": 0.0,
+          "mtp": 0.912
+        },
+        "read_per_step_gb_b1": 5.64,
+        "nonrouted_read_gb": 4.634,
+        "routed_gb": 32.22,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded",
+        "higher_precision_tensors": "dense, shared experts, embedding and lm_head BF16"
+      },
+      "16": {
+        "repo": "Qwen/Qwen4-35B-A3B",
+        "format": "BF16",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 113.65,
+        "source_url": "https://huggingface.co/api/models/Qwen/Qwen4-35B-A3B?blobs=true",
+        "bits_per_weight_all": 16.0,
+        "bits_per_weight_text": 25.95,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 56.823B, text = 35.038B",
+        "text_resident_gb": 70.075,
+        "gb_by_role": {
+          "dense": 3.365,
+          "shared": 0.252,
+          "routed": 64.425,
+          "embed": 1.017,
+          "lm_head": 1.017,
+          "lookup": 40.961,
+          "vision": 0.893,
+          "audio": 0.0,
+          "mtp": 1.717
+        },
+        "read_per_step_gb_b1": 6.647,
+        "nonrouted_read_gb": 4.634,
+        "routed_gb": 64.425,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded",
+        "higher_precision_tensors": "all BF16"
+      }
+    },
+    "engines": [
+      {
+        "engine": "vLLM",
+        "min_version": "0.36.0",
+        "recipe_url": "https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B.json"
+      },
+      {
+        "engine": "SGLang",
+        "min_version": "latest",
+        "recipe_url": "https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B"
+      }
+    ],
+    "source_urls": [
+      "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/main/config.json",
+      "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/main/README.md",
+      "https://huggingface.co/api/models/Qwen/Qwen4-35B-A3B?blobs=true",
+      "https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B.json"
+    ],
+    "captured": "2026-12-25"
+  },
+  {
+    "id": "muse-glimmer-1.5-30b",
+    "name": "Muse Glimmer 1.5 30B",
+    "hf_repo": "meta-models/Muse-Glimmer-1.5-30B",
+    "release_date": "2026-12-10",
+    "release_date_kind": "hf_repo_created",
+    "license": "apache-2.0",
+    "context_max": 1048576,
+    "total_params_b": 27.855,
+    "active_params_b": 27.855,
+    "active_matmul_params_b": 26.51,
+    "all_params_b_incl_vision_mtp_lookup": 29.777,
+    "params_source": "derived from safetensors headers; vendor says 29.6B including the vision encoder",
+    "params_b_by_part": {
+      "dense": 25.165,
+      "shared": 0.0,
+      "routed": 0.0,
+      "embed": 1.345,
+      "lm_head": 1.345,
+      "lookup": 0.0,
+      "vision": 1.922,
+      "audio": 0.0,
+      "mtp": 0.0
+    },
+    "moe": {
+      "E_routed": 1,
+      "k_per_token": 1,
+      "shared_experts": 0,
+      "dense": true
+    },
+    "arch": {
+      "num_layers": 52,
+      "hidden_size": 6656,
+      "num_attention_heads": 32,
+      "num_kv_heads": 2,
+      "head_dim": 128,
+      "attention_type": "sliding_window_mix (39 sliding 2,048 + 13 global), dense, gated attention",
+      "full_attention_layers": 13,
+      "sliding_window": 2048,
+      "mtp_layers": 0,
+      "linear_attention_state_bytes_per_seq": {
+        "fp32_state": null,
+        "bf16_state": null
+      }
+    },
+    "kv_bytes_per_token": {
+      "fp8": 6656,
+      "bf16": 13312,
+      "kind": "derived",
+      "formula": "13 global layers x 2 x 2 KV heads x 128; fixed 39 sliding layers x 512 elements x 2,048 window"
+    },
+    "fixed_bytes_per_seq": {
+      "fp8_kv_fp32_state": 40894464,
+      "bf16_kv": 81788928
+    },
+    "kv_bytes_32k_request_fp8": 258998272,
+    "dp_attention_recommended": false,
+    "dp_attention_note": "recipe default is tensor parallel (vLLM recipes.vllm.ai recommended_command). With 2 KV heads, TP above 2 replicates the KV cache",
+    "m1_inputs": {
+      "P": 27855000000.0,
+      "A": 27855000000.0,
+      "E": 1,
+      "k": 1,
+      "L": 52,
+      "kv_fp8": 6656,
+      "S": 40894464,
+      "h_kv": 2,
+      "dpa": false
+    },
+    "checkpoints_by_bits": {
+      "4": {
+        "repo": "meta-models/Muse-Glimmer-1.5-30B-NVFP4",
+        "format": "NVFP4 on FFN layers (maker's QAT release)",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 17.4,
+        "source_url": "https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B-NVFP4?blobs=true",
+        "bits_per_weight_all": 4.68,
+        "bits_per_weight_text": 5.0,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 29.777B, text = 27.855B",
+        "text_resident_gb": 15.67,
+        "gb_by_role": {
+          "dense": 14.157,
+          "shared": 0.0,
+          "routed": 0.0,
+          "embed": 0.756,
+          "lm_head": 0.756,
+          "lookup": 0.0,
+          "vision": 1.731,
+          "audio": 0.0,
+          "mtp": 0.0
+        },
+        "read_per_step_gb_b1": 14.914,
+        "nonrouted_read_gb": 14.914,
+        "routed_gb": 0.0,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded",
+        "higher_precision_tensors": "attention projections and lm_head BF16; vision encoder mixed NVFP4 and MXFP8"
+      },
+      "8": {
+        "repo": null,
+        "format": "no 8-bit checkpoint from the maker or a serving vendor",
+        "kind": "derived fallback",
+        "size_gb": 30.15,
+        "source_url": null,
+        "bits_per_weight_all": 8.1,
+        "bits_per_weight_text": 8.1,
+        "bpw_formula": "no published checkpoint; size = all parameters (29.777B) x 8.1 / 8, routed = routed parameters x 8.1 / 8, nonrouted at 8.1 bits",
+        "read_per_step_gb_b1": 26.841,
+        "nonrouted_read_gb": 26.841,
+        "routed_gb": 0.0,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded"
+      },
+      "16": {
+        "repo": "meta-models/Muse-Glimmer-1.5-30B",
+        "format": "BF16",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 59.55,
+        "source_url": "https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B?blobs=true",
+        "bits_per_weight_all": 16.0,
+        "bits_per_weight_text": 17.1,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 29.777B, text = 27.855B",
+        "text_resident_gb": 55.71,
+        "gb_by_role": {
+          "dense": 50.33,
+          "shared": 0.0,
+          "routed": 0.0,
+          "embed": 2.69,
+          "lm_head": 2.69,
+          "lookup": 0.0,
+          "vision": 3.844,
+          "audio": 0.0,
+          "mtp": 0.0
+        },
+        "read_per_step_gb_b1": 53.02,
+        "nonrouted_read_gb": 53.02,
+        "routed_gb": 0.0,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded",
+        "higher_precision_tensors": "all BF16"
+      }
+    },
+    "engines": [
+      {
+        "engine": "vLLM",
+        "min_version": "0.36.0",
+        "recipe_url": "https://recipes.vllm.ai/meta-models/Muse-Glimmer-1.5-30B.json"
+      }
+    ],
+    "source_urls": [
+      "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/main/config.json",
+      "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/main/README.md",
+      "https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B?blobs=true",
+      "https://recipes.vllm.ai/meta-models/Muse-Glimmer-1.5-30B.json"
+    ],
+    "captured": "2026-12-25"
+  },
+  {
+    "id": "glm-5.4",
+    "name": "GLM-5.4",
+    "hf_repo": "zai-org/GLM-5.4",
+    "release_date": "2026-12-01",
+    "release_date_kind": "hf_repo_created",
+    "license": "other: glm-5.4-license",
+    "context_max": 1048576,
+    "total_params_b": 743.377,
+    "active_params_b": 55.494,
+    "active_matmul_params_b": 54.542,
+    "all_params_b_incl_vision_mtp_lookup": 753.986,
+    "params_source": "derived from safetensors headers; SGLang's cookbook says about 744B (754B with the MTP layer), about 42B physical active, about 56B compute-equivalent. A counts the 28 loop layers 2 times: physical active 41.251B + 14.243B",
+    "params_b_by_part": {
+      "dense": 13.867,
+      "shared": 2.831,
+      "routed": 724.776,
+      "embed": 0.952,
+      "lm_head": 0.952,
+      "lookup": 0.0,
+      "vision": 0.656,
+      "audio": 0.0,
+      "mtp": 9.953
+    },
+    "moe": {
+      "E_routed": 256,
+      "k_per_token": 8,
+      "shared_experts": 1,
+      "dense": false
+    },
+    "arch": {
+      "num_layers": 78,
+      "hidden_size": 6144,
+      "num_attention_heads": 64,
+      "num_kv_heads": null,
+      "head_dim": null,
+      "attention_type": "loop transformer (26 prelude + 28 loop x2 + 24 coda = 106 layer slots), MLA with DSA sparse top-2,048 on every layer; 3 dense FFN layers, 75 MoE layers",
+      "full_attention_layers": 78,
+      "sliding_window": 128,
+      "mtp_layers": 1,
+      "linear_attention_state_bytes_per_seq": {
+        "fp32_state": null,
+        "bf16_state": null
+      }
+    },
+    "kv_bytes_per_token": {
+      "fp8": 47616,
+      "bf16": 95232,
+      "kind": "derived",
+      "formula": "78 physical layers x (512 + 64 latent) for the first pass, plus 21 layers with their own indexer x 128 (the other 57 share one); fixed 28 loop layers x 128-token window x 576 for the second pass, which reuses the first pass's top-k indices. Cross-check: the vLLM recipe's capacities on 8 H200 (335K tokens with BF16 KV, 568K with FP8) have the ratio this layout gives"
+    },
+    "fixed_bytes_per_seq": {
+      "fp8_kv_fp32_state": 2064384,
+      "bf16_kv": 4128768
+    },
+    "kv_bytes_32k_request_fp8": 1562345472,
+    "dp_attention_recommended": false,
+    "dp_attention_note": "recipe default is tensor parallel (vLLM recipes.vllm.ai recommended_command, GB300). MLA KV is replicated on every TP rank; the recipe runs DP8 + EP8 on MI350X",
+    "m1_inputs": {
+      "P": 743377000000.0,
+      "A": 55494000000.0,
+      "E": 256,
+      "k": 8,
+      "L": 106,
+      "kv_fp8": 47616,
+      "S": 2064384,
+      "h_kv": "mla",
+      "dpa": false
+    },
+    "checkpoints_by_bits": {
+      "4": {
+        "repo": "Inferact/GLM-5.4-NVFP4",
+        "format": "NVFP4 (the vLLM recipe's nvfp4 variant)",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 440.52,
+        "source_url": "https://huggingface.co/api/models/Inferact/GLM-5.4-NVFP4?blobs=true",
+        "bits_per_weight_all": 4.67,
+        "bits_per_weight_text": 4.74,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 753.986B, text = 743.377B",
+        "text_resident_gb": 428.833,
+        "gb_by_role": {
+          "dense": 14.42,
+          "shared": 2.92,
+          "routed": 407.687,
+          "embed": 1.903,
+          "lm_head": 1.903,
+          "lookup": 0.0,
+          "vision": 1.312,
+          "audio": 0.0,
+          "mtp": 10.339
+        },
+        "read_per_step_gb_b1": 43.049,
+        "nonrouted_read_gb": 25.553,
+        "routed_gb": 559.89,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded; the 28 loop layers are read 2 times a step, so both terms are scaled by their loop share"
+      },
+      "8": {
+        "repo": "zai-org/GLM-5.4",
+        "format": "MXFP8 (the maker's default release)",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 780.24,
+        "source_url": "https://huggingface.co/api/models/zai-org/GLM-5.4?blobs=true",
+        "bits_per_weight_all": 8.28,
+        "bits_per_weight_text": 8.4,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 753.986B, text = 743.377B",
+        "text_resident_gb": 768.571,
+        "gb_by_role": {
+          "dense": 14.42,
+          "shared": 2.92,
+          "routed": 747.425,
+          "embed": 1.903,
+          "lm_head": 1.903,
+          "lookup": 0.0,
+          "vision": 1.312,
+          "audio": 0.0,
+          "mtp": 10.339
+        },
+        "read_per_step_gb_b1": 57.629,
+        "nonrouted_read_gb": 25.553,
+        "routed_gb": 1026.464,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded; the 28 loop layers are read 2 times a step, so both terms are scaled by their loop share",
+        "higher_precision_tensors": "embedding, lm_head and norms BF16"
+      },
+      "16": {
+        "repo": "zai-org/GLM-5.4-BF16",
+        "format": "BF16",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 1507.98,
+        "source_url": "https://huggingface.co/api/models/zai-org/GLM-5.4-BF16?blobs=true",
+        "bits_per_weight_all": 16.0,
+        "bits_per_weight_text": 16.23,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 753.986B, text = 743.377B",
+        "text_resident_gb": 1486.754,
+        "gb_by_role": {
+          "dense": 27.734,
+          "shared": 5.662,
+          "routed": 1449.551,
+          "embed": 1.903,
+          "lm_head": 1.903,
+          "lookup": 0.0,
+          "vision": 1.312,
+          "audio": 0.0,
+          "mtp": 19.906
+        },
+        "read_per_step_gb_b1": 109.085,
+        "nonrouted_read_gb": 46.875,
+        "routed_gb": 1990.717,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded; the 28 loop layers are read 2 times a step, so both terms are scaled by their loop share",
+        "higher_precision_tensors": "all BF16"
+      }
+    },
+    "engines": [
+      {
+        "engine": "vLLM",
+        "min_version": "0.37.0",
+        "recipe_url": "https://recipes.vllm.ai/zai-org/GLM-5.4.json"
+      },
+      {
+        "engine": "SGLang",
+        "min_version": "latest",
+        "recipe_url": "https://cookbook.sglang.io/autoregressive/GLM/GLM-5.4"
+      }
+    ],
+    "source_urls": [
+      "https://huggingface.co/zai-org/GLM-5.4/resolve/main/config.json",
+      "https://huggingface.co/zai-org/GLM-5.4/resolve/main/README.md",
+      "https://huggingface.co/api/models/zai-org/GLM-5.4?blobs=true",
+      "https://recipes.vllm.ai/zai-org/GLM-5.4.json",
+      "https://huggingface.co/api/models/zai-org/GLM-5.4-BF16?blobs=true",
+      "https://github.com/sgl-project/sglang/blob/main/docs/cookbook/autoregressive/GLM/GLM-5.4.mdx"
+    ],
+    "captured": "2026-12-25"
+  },
+  {
+    "id": "hy4.1-flash",
+    "name": "Hy4.1 flash",
+    "hf_repo": "tencent/Hy4.1-flash",
+    "release_date": "2026-12-22",
+    "release_date_kind": "hf_repo_created",
+    "license": "other: tencent-hy-license",
+    "context_max": 1048576,
+    "total_params_b": 155.578,
+    "active_params_b": 11.642,
+    "active_matmul_params_b": 11.271,
+    "all_params_b_incl_vision_mtp_lookup": 220.258,
+    "params_source": "derived from safetensors headers; vendor says 220B total including 63.5B Engram, 155.5B without Engram, ViT and DFly2.1, 11.3B text active",
+    "params_b_by_part": {
+      "dense": 5.676,
+      "shared": 0.58,
+      "routed": 148.579,
+      "embed": 0.371,
+      "lm_head": 0.371,
+      "lookup": 63.361,
+      "vision": 0.467,
+      "audio": 0.0,
+      "mtp": 0.852
+    },
+    "moe": {
+      "E_routed": 512,
+      "k_per_token": 16,
+      "shared_experts": 1,
+      "dense": false
+    },
+    "arch": {
+      "num_layers": 42,
+      "hidden_size": 3072,
+      "num_attention_heads": 32,
+      "num_kv_heads": null,
+      "head_dim": null,
+      "attention_type": "hybrid (IndexPool sparse attention x12 + sliding-window attention x30, both MLA; 1 dense FFN layer, 41 MoE layers)",
+      "full_attention_layers": 12,
+      "sliding_window": 512,
+      "mtp_layers": 5,
+      "linear_attention_state_bytes_per_seq": {
+        "fp32_state": null,
+        "bf16_state": null
+      }
+    },
+    "kv_bytes_per_token": {
+      "fp8": 8448,
+      "bf16": 16896,
+      "kind": "derived",
+      "formula": "12 sparse layers x (512 + 64 latent + 128 indexer key per token; the indexer selects by groups of 4 tokens, so a cache of pooled keys only would be 32 a token); fixed 30 sliding layers x 512-token window x 576"
+    },
+    "fixed_bytes_per_seq": {
+      "fp8_kv_fp32_state": 8847360,
+      "bf16_kv": 17694720
+    },
+    "kv_bytes_32k_request_fp8": 285671424,
+    "dp_attention_recommended": false,
+    "dp_attention_note": "recipe default is tensor parallel (vLLM recipes.vllm.ai recommended_command, H200). MLA KV is replicated on every TP rank",
+    "m1_inputs": {
+      "P": 155578000000.0,
+      "A": 11642000000.0,
+      "E": 512,
+      "k": 16,
+      "L": 42,
+      "kv_fp8": 8448,
+      "S": 8847360,
+      "h_kv": "mla",
+      "dpa": false
+    },
+    "checkpoints_by_bits": {
+      "4": {
+        "repo": "tencent/Hy4.1-flash-INT4",
+        "format": "INT4 (maker's release)",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 215.39,
+        "source_url": "https://huggingface.co/api/models/tencent/Hy4.1-flash-INT4?blobs=true",
+        "bits_per_weight_all": 7.82,
+        "bits_per_weight_text": 11.08,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 220.258B, text = 155.578B",
+        "text_resident_gb": 86.457,
+        "gb_by_role": {
+          "dense": 7.201,
+          "shared": 1.161,
+          "routed": 76.611,
+          "embed": 0.742,
+          "lm_head": 0.742,
+          "lookup": 126.723,
+          "vision": 0.933,
+          "audio": 0.0,
+          "mtp": 1.278
+        },
+        "read_per_step_gb_b1": 11.498,
+        "nonrouted_read_gb": 9.104,
+        "routed_gb": 76.611,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded"
+      },
+      "8": {
+        "repo": null,
+        "format": "no 8-bit checkpoint from the maker or a serving vendor",
+        "kind": "derived fallback",
+        "size_gb": 223.01,
+        "source_url": null,
+        "bits_per_weight_all": 8.1,
+        "bits_per_weight_text": 8.1,
+        "bpw_formula": "no published checkpoint; size = all parameters (220.258B) x 8.1 / 8, routed = routed parameters x 8.1 / 8, nonrouted at 8.1 bits",
+        "read_per_step_gb_b1": 11.412,
+        "nonrouted_read_gb": 6.71,
+        "routed_gb": 150.436,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded"
+      },
+      "16": {
+        "repo": "tencent/Hy4.1-flash",
+        "format": "BF16",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 440.53,
+        "source_url": "https://huggingface.co/api/models/tencent/Hy4.1-flash?blobs=true",
+        "bits_per_weight_all": 16.0,
+        "bits_per_weight_text": 22.65,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 220.258B, text = 155.578B",
+        "text_resident_gb": 311.173,
+        "gb_by_role": {
+          "dense": 11.369,
+          "shared": 1.161,
+          "routed": 297.158,
+          "embed": 0.742,
+          "lm_head": 0.742,
+          "lookup": 126.723,
+          "vision": 0.933,
+          "audio": 0.0,
+          "mtp": 1.704
+        },
+        "read_per_step_gb_b1": 22.559,
+        "nonrouted_read_gb": 13.273,
+        "routed_gb": 297.158,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded",
+        "higher_precision_tensors": "all BF16"
+      }
+    },
+    "engines": [
+      {
+        "engine": "vLLM",
+        "min_version": "latest",
+        "recipe_url": "https://recipes.vllm.ai/tencent/Hy4.1-flash.json"
+      }
+    ],
+    "source_urls": [
+      "https://huggingface.co/tencent/Hy4.1-flash/resolve/main/config.json",
+      "https://huggingface.co/tencent/Hy4.1-flash/resolve/main/README.md",
+      "https://huggingface.co/api/models/tencent/Hy4.1-flash?blobs=true",
+      "https://recipes.vllm.ai/tencent/Hy4.1-flash.json"
+    ],
+    "captured": "2026-12-25"
+  },
+  {
+    "id": "nemochonk-nano-95b",
+    "name": "NemoChonk Nano 95B",
+    "hf_repo": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+    "release_date": "2026-12-16",
+    "release_date_kind": "hf_repo_created",
+    "license": "other: mistral-5-ecosystem-open-weight-license",
+    "context_max": 1048576,
+    "total_params_b": 95.231,
+    "active_params_b": 6.798,
+    "active_matmul_params_b": 5.993,
+    "all_params_b_incl_vision_mtp_lookup": 100.203,
+    "params_source": "derived from safetensors headers (packed 4-bit experts counted two to a byte, scales left out); vendor says 95.2B total / 6.7B active",
+    "params_b_by_part": {
+      "dense": 2.699,
+      "shared": 0.727,
+      "routed": 90.194,
+      "embed": 0.805,
+      "lm_head": 0.805,
+      "lookup": 0.0,
+      "vision": 1.67,
+      "audio": 0.0,
+      "mtp": 3.303
+    },
+    "moe": {
+      "E_routed": 512,
+      "k_per_token": 10,
+      "shared_experts": 1,
+      "dense": false
+    },
+    "arch": {
+      "num_layers": 72,
+      "hidden_size": 3072,
+      "num_attention_heads": 16,
+      "num_kv_heads": 1,
+      "head_dim": 256,
+      "attention_type": "hybrid (GDP linear attention x32 + sparse attention x8 + MoE x28 + dense FFN x4 sublayers)",
+      "full_attention_layers": 8,
+      "sliding_window": null,
+      "mtp_layers": 1,
+      "linear_attention_state_bytes_per_seq": {
+        "fp32_state": 28409856,
+        "bf16_state": null
+      }
+    },
+    "kv_bytes_per_token": {
+      "fp8": 5120,
+      "bf16": 10240,
+      "kind": "derived",
+      "formula": "8 sparse attention sublayers x (2 x 1 KV head x 256 + 128 indexer key, each with its own indexer); fixed 32 GDP x (24 x 128 x 64 x 4 B + 3 x 16,896 conv channels x 2 B); the Householder vectors of the GDP state are not counted"
+    },
+    "fixed_bytes_per_seq": {
+      "fp8_kv_fp32_state": 28409856,
+      "bf16_kv": 28409856
+    },
+    "kv_bytes_32k_request_fp8": 196182016,
+    "dp_attention_recommended": false,
+    "dp_attention_note": "recipe default is tensor parallel (vLLM recipes.vllm.ai recommended_command). 1 KV head: TP replicates the KV cache on every rank",
+    "m1_inputs": {
+      "P": 95231000000.0,
+      "A": 6798000000.0,
+      "E": 512,
+      "k": 10,
+      "L": 72,
+      "kv_fp8": 5120,
+      "S": 28409856,
+      "h_kv": 1,
+      "dpa": false
+    },
+    "checkpoints_by_bits": {
+      "4": {
+        "repo": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "format": "MXFP4 routed experts, BF16 elsewhere (the maker's only release)",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 63.29,
+        "source_url": "https://huggingface.co/api/models/mistralai/NemoChonk-Nano-95B-A7B-Preview?blobs=true",
+        "bits_per_weight_all": 5.05,
+        "bits_per_weight_text": 5.32,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 100.203B, text = 95.231B",
+        "text_resident_gb": 58.066,
+        "gb_by_role": {
+          "dense": 5.432,
+          "shared": 1.497,
+          "routed": 47.916,
+          "embed": 1.611,
+          "lm_head": 1.611,
+          "lookup": 0.0,
+          "vision": 3.339,
+          "audio": 0.0,
+          "mtp": 1.878
+        },
+        "read_per_step_gb_b1": 9.476,
+        "nonrouted_read_gb": 8.54,
+        "routed_gb": 47.916,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded",
+        "higher_precision_tensors": "everything but the routed experts is BF16; attention projections are quantised to FP8 at load (params.json quantization)"
+      },
+      "8": {
+        "repo": null,
+        "format": "no published 8-bit checkpoint",
+        "kind": "derived fallback",
+        "size_gb": 101.46,
+        "source_url": null,
+        "bits_per_weight_all": 8.1,
+        "bits_per_weight_text": 8.1,
+        "bpw_formula": "no published checkpoint; size = all parameters (100.203B) x 8.1 / 8, routed = routed parameters x 8.1 / 8, nonrouted at 16.0 bits",
+        "read_per_step_gb_b1": 10.246,
+        "nonrouted_read_gb": 8.463,
+        "routed_gb": 91.322,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded"
+      },
+      "16": {
+        "repo": null,
+        "format": "no published 16-bit checkpoint",
+        "kind": "derived fallback",
+        "size_gb": 200.41,
+        "source_url": null,
+        "bits_per_weight_all": 16.0,
+        "bits_per_weight_text": 16.0,
+        "bpw_formula": "no published checkpoint; size = all parameters (100.203B) x 16.0 / 8, routed = routed parameters x 16.0 / 8, nonrouted at 16.0 bits",
+        "read_per_step_gb_b1": 11.986,
+        "nonrouted_read_gb": 8.463,
+        "routed_gb": 180.389,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded"
+      }
+    },
+    "engines": [
+      {
+        "engine": "vLLM",
+        "min_version": "0.37.0",
+        "recipe_url": "https://recipes.vllm.ai/mistralai/NemoChonk-Nano-95B-A7B-Preview.json"
+      }
+    ],
+    "source_urls": [
+      "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/resolve/main/params.json",
+      "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/resolve/main/README.md",
+      "https://huggingface.co/api/models/mistralai/NemoChonk-Nano-95B-A7B-Preview?blobs=true",
+      "https://recipes.vllm.ai/mistralai/NemoChonk-Nano-95B-A7B-Preview.json"
+    ],
+    "captured": "2026-12-25"
+  },
+  {
+    "id": "nemochonk-flash-422b",
+    "name": "NemoChonk Flash 422B",
+    "hf_repo": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+    "release_date": "2026-12-16",
+    "release_date_kind": "hf_repo_created",
+    "license": "other: mistral-5-ecosystem-open-weight-license",
+    "context_max": 1048576,
+    "total_params_b": 422.235,
+    "active_params_b": 24.288,
+    "active_matmul_params_b": 22.811,
+    "all_params_b_incl_vision_mtp_lookup": 435.472,
+    "params_source": "derived from safetensors headers (packed 4-bit experts counted two to a byte, scales left out); vendor says 422.1B total / 24.1B active",
+    "params_b_by_part": {
+      "dense": 10.501,
+      "shared": 2.907,
+      "routed": 405.874,
+      "embed": 1.476,
+      "lm_head": 1.476,
+      "lookup": 0.0,
+      "vision": 1.697,
+      "audio": 0.0,
+      "mtp": 11.54
+    },
+    "moe": {
+      "E_routed": 512,
+      "k_per_token": 10,
+      "shared_experts": 1,
+      "dense": false
+    },
+    "arch": {
+      "num_layers": 92,
+      "hidden_size": 5632,
+      "num_attention_heads": 32,
+      "num_kv_heads": 1,
+      "head_dim": 256,
+      "attention_type": "hybrid (GDP linear attention x40 + sparse attention x12 + MoE x36 + dense FFN x4 sublayers)",
+      "full_attention_layers": 12,
+      "sliding_window": null,
+      "mtp_layers": 1,
+      "linear_attention_state_bytes_per_seq": {
+        "fp32_state": 59187200,
+        "bf16_state": null
+      }
+    },
+    "kv_bytes_per_token": {
+      "fp8": 7680,
+      "bf16": 15360,
+      "kind": "derived",
+      "formula": "12 sparse attention sublayers x (2 x 1 KV head x 256 + 128 indexer key, each with its own indexer); fixed 40 GDP x (40 x 128 x 64 x 4 B + 3 x 28,160 conv channels x 2 B); the Householder vectors of the GDP state are not counted"
+    },
+    "fixed_bytes_per_seq": {
+      "fp8_kv_fp32_state": 59187200,
+      "bf16_kv": 59187200
+    },
+    "kv_bytes_32k_request_fp8": 310845440,
+    "dp_attention_recommended": false,
+    "dp_attention_note": "recipe default is tensor parallel (vLLM recipes.vllm.ai recommended_command). 1 KV head: TP replicates the KV cache on every rank",
+    "m1_inputs": {
+      "P": 422235000000.0,
+      "A": 24288000000.0,
+      "E": 512,
+      "k": 10,
+      "L": 92,
+      "kv_fp8": 7680,
+      "S": 59187200,
+      "h_kv": 1,
+      "dpa": false
+    },
+    "checkpoints_by_bits": {
+      "4": {
+        "repo": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+        "format": "MXFP4 routed experts, BF16 elsewhere (the maker's only release)",
+        "kind": "derived (sum of root .safetensors, bytes / 1e9)",
+        "size_gb": 258.27,
+        "source_url": "https://huggingface.co/api/models/mistralai/NemoChonk-Flash-422B-A24B-Preview?blobs=true",
+        "bits_per_weight_all": 4.74,
+        "bits_per_weight_text": 4.89,
+        "bpw_formula": "size_gb x 1e9 x 8 / params; all = 435.472B, text = 422.235B",
+        "text_resident_gb": 248.341,
+        "gb_by_role": {
+          "dense": 21.002,
+          "shared": 5.813,
+          "routed": 215.621,
+          "embed": 2.953,
+          "lm_head": 2.953,
+          "lookup": 0.0,
+          "vision": 3.394,
+          "audio": 0.0,
+          "mtp": 6.522
+        },
+        "read_per_step_gb_b1": 33.979,
+        "nonrouted_read_gb": 29.768,
+        "routed_gb": 215.621,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded",
+        "higher_precision_tensors": "everything but the routed experts is BF16; attention projections are quantised to FP8 at load (params.json quantization)"
+      },
+      "8": {
+        "repo": null,
+        "format": "no published 8-bit checkpoint",
+        "kind": "derived fallback",
+        "size_gb": 440.92,
+        "source_url": null,
+        "bits_per_weight_all": 8.1,
+        "bits_per_weight_text": 8.1,
+        "bpw_formula": "no published checkpoint; size = all parameters (435.472B) x 8.1 / 8, routed = routed parameters x 8.1 / 8, nonrouted at 16.0 bits",
+        "read_per_step_gb_b1": 37.794,
+        "nonrouted_read_gb": 29.768,
+        "routed_gb": 410.948,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded"
+      },
+      "16": {
+        "repo": null,
+        "format": "no published 16-bit checkpoint",
+        "kind": "derived fallback",
+        "size_gb": 870.94,
+        "source_url": null,
+        "bits_per_weight_all": 16.0,
+        "bits_per_weight_text": 16.0,
+        "bpw_formula": "no published checkpoint; size = all parameters (435.472B) x 16.0 / 8, routed = routed parameters x 16.0 / 8, nonrouted at 16.0 bits",
+        "read_per_step_gb_b1": 45.622,
+        "nonrouted_read_gb": 29.768,
+        "routed_gb": 811.749,
+        "read_formula": "nonrouted_read_gb + routed_gb x (1 - (1 - k/E)^B); embedding, lookup tables, vision, audio, MTP excluded"
+      }
+    },
+    "engines": [
+      {
+        "engine": "vLLM",
+        "min_version": "0.37.0",
+        "recipe_url": "https://recipes.vllm.ai/mistralai/NemoChonk-Flash-422B-A24B-Preview.json"
+      }
+    ],
+    "source_urls": [
+      "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview/resolve/main/params.json",
+      "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview/resolve/main/README.md",
+      "https://huggingface.co/api/models/mistralai/NemoChonk-Flash-422B-A24B-Preview?blobs=true",
+      "https://recipes.vllm.ai/mistralai/NemoChonk-Flash-422B-A24B-Preview.json"
+    ],
+    "captured": "2026-12-25"
   }
 ]

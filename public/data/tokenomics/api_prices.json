@@ -682,5 +682,134 @@
     "sourceKind": "derived",
     "captured": "2026-11-09",
     "note": "Parasail, SambaNova, AWS Bedrock, DeepInfra, Novita AI"
+  },
+  {
+    "id": "ref:qwen4-35b-a3b",
+    "provider": "Maker API",
+    "model": "Qwen4 35B A3B",
+    "group": "open_weight_reference",
+    "linkedModelId": "qwen4-35b-a3b",
+    "input": 0.06,
+    "cachedInput": 0.006,
+    "output": 0.36,
+    "tiers": [],
+    "scheduled": [],
+    "deprecated": null,
+    "contextWindow": 1000000,
+    "sourceUrl": "https://www.alibabacloud.com/help/en/model-studio/model-pricing",
+    "sourceUrls": [
+      "https://www.alibabacloud.com/help/en/model-studio/model-pricing"
+    ],
+    "sourceKind": "primary",
+    "captured": "2026-12-25",
+    "note": "Alibaba Cloud Model Studio"
+  },
+  {
+    "id": "ref:muse-glimmer-1.5-30b",
+    "provider": "Median of 4 hosts",
+    "model": "Muse Glimmer 1.5 30B",
+    "group": "open_weight_reference",
+    "linkedModelId": "muse-glimmer-1.5-30b",
+    "input": 0.3,
+    "cachedInput": 0.04,
+    "output": 1.2,
+    "tiers": [],
+    "scheduled": [],
+    "deprecated": null,
+    "contextWindow": 262144,
+    "sourceUrl": "https://openrouter.ai/api/v1/models/meta/muse-glimmer-1.5/endpoints",
+    "sourceUrls": [
+      "https://openrouter.ai/api/v1/models/meta/muse-glimmer-1.5/endpoints",
+      "https://openrouter.ai/api/v1/models/meta/muse-glimmer-1.5/endpoints",
+      "https://openrouter.ai/api/v1/models/meta/muse-glimmer-1.5/endpoints",
+      "https://openrouter.ai/api/v1/models/meta/muse-glimmer-1.5/endpoints"
+    ],
+    "sourceKind": "derived",
+    "captured": "2026-12-25",
+    "note": "Io Net (via OpenRouter), PrimeIntellect (via OpenRouter), DeepInfra (via OpenRouter), Inworld (via OpenRouter)"
+  },
+  {
+    "id": "ref:glm-5.4",
+    "provider": "Maker API",
+    "model": "GLM-5.4",
+    "group": "open_weight_reference",
+    "linkedModelId": "glm-5.4",
+    "input": 1.4,
+    "cachedInput": 0.26,
+    "output": 4.4,
+    "tiers": [],
+    "scheduled": [],
+    "deprecated": null,
+    "contextWindow": 1000000,
+    "sourceUrl": "https://docs.z.ai/guides/overview/pricing",
+    "sourceUrls": [
+      "https://docs.z.ai/guides/overview/pricing"
+    ],
+    "sourceKind": "primary",
+    "captured": "2026-12-25",
+    "note": "Z.ai (first-party)"
+  },
+  {
+    "id": "ref:hy4.1-flash",
+    "provider": "Maker API",
+    "model": "Hy4.1 flash",
+    "group": "open_weight_reference",
+    "linkedModelId": "hy4.1-flash",
+    "input": 0.035,
+    "cachedInput": 0.0015,
+    "output": 0.1405,
+    "tiers": [],
+    "scheduled": [],
+    "deprecated": null,
+    "contextWindow": 1048576,
+    "sourceUrl": "https://openrouter.ai/api/v1/models/tencent/hy4.1-flash/endpoints",
+    "sourceUrls": [
+      "https://openrouter.ai/api/v1/models/tencent/hy4.1-flash/endpoints"
+    ],
+    "sourceKind": "aggregator",
+    "captured": "2026-12-25",
+    "note": "Tencent (via OpenRouter)"
+  },
+  {
+    "id": "ref:nemochonk-nano-95b",
+    "provider": "Maker API",
+    "model": "NemoChonk Nano 95B",
+    "group": "open_weight_reference",
+    "linkedModelId": "nemochonk-nano-95b",
+    "input": 0.105,
+    "cachedInput": 0.0125,
+    "output": 0.3,
+    "tiers": [],
+    "scheduled": [],
+    "deprecated": null,
+    "contextWindow": 1000000,
+    "sourceUrl": "https://docs.mistral.ai/getting-started/models/models_overview",
+    "sourceUrls": [
+      "https://docs.mistral.ai/getting-started/models/models_overview"
+    ],
+    "sourceKind": "primary",
+    "captured": "2026-12-25",
+    "note": "Mistral (first-party)"
+  },
+  {
+    "id": "ref:nemochonk-flash-422b",
+    "provider": "Maker API",
+    "model": "NemoChonk Flash 422B",
+    "group": "open_weight_reference",
+    "linkedModelId": "nemochonk-flash-422b",
+    "input": 0.21,
+    "cachedInput": 0.025,
+    "output": 0.6,
+    "tiers": [],
+    "scheduled": [],
+    "deprecated": null,
+    "contextWindow": 1000000,
+    "sourceUrl": "https://docs.mistral.ai/getting-started/models/models_overview",
+    "sourceUrls": [
+      "https://docs.mistral.ai/getting-started/models/models_overview"
+    ],
+    "sourceKind": "primary",
+    "captured": "2026-12-25",
+    "note": "Mistral (first-party)"
   }
 ]
