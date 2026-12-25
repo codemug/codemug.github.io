@@ -39,6 +39,11 @@ is the peak the GPU multiplies at at that width (for a GPU without native 4-bit 
 value of formula 4. A scheduled price change in `api_prices.json` is shown as a note and never applied: the calculator uses
 the price in force when the data was captured.
 
+A model that runs some of its layers more than once a token (GLM-5.4 runs 28 of its 78 layers twice) is stored the way
+the formulas use it: `L` is the number of layer slots (106), `A` counts the repeated layers once per pass, and
+`readGbNonrouted` and `readGbRouted` count their weights once per pass. `P` and `sizeGb` stay physical, so the memory
+fit is not changed by the repeat.
+
 1. `r = dpa ? 1 : (mla ? g : max(1, g / kvHeads))`, the number of copies of the KV cache across `g` GPUs.
 2. `bMax = (g * memGb * 1e9 * memFrac - weightsBytes) / (r * kvFp8 * reserve + S)` with `reserve = max(isl + osl, ctx)`:
    the window `ctx` is reserved in full for every request (the worst case), never the request's own length.

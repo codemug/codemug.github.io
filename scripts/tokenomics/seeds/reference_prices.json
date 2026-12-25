@@ -115,5 +115,86 @@
         "region_or_tier": "serverless"
       }
     ]
+  },
+  {
+    "modelId": "qwen4-35b-a3b",
+    "rule": "maker",
+    "picks": [
+      {
+        "provider": "Alibaba Cloud Model Studio",
+        "model_id": "qwen4-35b-a3b",
+        "region_or_tier": "Singapore, International scope, 0<Token<=1M"
+      }
+    ]
+  },
+  {
+    "modelId": "muse-glimmer-1.5-30b",
+    "rule": "median",
+    "picks": [
+      {
+        "provider": "Io Net (via OpenRouter)",
+        "model_id": "muse-glimmer-1.5-30b",
+        "region_or_tier": "io-net/fp4"
+      },
+      {
+        "provider": "PrimeIntellect (via OpenRouter)",
+        "model_id": "muse-glimmer-1.5-30b",
+        "region_or_tier": "primeintellect/fp4"
+      },
+      {
+        "provider": "DeepInfra (via OpenRouter)",
+        "model_id": "muse-glimmer-1.5-30b",
+        "region_or_tier": "deepinfra/fp4"
+      },
+      {
+        "provider": "Inworld (via OpenRouter)",
+        "model_id": "muse-glimmer-1.5-30b",
+        "region_or_tier": "inworld/us"
+      }
+    ]
+  },
+  {
+    "modelId": "glm-5.4",
+    "rule": "maker",
+    "picks": [
+      {
+        "provider": "Z.ai (first-party)",
+        "model_id": "glm-5.4",
+        "region_or_tier": "standard"
+      }
+    ]
+  },
+  {
+    "modelId": "hy4.1-flash",
+    "rule": "maker",
+    "picks": [
+      {
+        "provider": "Tencent (via OpenRouter)",
+        "model_id": "hy4.1-flash",
+        "region_or_tier": "tencent/fp8"
+      }
+    ]
+  },
+  {
+    "modelId": "nemochonk-nano-95b",
+    "rule": "maker",
+    "picks": [
+      {
+        "provider": "Mistral (first-party)",
+        "model_id": "mistral-5-nano",
+        "region_or_tier": "standard"
+      }
+    ]
+  },
+  {
+    "modelId": "nemochonk-flash-422b",
+    "rule": "maker",
+    "picks": [
+      {
+        "provider": "Mistral (first-party)",
+        "model_id": "mistral-5-flash",
+        "region_or_tier": "standard"
+      }
+    ]
   }
 ]

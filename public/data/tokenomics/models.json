@@ -397,5 +397,349 @@
       "https://recipes.vllm.ai/Google/gemma-4-31B-it.json"
     ],
     "captured": "2026-11-09"
+  },
+  {
+    "id": "qwen4-35b-a3b",
+    "name": "Qwen4 35B A3B",
+    "hfRepo": "Qwen/Qwen4-35B-A3B",
+    "license": "apache-2.0",
+    "contextMax": 1048576,
+    "P": 35038000000,
+    "A": 3832000000,
+    "E": 256,
+    "k": 8,
+    "L": 40,
+    "kvFp8": 11520,
+    "kvBf16": 23040,
+    "S": 64389120,
+    "kvHeads": 2,
+    "mla": false,
+    "dpa": false,
+    "checkpoints": {
+      "4": {
+        "repo": "nvidia/Qwen4-35B-A3B-NVFP4",
+        "format": "NVFP4 (ModelOpt MIXED_PRECISION)",
+        "sizeGb": 46.88,
+        "bitsPerWeight": 6.6,
+        "readGbNonrouted": 4.634,
+        "readGbRouted": 18.12,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      },
+      "8": {
+        "repo": "Qwen/Qwen4-35B-A3B-FP8",
+        "format": "FP8 (routed experts and n-gram table)",
+        "sizeGb": 60.17,
+        "bitsPerWeight": 8.47,
+        "readGbNonrouted": 4.634,
+        "readGbRouted": 32.22,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      },
+      "16": {
+        "repo": "Qwen/Qwen4-35B-A3B",
+        "format": "BF16",
+        "sizeGb": 113.65,
+        "bitsPerWeight": 16,
+        "readGbNonrouted": 4.634,
+        "readGbRouted": 64.425,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      }
+    },
+    "sourceUrls": [
+      "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/main/config.json",
+      "https://huggingface.co/Qwen/Qwen4-35B-A3B/resolve/main/README.md",
+      "https://huggingface.co/api/models/Qwen/Qwen4-35B-A3B?blobs=true",
+      "https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B.json"
+    ],
+    "captured": "2026-12-25"
+  },
+  {
+    "id": "muse-glimmer-1.5-30b",
+    "name": "Muse Glimmer 1.5 30B",
+    "hfRepo": "meta-models/Muse-Glimmer-1.5-30B",
+    "license": "apache-2.0",
+    "contextMax": 1048576,
+    "P": 27855000000,
+    "A": 27855000000,
+    "E": 1,
+    "k": 1,
+    "L": 52,
+    "kvFp8": 6656,
+    "kvBf16": 13312,
+    "S": 40894464,
+    "kvHeads": 2,
+    "mla": false,
+    "dpa": false,
+    "checkpoints": {
+      "4": {
+        "repo": "meta-models/Muse-Glimmer-1.5-30B-NVFP4",
+        "format": "NVFP4 on FFN layers (maker's QAT release)",
+        "sizeGb": 17.4,
+        "bitsPerWeight": 4.68,
+        "readGbNonrouted": 14.914,
+        "readGbRouted": 0,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      },
+      "8": {
+        "repo": null,
+        "format": "no 8-bit checkpoint from the maker or a serving vendor",
+        "sizeGb": 30.15,
+        "bitsPerWeight": 8.1,
+        "readGbNonrouted": 26.841,
+        "readGbRouted": 0,
+        "estimated": true,
+        "note": "derived fallback"
+      },
+      "16": {
+        "repo": "meta-models/Muse-Glimmer-1.5-30B",
+        "format": "BF16",
+        "sizeGb": 59.55,
+        "bitsPerWeight": 16,
+        "readGbNonrouted": 53.02,
+        "readGbRouted": 0,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      }
+    },
+    "sourceUrls": [
+      "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/main/config.json",
+      "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/resolve/main/README.md",
+      "https://huggingface.co/api/models/meta-models/Muse-Glimmer-1.5-30B?blobs=true",
+      "https://recipes.vllm.ai/meta-models/Muse-Glimmer-1.5-30B.json"
+    ],
+    "captured": "2026-12-25"
+  },
+  {
+    "id": "glm-5.4",
+    "name": "GLM-5.4",
+    "hfRepo": "zai-org/GLM-5.4",
+    "license": "other: glm-5.4-license",
+    "contextMax": 1048576,
+    "P": 743377000000,
+    "A": 55494000000,
+    "E": 256,
+    "k": 8,
+    "L": 106,
+    "kvFp8": 47616,
+    "kvBf16": 95232,
+    "S": 2064384,
+    "kvHeads": 1,
+    "mla": true,
+    "dpa": false,
+    "checkpoints": {
+      "4": {
+        "repo": "Inferact/GLM-5.4-NVFP4",
+        "format": "NVFP4 (the vLLM recipe's nvfp4 variant)",
+        "sizeGb": 440.52,
+        "bitsPerWeight": 4.67,
+        "readGbNonrouted": 25.553,
+        "readGbRouted": 559.89,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      },
+      "8": {
+        "repo": "zai-org/GLM-5.4",
+        "format": "MXFP8 (the maker's default release)",
+        "sizeGb": 780.24,
+        "bitsPerWeight": 8.28,
+        "readGbNonrouted": 25.553,
+        "readGbRouted": 1026.464,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      },
+      "16": {
+        "repo": "zai-org/GLM-5.4-BF16",
+        "format": "BF16",
+        "sizeGb": 1507.98,
+        "bitsPerWeight": 16,
+        "readGbNonrouted": 46.875,
+        "readGbRouted": 1990.717,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      }
+    },
+    "sourceUrls": [
+      "https://huggingface.co/zai-org/GLM-5.4/resolve/main/config.json",
+      "https://huggingface.co/zai-org/GLM-5.4/resolve/main/README.md",
+      "https://huggingface.co/api/models/zai-org/GLM-5.4?blobs=true",
+      "https://recipes.vllm.ai/zai-org/GLM-5.4.json",
+      "https://huggingface.co/api/models/zai-org/GLM-5.4-BF16?blobs=true",
+      "https://github.com/sgl-project/sglang/blob/main/docs/cookbook/autoregressive/GLM/GLM-5.4.mdx"
+    ],
+    "captured": "2026-12-25"
+  },
+  {
+    "id": "hy4.1-flash",
+    "name": "Hy4.1 flash",
+    "hfRepo": "tencent/Hy4.1-flash",
+    "license": "other: tencent-hy-license",
+    "contextMax": 1048576,
+    "P": 155578000000,
+    "A": 11642000000,
+    "E": 512,
+    "k": 16,
+    "L": 42,
+    "kvFp8": 8448,
+    "kvBf16": 16896,
+    "S": 8847360,
+    "kvHeads": 1,
+    "mla": true,
+    "dpa": false,
+    "checkpoints": {
+      "4": {
+        "repo": "tencent/Hy4.1-flash-INT4",
+        "format": "INT4 (maker's release)",
+        "sizeGb": 215.39,
+        "bitsPerWeight": 7.82,
+        "readGbNonrouted": 9.104,
+        "readGbRouted": 76.611,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      },
+      "8": {
+        "repo": null,
+        "format": "no 8-bit checkpoint from the maker or a serving vendor",
+        "sizeGb": 223.01,
+        "bitsPerWeight": 8.1,
+        "readGbNonrouted": 6.71,
+        "readGbRouted": 150.436,
+        "estimated": true,
+        "note": "derived fallback"
+      },
+      "16": {
+        "repo": "tencent/Hy4.1-flash",
+        "format": "BF16",
+        "sizeGb": 440.53,
+        "bitsPerWeight": 16,
+        "readGbNonrouted": 13.273,
+        "readGbRouted": 297.158,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      }
+    },
+    "sourceUrls": [
+      "https://huggingface.co/tencent/Hy4.1-flash/resolve/main/config.json",
+      "https://huggingface.co/tencent/Hy4.1-flash/resolve/main/README.md",
+      "https://huggingface.co/api/models/tencent/Hy4.1-flash?blobs=true",
+      "https://recipes.vllm.ai/tencent/Hy4.1-flash.json"
+    ],
+    "captured": "2026-12-25"
+  },
+  {
+    "id": "nemochonk-nano-95b",
+    "name": "NemoChonk Nano 95B",
+    "hfRepo": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+    "license": "other: mistral-5-ecosystem-open-weight-license",
+    "contextMax": 1048576,
+    "P": 95231000000,
+    "A": 6798000000,
+    "E": 512,
+    "k": 10,
+    "L": 72,
+    "kvFp8": 5120,
+    "kvBf16": 10240,
+    "S": 28409856,
+    "kvHeads": 1,
+    "mla": false,
+    "dpa": false,
+    "checkpoints": {
+      "4": {
+        "repo": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "format": "MXFP4 routed experts, BF16 elsewhere (the maker's only release)",
+        "sizeGb": 63.29,
+        "bitsPerWeight": 5.05,
+        "readGbNonrouted": 8.54,
+        "readGbRouted": 47.916,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      },
+      "8": {
+        "repo": null,
+        "format": "no published 8-bit checkpoint",
+        "sizeGb": 101.46,
+        "bitsPerWeight": 8.1,
+        "readGbNonrouted": 8.463,
+        "readGbRouted": 91.322,
+        "estimated": true,
+        "note": "derived fallback"
+      },
+      "16": {
+        "repo": null,
+        "format": "no published 16-bit checkpoint",
+        "sizeGb": 200.41,
+        "bitsPerWeight": 16,
+        "readGbNonrouted": 8.463,
+        "readGbRouted": 180.389,
+        "estimated": true,
+        "note": "derived fallback"
+      }
+    },
+    "sourceUrls": [
+      "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/resolve/main/params.json",
+      "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview/resolve/main/README.md",
+      "https://huggingface.co/api/models/mistralai/NemoChonk-Nano-95B-A7B-Preview?blobs=true",
+      "https://recipes.vllm.ai/mistralai/NemoChonk-Nano-95B-A7B-Preview.json"
+    ],
+    "captured": "2026-12-25"
+  },
+  {
+    "id": "nemochonk-flash-422b",
+    "name": "NemoChonk Flash 422B",
+    "hfRepo": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+    "license": "other: mistral-5-ecosystem-open-weight-license",
+    "contextMax": 1048576,
+    "P": 422235000000,
+    "A": 24288000000,
+    "E": 512,
+    "k": 10,
+    "L": 92,
+    "kvFp8": 7680,
+    "kvBf16": 15360,
+    "S": 59187200,
+    "kvHeads": 1,
+    "mla": false,
+    "dpa": false,
+    "checkpoints": {
+      "4": {
+        "repo": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+        "format": "MXFP4 routed experts, BF16 elsewhere (the maker's only release)",
+        "sizeGb": 258.27,
+        "bitsPerWeight": 4.74,
+        "readGbNonrouted": 29.768,
+        "readGbRouted": 215.621,
+        "estimated": false,
+        "note": "derived (sum of root .safetensors, bytes / 1e9)"
+      },
+      "8": {
+        "repo": null,
+        "format": "no published 8-bit checkpoint",
+        "sizeGb": 440.92,
+        "bitsPerWeight": 8.1,
+        "readGbNonrouted": 29.768,
+        "readGbRouted": 410.948,
+        "estimated": true,
+        "note": "derived fallback"
+      },
+      "16": {
+        "repo": null,
+        "format": "no published 16-bit checkpoint",
+        "sizeGb": 870.94,
+        "bitsPerWeight": 16,
+        "readGbNonrouted": 29.768,
+        "readGbRouted": 811.749,
+        "estimated": true,
+        "note": "derived fallback"
+      }
+    },
+    "sourceUrls": [
+      "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview/resolve/main/params.json",
+      "https://huggingface.co/mistralai/NemoChonk-Flash-422B-A24B-Preview/resolve/main/README.md",
+      "https://huggingface.co/api/models/mistralai/NemoChonk-Flash-422B-A24B-Preview?blobs=true",
+      "https://recipes.vllm.ai/mistralai/NemoChonk-Flash-422B-A24B-Preview.json"
+    ],
+    "captured": "2026-12-25"
   }
 ]
