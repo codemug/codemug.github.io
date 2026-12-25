@@ -208,3 +208,35 @@ test('the contents page lists the parts and their chapters, and is not built whe
 test('style contract: no em dashes, en dashes or curly quotes in the book templates', () => {
   for (const file of [chapterPage, contentsPage, loader]) assert.equal(BAD.test(file), false);
 });
+
+test('the home page carries a banner for the book that links to its contents page, and only when a chapter is visible', () => {
+  const homePage = readFileSync('src/pages/index.astro', 'utf8');
+  assert.match(homePage, /import \{ loadBook \} from "\.\.\/lib\/book-entries";/);
+  assert.match(homePage, /const \{ book, chapters \} = await loadBook\(\);/);
+  const banner = homePage.match(/chapters\.length > 0 && \(\s*<a\b[\s\S]*?<\/a>\s*\)/);
+  assert.ok(banner, 'the banner is one link, shown only when a chapter is visible');
+  assert.match(banner[0], /href=\{`\/books\/\$\{book\.slug\}\/`\}/);
+  assert.match(banner[0], /\{book\.title\}/);
+  assert.equal(BAD.test(banner[0]), false);
+  const at = homePage.indexOf(banner[0]);
+  assert.ok(at > homePage.indexOf('Get in touch'), 'the banner sits below the Get in touch button');
+  assert.ok(at < homePage.indexOf('</header>'), 'the banner is still inside the hero');
+});
+
+test('the writing page lists the book as an entry among the posts, by date, with a book icon before its title', () => {
+  const writing = readFileSync('src/pages/blog/index.astro', 'utf8');
+  // one list holds the posts and the book, newest first, and the book is in it only when a chapter is visible
+  assert.match(writing, /\.\.\.\(chapters\.length > 0\s*\?\s*\[/);
+  assert.match(writing, /href: `\/books\/\$\{book\.slug\}\/`/);
+  assert.match(writing, /date: new Date\(book\.published\)/);
+  assert.match(writing, /\.sort\(\(a, b\) => b\.date\.getTime\(\) - a\.date\.getTime\(\)\)/);
+  assert.match(writing, /\{entries\.map\(\(entry\) => \(/);
+  assert.equal((writing.match(/<ul\b/g) ?? []).length, 1, 'one list, no separate card for the book');
+  // the icon is decoration, so the entry also says "Book" to a screen reader
+  const icon = writing.match(/\{entry\.isBook && \(([\s\S]*?)\)\}/);
+  assert.ok(icon, 'the book entry starts with an icon');
+  assert.match(icon[1], /<svg[^>]*aria-hidden="true"/);
+  assert.match(icon[1], /<span class="sr-only">Book: <\/span>/);
+  assert.ok(writing.indexOf(icon[0]) < writing.indexOf('{entry.title}'), 'the icon comes before the title');
+  assert.equal(BAD.test(writing), false);
+});

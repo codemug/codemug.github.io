@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { getCollection } from "astro:content";
+import { loadBook } from "../lib/book-entries";
 
 // Latest on-site blog posts (drafts hidden in production, visible in dev).
 const blogPosts = (
@@ -10,6 +11,8 @@ const blogPosts = (
 )
   .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
   .slice(0, 4);
+// The book, for the banner in the hero. No visible chapter, no banner.
+const { book, chapters } = await loadBook();
 const fmtPostDate = (d) =>
   d.toLocaleDateString("en-US", {
     year: "numeric",
@@ -220,6 +223,22 @@ const posts = [
             class="btn btn-ghost">LinkedIn</a
           >
         </div>
+        {
+          chapters.length > 0 && (
+            <a
+              href={`/books/${book.slug}/`}
+              class="rise group flex w-fit max-w-full items-center gap-x-2.5 sm:gap-x-3 mt-7 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] px-3 sm:px-4 py-2.5 hover:border-[var(--color-accent)] transition-colors"
+              style="animation-delay:.26s"
+            >
+              <span class="shrink-0 font-mono text-[11.5px] uppercase tracking-[0.1em] text-[var(--color-accent)]">New book</span>
+              <span class="text-[15px] font-medium tracking-[-0.01em] text-[var(--color-text)] group-hover:text-[var(--color-accent)] transition-colors">
+                {book.title}
+              </span>
+              <span class="hidden md:inline text-[14px] text-[var(--color-text-muted)]">{book.subtitle}</span>
+              <span aria-hidden="true" class="shrink-0 text-[var(--color-text-muted)] group-hover:text-[var(--color-accent)] transition-colors">→</span>
+            </a>
+          )
+        }
       </div>
       <div
         class="absolute bottom-7 left-0 flex items-center gap-2.5 font-mono text-[11px] tracking-[0.1em] text-[var(--color-text-faint)] z-[2]"

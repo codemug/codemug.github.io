@@ -93,3 +93,11 @@ test('hero honors initial and changed reduced-motion preference', () => {
   h.motion(false);
   assert.equal(h.frames.size, 0, 'motion preference must not restart an offscreen hero');
 });
+
+test('the writing page has one heading, "Writing", and no tagline about small-model agents', () => {
+  const writing = readFileSync(new URL('../src/pages/blog/index.astro', import.meta.url), 'utf8');
+  const headings = writing.match(/<h1\b[\s\S]*?<\/h1>/g) ?? [];
+  assert.equal(headings.length, 1);
+  assert.match(headings[0], />\s*Writing\s*<\/h1>/);
+  assert.doesNotMatch(writing, /Notes on small-model agents|Technical writeups and opinions/);
+});
