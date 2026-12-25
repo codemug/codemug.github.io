@@ -32,6 +32,7 @@ const steps = [
   description={description}
   path={`${home}${chapter.slug}/`}
   ogType="article"
+  publishedTime={new Date(book.published).toISOString()}
 >
   {/* The whole book, on every page. Outside the article: its entrance animation would trap a fixed element. */}
   <PostIndex book={{ ...index, current: chapter.slug }} />

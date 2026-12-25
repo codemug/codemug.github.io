@@ -36,6 +36,12 @@ test('book.json lists every chapter file once, in parts that exist, with front m
   assert.ok(n >= 12, `only ${n} numbered chapters`);
 });
 
+test('the book has a publication date, and a chapter page hands it to the layout for its article metadata', () => {
+  assert.match(book.published ?? '', /^\d{4}-\d{2}-\d{2}$/, 'book.json needs a published date such as 2026-12-25');
+  const chapterPage = readFileSync('src/pages/books/[book]/[chapter].astro', 'utf8');
+  assert.match(chapterPage, /publishedTime=\{new Date\(book\.published\)\.toISOString\(\)\}/);
+});
+
 test('the single article is retired, so the text is not published twice', () => {
   assert.equal(existsSync('src/content/blog/agentic-engineering-2027.mdx'), false);
 });

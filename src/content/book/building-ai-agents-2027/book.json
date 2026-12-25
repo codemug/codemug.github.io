@@ -3,6 +3,7 @@
   "subtitle": "What you need to know before you start",
   "slug": "building-ai-agents-2027",
   "description": "A small book on how AI agents are built, one piece at a time, from the loop around a model call to tools, trust, the web, memory, control flow, interfaces and evaluation.",
+  "published": "2026-12-25",
   "parts": [
     {
       "title": "The core",
