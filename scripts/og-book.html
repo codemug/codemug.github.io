@@ -1,0 +1,158 @@
+<!doctype html>
+<!--
+  The link preview card of the book (Open Graph, 1200x630). Render it with `npm run og:book`, which writes
+  public/og/building-ai-agents-2027.png. The title, the subtitle and the three counts are written out here, and
+  tests/book-agentic-2027.test.mjs compares them with book.json and the figure list, so a change to the book
+  fails the test until this file is updated and the card is rendered again.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: "Inter";
+        src: url("../public/fonts/InterVariable.woff2") format("woff2-variations");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("../public/fonts/JetBrainsMono.woff2") format("woff2-variations");
+        font-weight: 100 800;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1200px;
+        height: 630px;
+        font-family: "Inter", system-ui, sans-serif;
+        color: #ededf0;
+        -webkit-font-smoothing: antialiased;
+      }
+      body {
+        position: relative;
+        overflow: hidden;
+        padding: 62px 72px 54px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: radial-gradient(ellipse at top right, rgba(34, 211, 238, 0.16), transparent 58%),
+          radial-gradient(ellipse at bottom left, rgba(34, 211, 238, 0.06), transparent 60%), #0a0a0b;
+      }
+      .bar {
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 6px;
+        background: #22d3ee;
+      }
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+      }
+      .eyebrow {
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        color: #22d3ee;
+        text-transform: uppercase;
+      }
+      .title {
+        margin-top: 22px;
+        font-size: 100px;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+        line-height: 1.03;
+      }
+      .title span {
+        display: block;
+      }
+      .title .year {
+        color: #22d3ee;
+      }
+      .subtitle {
+        margin-top: 24px;
+        font-size: 35px;
+        color: #a6a6ae;
+        letter-spacing: -0.01em;
+      }
+      .facts {
+        display: flex;
+        gap: 16px;
+      }
+      .fact {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        background: #131316;
+        border: 1px solid #26262d;
+        border-radius: 14px;
+        padding: 14px 22px;
+      }
+      .fact-value {
+        font-size: 34px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .fact-label {
+        font-size: 19px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        color: #9a9aa3;
+        text-transform: uppercase;
+      }
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 26px;
+      }
+      .author {
+        font-size: 26px;
+        font-weight: 600;
+        color: #c4c4cb;
+      }
+      .url {
+        font-size: 21px;
+        color: #22d3ee;
+      }
+      /* the same book glyph as the entry on the writing page, large and faint */
+      .glyph {
+        position: absolute;
+        right: 46px;
+        top: 150px;
+        width: 330px;
+        height: 330px;
+        color: #22d3ee;
+        opacity: 0.13;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar"></div>
+    <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" />
+      <path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19" />
+      <path d="M9 7.5h6" />
+    </svg>
+
+    <div>
+      <div class="eyebrow mono">A free book · read it online</div>
+      <h1 class="title"><span>Building AI agents</span> <span class="year">in 2027</span></h1>
+      <p class="subtitle">What you need to know before you start</p>
+    </div>
+
+    <div>
+      <div class="facts">
+        <div class="fact"><span class="fact-value">24</span> <span class="fact-label mono">chapters</span></div>
+        <div class="fact"><span class="fact-value">7</span> <span class="fact-label mono">parts</span></div>
+        <div class="fact"><span class="fact-value">49</span> <span class="fact-label mono">figures</span></div>
+      </div>
+      <div class="footer">
+        <span class="author">Usman Shahid</span>
+        <span class="url mono">usmanshahid.is-a.dev</span>
+      </div>
+    </div>
+  </body>
+</html>

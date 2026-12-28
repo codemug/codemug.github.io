@@ -15,6 +15,8 @@ interface Props {
   // Absolute path from /public for a per-page social card; falls back to the
   // site default.
   ogImage?: string;
+  // What that card shows, for readers who cannot see it.
+  ogImageAlt?: string;
 }
 
 const {
@@ -26,6 +28,7 @@ const {
   modifiedTime,
   canonicalOverride,
   ogImage: ogImageProp,
+  ogImageAlt = "Usman Shahid · Staff Site Reliability Engineer",
 } = Astro.props;
 const siteUrl = "https://usmanshahid.is-a.dev";
 const canonical = canonicalOverride ?? new URL(path, siteUrl).toString();
@@ -153,7 +156,7 @@ const articleJsonLd =
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Usman Shahid · Staff Site Reliability Engineer" />
+    <meta property="og:image:alt" content={ogImageAlt} />
     {
       ogType === "article" && publishedTime && (
         <meta property="article:published_time" content={publishedTime} />
