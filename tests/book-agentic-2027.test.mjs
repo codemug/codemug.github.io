@@ -240,3 +240,35 @@ test('the writing page lists the book as an entry among the posts, by date, with
   assert.ok(writing.indexOf(icon[0]) < writing.indexOf('{entry.title}'), 'the icon comes before the title');
   assert.equal(BAD.test(writing), false);
 });
+
+test('the book has its own link preview image, 1200 by 630, and every book page hands it to the layout', () => {
+  const file = `public/og/${book.slug}.png`;
+  assert.ok(existsSync(file), `${file} is missing: run npm run og:book`);
+  const png = readFileSync(file);
+  assert.equal(png.subarray(1, 4).toString('latin1'), 'PNG');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.ok(png.length < 1_000_000, 'the image is under 1 MB');
+  for (const page of [chapterPage, contentsPage]) {
+    assert.match(page, /ogImage=\{`\/og\/\$\{book\.slug\}\.png`\}/);
+    assert.match(page, /ogImageAlt=\{`\$\{book\.title\}\. \$\{book\.subtitle\}\. A book by Usman Shahid\.`\}/);
+  }
+});
+
+test("the preview image is drawn from a template that carries the book's current title, subtitle and counts", () => {
+  const template = readFileSync('scripts/og-book.html', 'utf8');
+  const text = template.replace(/<style[\s\S]*?<\/style>/, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.ok(text.includes(book.subtitle), 'subtitle');
+  // the title is split over two lines in the template, so compare without spaces
+  assert.ok(text.replace(/ /g, '').includes(book.title.replace(/ /g, '')), 'title');
+  assert.ok(text.includes(`${chapters.filter((c) => c.n !== null).length} chapters`), 'chapter count');
+  assert.ok(text.includes(`${book.parts.length} parts`), 'part count');
+  assert.ok(text.includes(`${names.length} figures`), 'figure count');
+  assert.equal(BAD.test(template), false);
+});
+
+test('the layout takes the alt text of the preview image from the page, with the profile line as the default', () => {
+  const base = readFileSync('src/layouts/Base.astro', 'utf8');
+  assert.match(base, /ogImageAlt\?: string;/);
+  assert.match(base, /ogImageAlt = "Usman Shahid · Staff Site Reliability Engineer",/);
+  assert.match(base, /<meta property="og:image:alt" content=\{ogImageAlt\} \/>/);
+});

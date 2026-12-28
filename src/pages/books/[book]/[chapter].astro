@@ -33,6 +33,8 @@ const steps = [
   path={`${home}${chapter.slug}/`}
   ogType="article"
   publishedTime={new Date(book.published).toISOString()}
+  ogImage={`/og/${book.slug}.png`}
+  ogImageAlt={`${book.title}. ${book.subtitle}. A book by Usman Shahid.`}
 >
   {/* The whole book, on every page. Outside the article: its entrance animation would trap a fixed element. */}
   <PostIndex book={{ ...index, current: chapter.slug }} />

@@ -18,7 +18,13 @@ const numbered = chapters.filter((c) => c.n !== null).length;
 const hours = Math.max(1, Math.round(chapters.reduce((sum, c) => sum + minutes(c.entry.body), 0) / 60));
 ---
 
-<Base title={`${book.title} · Usman Shahid`} description={book.description} path={home}>
+<Base
+  title={`${book.title} · Usman Shahid`}
+  description={book.description}
+  path={home}
+  ogImage={`/og/${book.slug}.png`}
+  ogImageAlt={`${book.title}. ${book.subtitle}. A book by Usman Shahid.`}
+>
   {/* the same index as on every chapter page, down to the sections */}
   <PostIndex book={index} />
   <section class="max-w-[720px] mx-auto px-6 sm:px-8 py-16 sm:py-20 rise">
